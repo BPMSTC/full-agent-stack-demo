@@ -13,8 +13,8 @@ web
 ## Stack
 
 Static HTML/CSS/JS. One self-contained `index.html` per unit, no build step.
-Tailwind from its CDN and highlight.js 11.9.0 from cdnjs are the only shared
-libraries. Live demos are Python 3.10+ on the plain Anthropic Python SDK.
+highlight.js 11.9.0 from cdnjs and fonts from Google Fonts are the only shared
+resources; page CSS is hand-written and scoped from the `DESIGN.md` tokens. Live demos are Python 3.10+ on the plain Anthropic Python SDK.
 
 ## Users
 

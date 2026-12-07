@@ -1,24 +1,32 @@
 ---
 name: The Full Agent Stack
-description: A transit line map for a nine-week course. Five colored lines, one per layer; every page is a station.
+description: An annotated textbook. Calm reading column, a working margin of glosses and notes, color that marks meaning.
 colors:
-  paper: "#f7f5ef"
+  paper: "#fbf8f1"
   paper-raised: "#ffffff"
-  paper-deep: "#ece8dd"
-  ink: "#16191f"
-  text: "#262b35"
-  text-muted: "#4a5160"
-  rule: "#d9d4c7"
-  signage: "#13213a"
-  signage-text: "#f7f5ef"
-  focus: "#f59e0b"
+  paper-deep: "#f2ede1"
+  ink: "#1f1d1a"
+  text: "#2b2925"
+  text-muted: "#57534b"
+  margin-ink: "#4a463f"
+  rule: "#ddd5c4"
+  rule-strong: "#1f1d1a"
+  focus: "#1d4ed8"
   link: "#1d4ed8"
-  line-prompt: "#be123c"
-  line-context: "#c2410c"
-  line-harness: "#15803d"
-  line-loop: "#0369a1"
-  line-graph: "#6d28d9"
-  line-model: "#1e293b"
+  selection: "#fde68a"
+  layer-prompt: "#be123c"
+  layer-context: "#c2410c"
+  layer-harness: "#15803d"
+  layer-loop: "#0369a1"
+  layer-graph: "#6d28d9"
+  layer-model: "#1e293b"
+  gloss-prompt: "#ffe4e6"
+  gloss-context: "#ffedd5"
+  gloss-harness: "#dcfce7"
+  gloss-loop: "#e0f2fe"
+  gloss-graph: "#ede9fe"
+  gloss-model: "#e2e8f0"
+  gloss-plain: "#fde68a"
   callout-tip-bg: "#fff4dc"
   callout-tip-edge: "#b45309"
   callout-tip-ink: "#7c2d12"
@@ -31,79 +39,97 @@ colors:
   callout-further-bg: "#e6f4f3"
   callout-further-edge: "#0f766e"
   callout-further-ink: "#134e4a"
-  code-bg: "#13213a"
+  code-bg: "#f2ede1"
+  terminal-bg: "#1f1d1a"
+  terminal-text: "#ede8dc"
 typography:
   display:
-    fontFamily: '"Overpass", "Segoe UI", system-ui, sans-serif'
-    fontSize: "clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem)"
-    fontWeight: 800
-    lineHeight: 1.05
-    letterSpacing: "-0.02em"
+    fontFamily: '"Literata", "Iowan Old Style", Georgia, serif'
+    fontSize: "clamp(2.1rem, 1.6rem + 2vw, 3.1rem)"
+    fontWeight: 700
+    lineHeight: 1.1
+    letterSpacing: "-0.01em"
+  numeral:
+    fontFamily: '"Literata", "Iowan Old Style", Georgia, serif'
+    fontSize: "clamp(4rem, 3rem + 4vw, 6rem)"
+    fontWeight: 400
+    lineHeight: 0.9
   headline:
-    fontFamily: '"Overpass", "Segoe UI", system-ui, sans-serif'
-    fontSize: "clamp(1.6rem, 1.3rem + 1.2vw, 2.1rem)"
-    fontWeight: 800
-    lineHeight: 1.15
-    letterSpacing: "-0.015em"
+    fontFamily: '"Literata", "Iowan Old Style", Georgia, serif'
+    fontSize: "clamp(1.6rem, 1.35rem + 1vw, 2rem)"
+    fontWeight: 700
+    lineHeight: 1.2
   title:
-    fontFamily: '"Overpass", "Segoe UI", system-ui, sans-serif'
-    fontSize: "1.25rem"
+    fontFamily: '"Literata", "Iowan Old Style", Georgia, serif'
+    fontSize: "1.3rem"
     fontWeight: 700
     lineHeight: 1.3
   body:
-    fontFamily: '"Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif'
-    fontSize: "1.0625rem"
+    fontFamily: '"Literata", "Iowan Old Style", Georgia, serif'
+    fontSize: "1.125rem"
     fontWeight: 400
     lineHeight: 1.65
-  small:
+  standfirst:
+    fontFamily: '"Literata", "Iowan Old Style", Georgia, serif'
+    fontSize: "1.25rem"
+    fontWeight: 400
+    lineHeight: 1.55
+  note:
     fontFamily: '"Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif'
     fontSize: "0.9375rem"
     fontWeight: 400
-    lineHeight: 1.55
+    lineHeight: 1.5
   label:
-    fontFamily: '"Overpass", "Segoe UI", system-ui, sans-serif'
-    fontSize: "0.8125rem"
+    fontFamily: '"Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif'
+    fontSize: "0.875rem"
     fontWeight: 700
-    lineHeight: 1.2
-    letterSpacing: "0.04em"
+    lineHeight: 1.3
   code:
     fontFamily: '"IBM Plex Mono", ui-monospace, Consolas, monospace'
     fontSize: "0.875rem"
     fontWeight: 400
     lineHeight: 1.6
 rounded:
-  sign: "6px"
-  panel: "10px"
-  station: "999px"
+  control: "4px"
+  panel: "6px"
+  chip: "3px"
 spacing:
   xs: "4px"
   sm: "8px"
   md: "16px"
   lg: "24px"
   xl: "40px"
-  section: "72px"
+  section: "80px"
+  margin-column: "16rem"
+  gutter: "3rem"
 components:
   button-primary:
-    backgroundColor: "{colors.signage}"
-    textColor: "{colors.signage-text}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
     typography: "{typography.label}"
-    rounded: "{rounded.sign}"
-    padding: "10px 16px"
+    rounded: "{rounded.control}"
+    padding: "9px 16px"
   button-secondary:
     backgroundColor: "{colors.paper-raised}"
     textColor: "{colors.ink}"
     typography: "{typography.label}"
-    rounded: "{rounded.sign}"
-    padding: "10px 16px"
+    rounded: "{rounded.control}"
+    padding: "9px 16px"
   toggle-on:
-    backgroundColor: "{colors.signage}"
-    textColor: "{colors.signage-text}"
-    rounded: "{rounded.sign}"
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.paper}"
+    rounded: "{rounded.control}"
   layer-chip:
     textColor: "{colors.paper-raised}"
     typography: "{typography.label}"
-    rounded: "{rounded.sign}"
-    padding: "2px 8px"
+    rounded: "{rounded.chip}"
+    padding: "1px 7px"
+  gloss:
+    rounded: "{rounded.chip}"
+  sidenote:
+    textColor: "{colors.margin-ink}"
+    typography: "{typography.note}"
+    width: "16rem"
   panel:
     backgroundColor: "{colors.paper-raised}"
     rounded: "{rounded.panel}"
@@ -112,169 +138,190 @@ components:
     backgroundColor: "{colors.callout-tip-bg}"
     textColor: "{colors.text}"
     rounded: "{rounded.panel}"
-    padding: "20px 24px"
+    padding: "18px 22px"
   callout-dyk:
     backgroundColor: "{colors.callout-dyk-bg}"
     textColor: "{colors.text}"
     rounded: "{rounded.panel}"
-    padding: "20px 24px"
+    padding: "18px 22px"
+  callout-info:
+    backgroundColor: "{colors.callout-info-bg}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.panel}"
+    padding: "18px 22px"
   callout-further:
     backgroundColor: "{colors.callout-further-bg}"
     textColor: "{colors.text}"
     rounded: "{rounded.panel}"
-    padding: "20px 24px"
+    padding: "18px 22px"
   code-block:
     backgroundColor: "{colors.code-bg}"
-    textColor: "{colors.signage-text}"
+    textColor: "{colors.ink}"
     typography: "{typography.code}"
     rounded: "{rounded.panel}"
     padding: "16px 20px"
-  masthead:
-    backgroundColor: "{colors.signage}"
-    textColor: "{colors.signage-text}"
-    padding: "40px 48px"
+  terminal:
+    backgroundColor: "{colors.terminal-bg}"
+    textColor: "{colors.terminal-text}"
+    typography: "{typography.code}"
+    rounded: "{rounded.panel}"
+    padding: "16px 20px"
 ---
 
 # Design System: The Full Agent Stack
 
-<!-- Status: PROPOSED (2026-12-07). Written to the DESIGN.md format Impeccable
-     uses. Not yet applied to any unit page. Impeccable's own direction roll
-     (concept-seed and the decision page) has not been run; see
-     docs/IMPECCABLE.md for how to run it and for the two alternates. -->
+<!-- Status: CHOSEN (2026-12-07). Brent picked "The Annotated Textbook" over
+     "The Line Map" and "The Patent Plate". Written to the DESIGN.md format
+     Impeccable uses. Applied first to units/01-agent-stack/index.html, the
+     reference build. Impeccable's own direction roll (concept-seed) was not
+     run; see docs/IMPECCABLE.md. -->
 
 ## Overview
 
-**Creative North Star: "The Line Map"**
+**Creative North Star: "The Annotated Textbook"**
 
-The course is a transit system. Each of the five layers is a line with its own color (prompt, context, harness, loop, graph), the model is the neutral core every line passes through, and each week is a station on the route from Unit 1 to the capstone. The world borrows from the graphic tradition students already read without thinking: subway diagrams, enamel station signs, platform wayfinding and printed timetables. That tradition was built to make many colors carry meaning at a glance, which is exactly what the course's five-layer color code and the WD1 callout colors need.
+Each unit page is a chapter in a well-made technical textbook that someone has already read closely and marked up for you. The main text runs down a calm reading column. Beside it, a working margin holds the things a good teacher writes in the margin: the definition of a new word, a short aside, a pointer back to an earlier unit, a figure caption. New terms are highlighted in the color of the layer they belong to, the way a student marks a textbook with a set of highlighters. Figures and interactive panels are numbered plates the text refers to, and they may spread into the margin when they need room.
 
-These are Read surfaces: a student came to understand something. The world owns the frame (masthead, route rail, section openers, figures, tables and code) and stays out of the reading column. The column is calm: a hyperlegible reading face at a real measure, real contrast, nothing performing behind the text. Color appears where it carries information (a line, a layer, a callout's meaning) and almost nowhere else. Surfaces are flat and printed, like signage, not floating cards.
+The world borrows from the long tradition of scholarly and technical books students have used all their lives: chapter openers with a large numeral, an italic standfirst, numbered sections and figures, side notes, ruled tables, summaries and an annotated reading list. That tradition is calm on purpose, which suits a Read surface: a student came here to understand something hard.
+
+The design keeps the course's color requirements by giving color a job. The five layer colors appear as highlighter marks, layer chips and diagram strokes. The WD1 callout colors keep their meanings. Interactive panels, figures, tokens and code carry most of the color on a page; the reading column itself stays ink on warm paper.
 
 **Key Characteristics:**
-- Flat, warm paper ground with ink text; one deep signage navy for the masthead, primary controls and code.
-- Five line colors used only to name a layer, always beside its written name.
-- A route rail in the margin that shows where the reader is in the unit.
-- Signage-grade headings (Overpass, descended from US highway lettering) over a hyperlegible reading face.
-- Figures, tables and steps set like a transit authority's printed material: numbered, ruled, plain.
+- Warm paper, near-black ink, hairline rules. Flat, like print.
+- A reading column of about 66 characters with a 16rem working margin to its right on wide screens.
+- Margin glosses define new terms; the term in the text gets a highlighter band in its layer's color.
+- Numbered sections (1.1 to 1.5) and numbered figures (Figure 1.1, 1.2) because the text refers to them.
+- A textbook serif (Literata) for reading, a hyperlegible sans (Atkinson Hyperlegible Next) for notes and controls, and a mono (IBM Plex Mono) for code only.
 
 ## Colors
 
-A printed transit palette: warm paper, ink and navy enamel, with five saturated line colors held back for meaning.
+Ink on warm paper, with a box of highlighters held back for meaning.
 
 ### Primary
-- **Signage Navy** (signage): the enamel of a station sign. The masthead, primary and pressed buttons, the code ground and the terminal. The page's one large dark mass.
+- **Ink** (ink): headings, the chapter numeral, primary and pressed buttons, table rules at the top and bottom of a table. The page's one strong dark.
 
 ### Secondary
-- **The Five Lines** (line-prompt rose, line-context orange, line-harness green, line-loop sky, line-graph violet): each layer's color, identical in every unit. Used for route lines, layer chips, diagram strokes and the current unit's rail. Each passes 4.5:1 with white text.
-- **Model Core** (line-model): the neutral slate of the model in every diagram. It is not a line; lines pass through it.
+- **The Five Layer Colors** (layer-prompt rose, layer-context orange, layer-harness green, layer-loop sky, layer-graph violet): each layer's color, identical in every unit. Used for layer chips, diagram strokes and the edge of a gloss. Each passes 4.5:1 with white text.
+- **Model Slate** (layer-model): the model in every diagram and chip. It is not a layer; the layers wrap around it.
+- **Highlighter tints** (gloss-prompt, gloss-context, gloss-harness, gloss-loop, gloss-graph, gloss-model): the band behind a defined term. Body text on every tint passes AA. A term that belongs to no layer (AI agent, IssueBot) uses gloss-plain, the highlighter yellow.
 
 ### Tertiary
-- **Callout grounds** (callout-tip, callout-dyk, callout-info, callout-further, each with a bg, edge and ink value): the WD1 meanings, kept exactly. Amber is best practice, purple is Did You Know, emerald is info or success, teal is Go Further. Each callout is a tinted ground with a full 1.5px edge in its edge color and its label in its ink color.
+- **Callout grounds** (callout-tip, callout-dyk, callout-info, callout-further, each with a bg, edge and ink value): the WD1 meanings, kept exactly. Amber is best practice, purple is Did You Know, emerald is info or success, teal is Go Further. Each callout is a tinted ground with a full 1.5px edge in its edge color, a leading SVG icon and a label in its ink color.
 
 ### Neutral
-- **Paper** (paper): the page ground. **Paper Raised** (paper-raised): interactive panels, tables and inputs. **Paper Deep** (paper-deep): inline code and quiet fills.
-- **Ink** (ink) for headings, **Text** (text) for body, **Text Muted** (text-muted) for captions and secondary lines (at least 7:1 on paper).
-- **Rule** (rule): 1px dividers, table rules, panel edges.
-- **Focus Amber** (focus): the focus ring, always 3px with a 3px offset.
+- **Paper** (paper): the page ground. **Paper Raised** (paper-raised): interactive panels, tables, inputs. **Paper Deep** (paper-deep): code blocks, inline code, quiet fills.
+- **Text** (text) for body, **Text Muted** (text-muted) for captions and credits, **Margin Ink** (margin-ink) for side notes. All at least 7:1 on paper.
+- **Rule** (rule): hairlines between table rows and around panels.
+- **Focus Blue** (focus): the focus ring, 3px with a 3px offset. **Selection** (selection): highlighter yellow behind selected text.
 
 ### Named Rules
-**The Line Means a Layer Rule.** A line color appears only where that layer is meant, and always next to the layer's name. Never use a line color as decoration, a button fill, or a section background.
+**The Highlighter Rule.** A layer color appears only where that layer is meant, and always beside the layer's written name. Never use a layer color as decoration, a button fill or a section background.
 
-**The Callout Meaning Rule.** Callout colors keep their WD1 meanings on every page. A new kind of note does not get a new color; it uses the closest existing meaning or stays a plain paragraph.
+**The Callout Meaning Rule.** Callout colors keep their WD1 meanings on every page. A new kind of note does not get a new color; it becomes a side note or a plain paragraph.
 
 ## Typography
 
-**Display Font:** Overpass (with Segoe UI, system-ui)
-**Body Font:** Atkinson Hyperlegible Next (with Segoe UI, system-ui)
+**Reading and Display Font:** Literata (with Iowan Old Style, Georgia)
+**Note and Interface Font:** Atkinson Hyperlegible Next (with Segoe UI, system-ui)
 **Code Font:** IBM Plex Mono (with ui-monospace, Consolas)
 
-**Character:** Station-sign headings over a reading face designed for low-vision legibility. The pairing says "public information, meant to be read by everyone," which suits a first course in a hard subject.
+**Character:** A contemporary book serif designed for long reading on screens, set beside a sans designed for low-vision legibility. The pairing says "a serious book that wants you to finish it."
 
-Load all three from Google Fonts with `display=swap`. Put the `@import` inside the page's `<style>` block (not only a `<link>` in `<head>`), so the fonts still load when Blackboard strips the head. The fallbacks are acceptable if the import fails.
+Load all three from Google Fonts with `display=swap`. Put the `@import` inside the page's `<style>` block, so the fonts still load when Blackboard strips the head.
 
 ### Hierarchy
-- **Display** (800, clamp to 3.5rem max, 1.05): the unit title in the masthead only. One per page.
-- **Headline** (800, about 2rem, 1.15): section headings (`h2`). The station name for each of the four parts says what the section is about, not "Overview".
-- **Title** (700, 1.25rem, 1.3): sub-headings (`h3`) and panel titles.
-- **Body** (400, 1.0625rem, 1.65): all running text. Measure 62 to 72 characters (max-width 70ch).
-- **Small** (400, 0.9375rem): captions, credits, notes under a panel.
-- **Label** (700, 0.8125rem, 0.04em tracking): station labels on the rail, chip text, table headers, button text. Sentence case; uppercase only for the one-word station labels on the route rail.
-- **Code** (400, 0.875rem): code blocks, inline code, terminal output, file names. Never for headings, labels or decoration.
+- **Numeral** (Literata 400, up to 6rem): the unit number in the chapter opener, beside the title, never above it.
+- **Display** (Literata 700, up to 3.1rem): the unit title (`h1`). One per page.
+- **Standfirst** (Literata italic, 1.25rem): the two or three sentences under the title that say what the chapter teaches.
+- **Headline** (Literata 700, about 2rem): the five numbered parts (`h2`), for example "1.1 Theory: What a Large Language Model Really Does".
+- **Title** (Literata 700, 1.3rem): sub-sections (`h3`). Panel titles are `h4` in the label face.
+- **Body** (Literata 400, 1.125rem, 1.65): all running text. Measure 60 to 70 characters (max-width 66ch).
+- **Note** (Atkinson 400, 0.9375rem): side notes, captions, credits, help text under a control.
+- **Label** (Atkinson 700, 0.875rem): buttons, chips, table headers, figure numbers, callout labels. Sentence case.
+- **Code** (Plex Mono 400, 0.875rem): code, commands, file names, terminal output.
 
 ### Named Rules
-**The No Kicker Rule.** No eyebrow or kicker line above a heading ("UNIT 1 · WEEK 1", "PART 1 · THEORY"). Where you are is shown by the masthead line map and the route rail, not by a label stacked over the title.
+**The No Kicker Rule.** No eyebrow line above any heading. Position lives in the section numbers, the contents list in the opener and the line under the standfirst.
 
 **The Mono Is for Code Rule.** IBM Plex Mono appears only for code, commands, file names and terminal output.
 
 ## Layout
 
-A single reading column (max 70ch of body text) set inside a wider frame (max 72rem). On screens 1024px and wider, a route rail sits in the left margin of the frame, sticky within the page (`position: sticky`, never `fixed`), with one station per part: Theory, Connection, Live demo, Try it, Assignment. Interactive panels, figures, tables and code may break wider than the column, up to the frame. Below 1024px the rail becomes a horizontal station strip under the masthead, and everything stacks in one column.
+On screens 1100px and wider the page is a reading column (max 66ch) with a 16rem margin column to its right, separated by a 3rem gutter, inside a frame of about 68rem. Side notes float into the margin beside the sentence they belong to. Figures, interactive panels and wide tables may break across the gutter into the margin (`.wide`). Below 1100px the margin folds away: side notes become small indented notes directly under their paragraph, and everything stacks in one column.
 
-Spacing follows the scale in the frontmatter. Sections are separated by the section space (72px) with more space above each heading than below it. Related items sit in tight groups (8 to 16px). Do not lay out page structure as grids of same-size cards; use the column, a table, or a figure.
+The chapter opener sets the large numeral beside the title, the standfirst under it, then a short contents list of the five parts. The end matter follows the assignment in book order: Did You Know, the chapter summary, then Further Reading.
+
+Spacing follows the scale in the frontmatter, with more space above each heading than below it. Never lay out page structure as grids of same-size cards; use the column, a table or a figure.
 
 ## Elevation & Depth
 
-Flat by default, like print. Depth comes from tone (paper, paper-raised, paper-deep, signage) and 1px rule edges, not shadows. Interactive panels are paper-raised with a 1px rule edge. The only shadow allowed is a soft focus or drag feedback on a control while it is in use.
+Flat, like print. Depth comes from tone (paper, paper-raised, paper-deep) and hairline rules, never shadows. Tables use a strong rule at top and bottom and hairlines between rows, as in a book.
 
 ### Named Rules
-**The Printed Sign Rule.** If it would not be printed on a station sign or a timetable, it does not get a shadow, glow, blur or gradient.
+**The Printed Page Rule.** If it would not be printed in a textbook, it does not get a shadow, glow, blur or gradient. The highlighter band behind a gloss is the one exception, because it imitates a pen on paper.
 
 ## Shapes
 
-Signage corners: small controls and chips are slightly rounded (6px); panels, callouts and code blocks use 10px. Stations are circles. Lines are 6px strokes with round caps and 45 or 90 degree turns only, as on a line map. Diagrams use the same stroke widths and station circles, so a diagram in Unit 3 looks drawn by the same hand as the masthead in Unit 1.
+Crisp, bookish corners: 3px on chips and glosses, 4px on controls, 6px on panels, callouts and code. Diagrams use 3px strokes, plain arrowheads and the layer colors, and each one is a numbered figure with a caption.
 
 ## Components
 
 ### Buttons
-- **Shape:** slightly rounded sign (6px).
-- **Primary:** signage navy fill, paper text, label type, 10px by 16px padding. One primary action per panel.
+- **Primary:** ink fill, paper text, label type, 9px by 16px padding. One per panel.
 - **Secondary:** paper-raised fill, ink text, 1.5px ink edge.
-- **Toggle (aria-pressed):** secondary when off, signage navy when on. The pressed state must also change the label or show a check icon, never color alone.
-- **Hover / Focus:** hover darkens the edge and underlines the label; focus is the 3px amber ring with a 3px offset.
+- **Toggle (aria-pressed):** secondary when off, ink when on. The pressed state also shows a check mark icon, so color is never the only signal.
+- **Hover / Focus:** hover underlines the label and darkens the ground slightly; focus is the 3px blue ring with a 3px offset.
+
+### Glosses and side notes
+- **Gloss:** a `<dfn>` with a highlighter band (the lower 60% of the line) in its layer's tint. It appears the first time a term is defined.
+- **Side note:** Atkinson note type in margin ink, 16rem wide, in the margin beside the gloss. It starts with the term in bold, then a one-sentence definition or aside. On narrow screens it sits under the paragraph on a paper-deep ground with a full hairline edge.
 
 ### Chips
-- **Layer chip:** filled with the layer's line color, white label text, 6px corners, the layer's name always written inside. The model chip uses model core.
+- **Layer chip:** filled with the layer's color, white label text, 3px corners, the layer's name always written inside.
 
 ### Cards / Containers
-- **Panel (interactive area):** paper-raised, 10px corners, 1px rule edge, 24px padding, no shadow. The panel title is a Title heading inside the panel, never a label above it.
-- **Callout:** tinted ground with a full 1.5px edge in its meaning color (never a stripe down one side), a leading 20px SVG icon in the same color, and a short label in label type (for example "Best practice", "Did you know?", "Go further, optional").
+- **Panel (interactive area):** paper-raised, 6px corners, 1px rule edge, 24px padding, no shadow. Its title is an `h4` in label type with an "Interactive 1.x" number, because the text refers to it.
+- **Callout:** tinted ground, full 1.5px edge in its meaning color (never a stripe down one side), a leading 20px SVG icon and a label in its ink color ("Best practice", "Did you know?", "Go further, optional").
 
 ### Inputs / Fields
-- **Style:** paper-raised ground, 1.5px rule edge darkening to ink on hover, 6px corners, body type (code type for code inputs).
-- **Focus:** 3px amber ring with offset. **Disabled:** text-muted on paper-deep.
+- **Style:** paper-raised ground, 1.5px rule edge darkening to ink on hover, 4px corners. Code inputs use code type. Range sliders and checkboxes use `accent-color: ink`.
 
 ### Navigation
-- **Masthead:** signage navy band with the course line map across it: nine stations, one per unit, in line colors; the current unit is a large interchange ring with its number and name beside it. The unit title (Display) sits under the map. No kicker line.
-- **Route rail:** a vertical line in the current unit's color with five station circles. The station for the section in view fills solid (the page's one authored motion: a 200ms ease-out fill; instant under reduced motion). Each station is a link with its written label.
+- **Chapter opener:** large numeral beside the `h1`, italic standfirst, a meta line ("Unit 1 of 9 · Week 1") under it, and a contents list linking the five parts.
 
 ### Figures and diagrams
-- Numbered "Figure 1", "Figure 2" in label type, with a caption in small type and a credit for any outside image. Original SVG diagrams use the line colors, 6px round-capped strokes, and station circles. Every SVG has `title` and `desc`.
+- Numbered "Figure 1.1" in label type, then a caption in note type and a credit for any outside image. Original SVG diagrams use the layer colors. Every SVG has `title` and `desc`.
 
 ### Tables
-- Set like a timetable: label-type header row on paper-deep, 1px rule lines between rows, no zebra stripes, numbers in tabular figures, a visible caption.
+- A strong ink rule above the header and below the last row, hairlines between rows, no zebra stripes, a visible caption with a table number, tabular figures for numbers.
 
 ### Steps
-- Numbered procedures use station circles (signage navy, paper numerals) joined by a thin rule, because the number carries real sequence.
+- Numbered procedures use small ink-outlined numerals in the margin of the list, because the number is a real sequence.
 
 ### Code and terminal
-- Code blocks on signage navy with highlight.js (atom-one-dark tones are acceptable), 10px corners, code type. Inline code on paper-deep. Terminal output shares the code ground with muted, success (emerald) and failure (rose) text colors, plus a written word (PASS, FAIL) so color is never the only signal.
+- Code blocks on paper-deep with a hairline edge and a light highlight.js theme. Inline code on paper-deep. Terminal output is the one dark surface (terminal-bg), with muted, success and failure colors plus a written word (PASS, FAIL, FIXED) so color is never the only signal.
+
+### Motion
+- One authored motion: the dashed arrows in the loop figure flow in the direction of the data. Off under `prefers-reduced-motion`. No scroll-triggered fades.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** name the layer in words every time a line color appears.
-- **Do** keep the reading column at 70ch or less, in Atkinson Hyperlegible Next at 1.0625rem.
-- **Do** show position with the masthead line map and the route rail.
+- **Do** define every new term with a gloss in its layer's color and a side note in the margin.
+- **Do** number sections, figures, tables and interactive panels, and refer to them by number in the text.
+- **Do** keep the reading column at 66ch or less, in Literata at 1.125rem.
 - **Do** draw icons as inline SVG in one stroke width (2px), in the color of their context.
-- **Do** keep every WD1 requirement: a credited real image, original SVG diagrams, a free-input practice playground, a Go Further callout, Did You Know, and described links.
+- **Do** keep every WD1 requirement: a credited real image, original SVG diagrams, a free-input practice playground, a Go Further callout, Did You Know and described links.
+- **Do** theme `::selection`, `caret-color` and `accent-color`, and use tabular figures for numbers that change.
 - **Do** scope all CSS under `.bb-shell` and keep the page working as a Blackboard fragment.
 
 ### Don't:
 - **Don't** put an eyebrow or kicker label above any heading.
-- **Don't** draw a colored stripe down one side of a box; use a full edge, a tint, or a leading icon.
+- **Don't** draw a colored stripe down one side of a box; use a full edge, a tint or a leading icon.
 - **Don't** use emoji or Unicode symbols as icons.
 - **Don't** build page structure from grids of same-size cards, and never nest cards.
-- **Don't** use gradient text, glass or blur effects, glows, or hard offset shadows.
-- **Don't** fade every section in on scroll; the rail's station fill is the one motion.
+- **Don't** show results as big numbers in tiles; use a ruled results table.
+- **Don't** use gradient text, glass or blur, glows, or shadows of any kind.
+- **Don't** fade sections in on scroll.
 - **Don't** use Inter, Roboto, Open Sans, Lato, Montserrat, Arial, Helvetica, Fraunces, Geist or Space Grotesk (Impeccable's overused-font list).
 - **Don't** use `position: fixed`, `100vh` or viewport backgrounds (Blackboard).

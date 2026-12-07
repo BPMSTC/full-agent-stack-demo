@@ -28,66 +28,74 @@ rules and a command-line detector that you install into your coding agent
 | File | Impeccable role | Status |
 |---|---|---|
 | `PRODUCT.md` | Product record (the `init` output) | Written from facts confirmed in the project thread; lines marked "(inferred)" need a check |
-| `DESIGN.md` | Visual system (the `document` / new-work output) | **Proposed**, not applied to any page yet |
+| `DESIGN.md` | Visual system (the `document` / new-work output) | **Chosen: "The Annotated Textbook"** (Dec 7, 2026). Applied to Unit 1 |
 | `docs/IMPECCABLE.md` | This guide | |
 
 `docs/UNIT-STANDARD.md` still governs content and structure (four parts, Level 1,
 demo conventions). `DESIGN.md` governs how pages look. Where they disagree on
-looks, `DESIGN.md` wins once it is approved.
+looks, `DESIGN.md` wins.
 
-## The proposed direction and the alternates
+## The chosen direction and the alternates
 
 Impeccable asks you to derive several candidate "worlds" from the audience's own
-culture, then pick one. These were the three strongest:
+culture, then pick one. Three were written up, and the Annotated Textbook was
+chosen:
 
-1. **The Line Map (proposed, written up in `DESIGN.md`).** A transit system: five
-   colored lines (the layers), the model as the core they pass through, each unit
-   a station. It turns the five-layer color code and the WD1 callout colors into
-   something that reads as designed rather than added, and it gives Read pages
-   strong wayfinding (a course line map in the masthead and a route rail in the
-   margin). Risk: transit styling is familiar, so the craft has to be good.
-2. **The Patent Plate.** Engraved technical plates and patent drawings: ivory
-   paper, black line art, "Fig. 1" plates with lettered callouts, cutaway
-   diagrams of each layer. It fits the Unit 1 Turk engraving. Risk: it is
-   monochrome by nature, so it fights the "colorful" requirement and the
-   five-color layer code.
-3. **The Annotated Textbook.** A scholarly book page with wide margins and side
-   notes beside the text, and small multiples for comparisons. Very calm to read.
-   Risk: the least visual of the three; interactives feel bolted on.
+1. **The Annotated Textbook (chosen, written up in `DESIGN.md`).** A chapter in a
+   well-made technical textbook that someone has marked up for you: a calm
+   reading column, a working margin of side notes and definitions, new terms
+   highlighted in their layer's color, numbered sections and figures. The risk
+   noted at proposal time was that it is the least visual of the three. The
+   design answers that by giving color a job: highlighter glosses and layer chips
+   in the five layer colors, the WD1 callout colors, and color-rich figures and
+   interactive panels that may spread into the margin.
+2. **The Line Map (not chosen).** A transit system: five colored lines, each unit a
+   station, a route rail in the margin. Strong wayfinding, but transit styling is
+   familiar.
+3. **The Patent Plate (not chosen).** Engraved technical plates and patent
+   drawings. Monochrome by nature, so it fights the "colorful" requirement.
 
-## Rules that conflict with our current pages
+## Rules that conflicted with the old pages
 
 Impeccable's floor and the WD1 standard mostly agree. Where they differ, the WD1
 *meaning* is kept and the *form* follows Impeccable:
 
-| WD1 / current Unit 1 | Impeccable rule | Resolution in `DESIGN.md` |
+| WD1 / old Unit 1 | Impeccable rule | Resolution in `DESIGN.md` |
 |---|---|---|
 | Callouts with a thick colored left border | Side-stripe borders are refused | Tinted ground, full 1.5px edge, leading SVG icon; colors and meanings unchanged |
-| "UNIT 1 · WEEK 1" and "PART 1 · THEORY" labels above headings | Kickers or eyebrows above headings are banned | Position shown by the masthead line map and the route rail |
-| Emoji in labels (💡 🔮 🚀 ⏱ 🔑 💸 🎲) | Emoji as icons are refused | One set of inline SVG icons, 2px stroke |
-| Four same-size cards in Connection; three in the assignment | Identical card grids as page structure are refused | A two-column table ("You know this → it becomes this") or plain prose |
-| Georgia and system sans | System faces as a display voice are refused | Overpass, Atkinson Hyperlegible Next, IBM Plex Mono |
-| Dark hero with nested boxes, soft shadows on panels | Flat-by-default; decoration must carry meaning | Signage navy masthead with the course line map; flat panels with rule edges |
+| "UNIT 1 · WEEK 1" and "PART 1 · THEORY" labels above headings | Kickers or eyebrows above headings are banned | Numbered section headings (1.1 to 1.5), a contents list, and a meta line under the standfirst |
+| Emoji in labels | Emoji as icons are refused | One sprite of inline SVG icons, 2px stroke |
+| Four same-size cards in Connection; three in the assignment | Identical card grids are refused | A ruled table ("What you know / What it becomes") and an "At a glance" table |
+| Big-number stat tiles in the cost playground | Hero-metric template is refused | A ruled results table with tabular figures |
+| Georgia and system sans | System faces as a display voice are refused | Literata, Atkinson Hyperlegible Next, IBM Plex Mono |
+| Dark hero, pulsing dot, shadows on panels | Flat by default; one authored motion | Chapter opener on paper; flat panels with hairline edges; the loop figure's flowing arrows are the one motion |
 
-## Week 1 audit against the craft floor
+## What changed on the Week 1 page
 
-The current Unit 1 page was checked by hand against Impeccable's craft floor and
-refuse list. These are the changes to make when the design system is applied:
+The Unit 1 page was rebuilt on `DESIGN.md`. Every section, interactive and
+link from the old page is still there. The changes:
 
-1. Remove the kicker above the `h1` and the four "Part N" pills above the section
-   headings.
-2. Replace every left-stripe callout and the left-bordered Connection cards.
-3. Replace all emoji with SVG icons.
-4. Turn the Connection card grid and the assignment's three info cards into a
-   table or prose.
-5. Switch fonts to the `DESIGN.md` set and drop the serif headings.
-6. Replace the hero's decorative nested boxes with the course line map.
-7. Remove the shadow on panels; use rule edges.
-8. Add the route rail and its station fill as the one motion.
-9. Theme text selection, caret and scrollbar from the palette, and use tabular
-   numbers in the cost playground.
-10. Check: body text measure is already about 72ch; contrast passes; keyboard
-    access and focus rings pass.
+1. Chapter opener: large numeral beside the title, italic standfirst, a meta
+   line and a contents list. The kicker and the dark hero are gone.
+2. Parts are numbered sections 1.1 Theory, 1.2 Connection, 1.3 Live demo, 1.4 Try
+   it, 1.5 Assignment. The "Part N" pills are gone.
+3. New terms (large language model, token, context window, AI agent,
+   deterministic, non-deterministic, harness, IssueBot) are glosses with a side
+   note in the margin.
+4. Figures and interactive panels are numbered (Figure 1.1, Interactive 1.1) and
+   the text refers to them.
+5. Callouts use a full edge and an SVG icon. All emoji are gone.
+6. The Connection card grid is a table; the assignment's info cards are an "At a
+   glance" table; the calculator's stat tiles are a results table.
+7. The Tailwind CDN is gone. The page uses its own scoped CSS built from the
+   `DESIGN.md` tokens, so it no longer depends on a third-party script to look
+   right.
+8. highlight.js uses a light theme on paper-deep; the terminal is the one dark
+   surface.
+9. Text selection, caret and slider colors are themed, and changing numbers use
+   tabular figures.
+10. Checked: contrast passes AA, keyboard access and focus rings work, the
+    reading column is under 70 characters.
 
 ## What could not be done here
 
@@ -96,6 +104,9 @@ refuse list. These are the changes to make when the design system is applied:
   `concept-seed` scripts (the official direction roll and decision page) and the
   `detect` scanner did not run. The three directions above were derived by hand,
   following the steps in Impeccable's new-work guide.
+- **Impeccable's own critique and audit were not run on the rebuilt page.** The
+  checks above were done by hand against its rules. Run the commands below to get
+  its scored review.
 - **Fonts are loaded from Google Fonts, not self-hosted.** Impeccable prefers
   self-hosted fonts; a single-file page would have to embed them as base64,
   which adds roughly 150 to 250 KB. Decide if that trade is worth it.
