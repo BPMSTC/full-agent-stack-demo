@@ -1,0 +1,12 @@
+# Secrets
+.env
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Demo scratch copies (the agent edits these, never the originals)
+units/*/demo/workspace/

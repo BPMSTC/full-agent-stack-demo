@@ -11,6 +11,8 @@ seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack 
 One Course", X, Nov 10, 2026. Each course unit maps to one section of that article.
 
 The instructor is Brent. Students are the audience for everything under `units/`.
+Never name Brent (or anyone) in student-facing files, demo files or code: say
+"in class we will..." or "your instructor" instead.
 
 ## Source material rules
 
@@ -41,7 +43,7 @@ Every unit has exactly four parts, in this order:
 ## Unit plan (one unit = one week)
 
 Each unit is one week of class. Units should be roughly equal in size, so short
-article sections are merged. This plan is a proposal waiting for Brent's OK.
+article sections are merged. Brent approved this plan on 2026-12-07.
 
 | Week | Unit | Article sections | Topic |
 |---|---|---|---|
@@ -89,31 +91,60 @@ unit adds one layer to the same project, and week 6 puts the stages together.
 
 ## Demo stack
 
-- Demos are in **Python**.
-- Students use a **class API key** with a spending budget. The budget mechanism
-  is not decided yet (OpenRouter is one option). Never put a key in the repo:
-  read it from an environment variable, and ship a `.env.example` instead.
-- Not decided yet: plain Anthropic SDK, the Claude Agent SDK, or Claude Code.
-  Do not lock demos to one of these until Brent picks.
+- Demos are in **Python**, and **all Python is thoroughly commented** as a rule:
+  a docstring on every file and function, and a plain-words comment on every
+  meaningful line or block that says what it does and why. See
+  `docs/UNIT-STANDARD.md`, section 5.
+- Teach the split between **model work** (judgment over messy input) and
+  **code work** (deterministic jobs with one right answer, such as running
+  tests, arithmetic, path checks, stop rules and the final verdict).
+- Students use a **class Anthropic API key**. Its spend is capped with an
+  Anthropic Console workspace spend limit (not OpenRouter). Never put a key in
+  the repo: read `ANTHROPIC_API_KEY` from the environment (repo-root `.env`),
+  and ship `.env.example` instead.
+- SDK path (decided 2026-12-07): start with the **plain Anthropic Python SDK**,
+  so students write the agent loop themselves. Later units move to the
+  **Claude Agent SDK**. **Claude Code** is the tool Brent uses for demos and
+  course work.
+- The model name comes from `CLAUDE_MODEL` (default `claude-opus-5-5`).
+- Demo conventions (common.py, workspace copy, stop rules, offline tests) are in
+  `docs/UNIT-STANDARD.md`.
 
 ## Repo layout
 
 ```
 CLAUDE.md
 README.md
+.env.example           copy to .env (git-ignored) and add the class key
+docs/UNIT-STANDARD.md  the standard every unit follows (Unit 1 is the reference build)
 source/article/        reference article (read-only)
 units/
   NN-topic/
     index.html         standalone lesson page: theory, connection, demo walkthrough, assignment
-    demo/              Python live-demo code + DEMO.md run steps
+    demo/              Python live-demo code + DEMO.md run steps + offline tests
 ```
+
+## Unit standard
+
+Read `docs/UNIT-STANDARD.md` before building or changing a unit. It sets the
+folder layout, page section order, layer colors, accessibility rules, demo
+code conventions and the ship checklist. `units/01-agent-stack/` is the
+reference build.
+
+## Decisions log
+
+- 2026-12-07: Plain Anthropic Python SDK first, then the Claude Agent SDK;
+  Claude Code as the working tool.
+- 2026-12-07: Class key budget enforced with an Anthropic Console workspace
+  spend limit.
+- 2026-12-07: Nine-unit weekly plan approved.
+- 2026-12-07: All Python code is thoroughly commented (standing rule).
 
 ## Open decisions
 
-Ask Brent before assuming:
+Ask Brent before assuming. When one is decided, move it to the log above.
 
-- Agent SDK choice for demos: Anthropic SDK, Claude Agent SDK, or Claude Code
-- How the class key's budget is enforced (OpenRouter or another way)
-- Final OK on the weekly unit plan above
-
-When one of these is decided, update this file.
+- Which unit switches the demos from the plain SDK to the Claude Agent SDK
+  (proposed: Week 6, the IssueBot build-along).
+- Default demo model: `claude-opus-5-5`, or a cheaper model such as
+  `claude-haiku-5-5` for student runs.
