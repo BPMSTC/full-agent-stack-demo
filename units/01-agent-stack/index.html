@@ -182,7 +182,7 @@
   <p>That last point is the whole reason this course exists. A model produces likely text. It does not run your code, open your files, or check whether its answer works. Being likely and being right are different things.</p>
 
   <h2 class="mt-12">Why the Model Is Not the Agent</h2>
-  <p>Think of it like a car. The model is the engine: powerful, impressive, and completely useless on its own. Nobody drives an engine to work. You need a steering wheel, brakes, a fuel tank, a dashboard that tells you how fast you are going, and a road. An <strong>AI agent</strong> is the whole car: the model plus everything built around it so it can actually do a job.</p>
+  <p>A model, on its own, does one thing: it reads text and predicts more text. It can't open a file, run a program, or check whether its answer is right. An <strong>AI agent</strong> is the model plus the code built around it: code that runs tools, feeds back real results, enforces rules, and decides when the work is done.</p>
   <p>Anthropic, the company that makes Claude, has a short definition of an agent that we'll use all semester: <q>LLMs autonomously using tools in a loop</q> (<a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic, "Building effective agents"</a>). Look at what that sentence adds to the model. <strong>Tools</strong> let it do things, like read a file or run the tests. <strong>A loop</strong> lets it try, look at the result, and try again. <strong>Autonomously</strong> means it does this without a person in the middle of every step.</p>
   <p>Toggle the diagram below to see the difference. In the first picture, you are the loop. In the second, the program is.</p>
 
@@ -237,10 +237,40 @@
     </div>
   </div>
 
-  <h2 class="mt-12" id="model-vs-code">Model Work vs. Code Work: Who Does Which Job?</h2>
-  <p>Look at the agent diagram again. The model never runs the tests. It <em>asks</em> for <code>run_tests</code>, and then ordinary Python code runs them. That split, between the jobs the model does and the jobs plain code does, is one of the most important design decisions in any agent. Get it wrong and you'll build something that works in the demo and fails in real life.</p>
-  <p>Here's the key idea. Plain code is <strong>deterministic</strong>, which means the same input gives the same output every single time. A calculator is deterministic. A sort function is deterministic. Running <code>pytest</code> on the same code is deterministic: if two tests fail now, the same two tests fail on the next run, and the next. A model is <strong>probabilistic</strong>, which means it picks each token by chance, weighted by the scores you saw in "Be the model for a minute." Send it the same prompt twice and you can get two different answers.</p>
-  <p>Think of it like a restaurant kitchen. The chef is the model: creative, quick, and great at handling an order nobody has seen before. The meat thermometer is code: boring, exact, and the same every time. You want the chef to cook. But you'd never let the chef decide whether the chicken is safe by looking at it, when there is a thermometer in the drawer.</p>
+  <h2 class="mt-12" id="deterministic">Deterministic vs. Non-Deterministic AI</h2>
+  <p>The distinction between deterministic and non-deterministic systems is fundamental to understanding how to use artificial intelligence effectively and how to build reliable applications that incorporate AI.</p>
+
+  <h3>Deterministic systems</h3>
+  <p>A <strong>deterministic</strong> system produces the <strong>same output every time it receives the same input under the same conditions.</strong></p>
+  <p>Traditional programming is frequently deterministic. When you write a function to calculate sales tax, the calculation follows a fixed set of rules. For example, Wisconsin's state sales tax is 5%, so a $300.00 purchase always comes out the same:</p>
+<pre><code class="language-python">def sales_tax(amount, rate):
+    return round(amount * rate, 2)   # multiply, then round to cents
+
+sales_tax(300.00, 0.05)   # 15.0, every single time</code></pre>
+
+  <!-- Visual: deterministic flow -->
+  <div class="flex flex-wrap items-center gap-2 sm:gap-3 my-5" role="img" aria-label="Same input, then same process, then same output">
+    <span class="px-4 py-2 rounded-lg font-semibold text-white" style="background:var(--harness)">Same input</span><span aria-hidden="true" class="text-2xl">→</span>
+    <span class="px-4 py-2 rounded-lg font-semibold text-white" style="background:var(--harness)">Same process</span><span aria-hidden="true" class="text-2xl">→</span>
+    <span class="px-4 py-2 rounded-lg font-semibold text-white" style="background:var(--harness)">Same output</span>
+  </div>
+  <p>You could execute this calculation a million times, and the result would remain 15. The behavior is predictable, repeatable, and testable.</p>
+
+  <h3>Non-deterministic systems</h3>
+  <p>A <strong>non-deterministic</strong> system can produce <strong>different outputs from the same input.</strong></p>
+  <p>Large language models (LLMs), such as those powering ChatGPT and Claude, typically generate responses by predicting and selecting tokens based on probabilities, the same way you picked words in "Be the model for a minute" above. Multiple responses may be statistically reasonable, so the model may generate a different response each time.</p>
+
+  <!-- Visual: non-deterministic flow -->
+  <div class="flex flex-wrap items-center gap-2 sm:gap-3 my-5" role="img" aria-label="Same input, then a probabilistic process, then potentially different outputs">
+    <span class="px-4 py-2 rounded-lg font-semibold text-white" style="background:var(--model)">Same input</span><span aria-hidden="true" class="text-2xl">→</span>
+    <span class="px-4 py-2 rounded-lg font-semibold text-white" style="background:var(--model)">Probabilistic process</span><span aria-hidden="true" class="text-2xl">→</span>
+    <span class="flex flex-col gap-1">
+      <span class="px-3 py-1 rounded-lg font-semibold text-white text-sm" style="background:#475569">Output A</span>
+      <span class="px-3 py-1 rounded-lg font-semibold text-white text-sm" style="background:#64748b">Output B</span>
+      <span class="px-3 py-1 rounded-lg font-semibold text-white text-sm" style="background:#475569">Output C</span>
+    </span>
+  </div>
+  <p>This variability is valuable for writing, brainstorming, summarizing, and interpreting information. However, it introduces risk when a task requires an exact, consistently correct result. Try it below with a real question from this week's demo.</p>
 
   <!-- Engagement: deterministic vs probabilistic, side by side -->
   <div class="bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
@@ -260,9 +290,70 @@
     <p id="det-note" class="mt-4 mb-0 font-semibold hidden">The code gave the same, correct answer three times: the tests still fail. The model gave three different answers, mostly confident and all wrong, because none of them came from actually running anything.</p>
   </div>
 
-  <p>So how do you decide? Give the model the jobs that need <strong>judgment over messy, open-ended input</strong>: reading a customer's bug report, guessing which file probably holds the bug, writing the new code, and explaining what it changed. These jobs have many acceptable answers, and that's exactly what a model is good at. Give code the jobs that have <strong>one right answer, must come out the same every time, or must be trusted</strong>: running the tests, adding up prices, counting tokens, checking that a file path stays inside the project, counting turns, and deciding the final verdict.</p>
-  <p>Here is how that split looks in this week's tiny agent. Notice how short the model's list is. In <code>step3_tiny_agent.py</code>, the model is called on exactly one line, and everything else is ordinary Python that you could unit test.</p>
+  <h2 class="mt-12">When to Use Code Versus an LLM</h2>
+  <p>Some tasks require absolute precision. Others benefit from interpretation and flexibility.</p>
+  <div class="overflow-x-auto my-6">
+    <table class="w-full sm:w-auto text-left bg-white rounded-xl overflow-hidden border border-stone-200">
+      <caption class="sr-only">Preferred approach for common tasks</caption>
+      <thead class="bg-stone-100"><tr><th scope="col" class="p-3">Task</th><th scope="col" class="p-3">Preferred approach</th></tr></thead>
+      <tbody class="divide-y divide-stone-200">
+        <tr><td class="p-3">Calculating payroll</td><td class="p-3"><span class="chip c-harness">Deterministic code</span></td></tr>
+        <tr><td class="p-3">Counting records in a database</td><td class="p-3"><span class="chip c-harness">Deterministic code</span></td></tr>
+        <tr><td class="p-3">Checking access permissions</td><td class="p-3"><span class="chip c-harness">Deterministic code</span></td></tr>
+        <tr><td class="p-3">Sorting a list of names</td><td class="p-3"><span class="chip c-harness">Deterministic code</span></td></tr>
+        <tr><td class="p-3">Applying a grading formula</td><td class="p-3"><span class="chip c-harness">Deterministic code</span></td></tr>
+        <tr><td class="p-3">Summarizing a document</td><td class="p-3"><span class="chip c-model">LLM</span></td></tr>
+        <tr><td class="p-3">Writing an email</td><td class="p-3"><span class="chip c-model">LLM</span></td></tr>
+        <tr><td class="p-3">Interpreting customer feedback</td><td class="p-3"><span class="chip c-model">LLM</span></td></tr>
+        <tr><td class="p-3">Brainstorming product ideas</td><td class="p-3"><span class="chip c-model">LLM</span></td></tr>
+        <tr><td class="p-3">Explaining a technical concept</td><td class="p-3"><span class="chip c-model">LLM</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>A deterministic algorithm can still contain programming errors. Its advantage is that its behavior can be systematically tested and verified against known expected results.</p>
 
+  <h2 class="mt-12">Combining AI with Deterministic Code</h2>
+  <p>Well-designed AI applications frequently use both approaches.</p>
+  <p>Consider an AI assistant that analyzes a company's sales records and produces a management report.</p>
+
+  <!-- Visual: sales report pipeline -->
+  <figure class="my-6 m-0">
+    <svg viewBox="0 0 1000 230" class="w-full h-auto" role="img" aria-labelledby="pipe-t pipe-d">
+      <title id="pipe-t">A sales report pipeline that combines deterministic code and an LLM</title>
+      <desc id="pipe-d">Four stages from left to right. Sales records, the raw business data, go into deterministic code, which calculates the results: revenue, averages, percentages and totals. Those results go to a non-deterministic LLM, which interprets them: it identifies trends, explains findings and drafts recommendations. The output is a management report with verified calculations combined with AI-generated analysis.</desc>
+      <defs><marker id="pah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b2333"/></marker></defs>
+      <!-- 1. Sales records -->
+      <rect x="10" y="50" width="200" height="140" rx="16" fill="#fff" stroke="#1b2333" stroke-width="3"/>
+      <text x="110" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#4b5563">INPUT</text>
+      <text x="110" y="105" text-anchor="middle" font-size="19" font-weight="800" fill="#1b2333">Sales records</text>
+      <text x="110" y="135" text-anchor="middle" font-size="14" fill="#374151">Raw business data</text>
+      <line x1="212" y1="120" x2="252" y2="120" stroke="#1b2333" stroke-width="3" marker-end="url(#pah)"/>
+      <!-- 2. Deterministic code -->
+      <rect x="258" y="50" width="220" height="140" rx="16" fill="#dcfce7" stroke="#15803d" stroke-width="3"/>
+      <text x="368" y="40" text-anchor="middle" font-size="13" font-weight="800" fill="#15803d">DETERMINISTIC CODE</text>
+      <text x="368" y="100" text-anchor="middle" font-size="19" font-weight="800" fill="#14532d">Calculate the results</text>
+      <text x="368" y="130" text-anchor="middle" font-size="14" fill="#14532d">Revenue, averages,</text>
+      <text x="368" y="150" text-anchor="middle" font-size="14" fill="#14532d">percentages and totals</text>
+      <line x1="480" y1="120" x2="520" y2="120" stroke="#1b2333" stroke-width="3" marker-end="url(#pah)"/>
+      <!-- 3. LLM -->
+      <rect x="526" y="50" width="230" height="140" rx="16" fill="#1e293b" stroke="#1e293b" stroke-width="3"/>
+      <text x="641" y="40" text-anchor="middle" font-size="13" font-weight="800" fill="#1e293b">NON-DETERMINISTIC LLM</text>
+      <text x="641" y="100" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">Interpret the results</text>
+      <text x="641" y="130" text-anchor="middle" font-size="14" fill="#cbd5e1">Identify trends, explain findings</text>
+      <text x="641" y="150" text-anchor="middle" font-size="14" fill="#cbd5e1">and draft recommendations</text>
+      <line x1="758" y1="120" x2="798" y2="120" stroke="#1b2333" stroke-width="3" marker-end="url(#pah)"/>
+      <!-- 4. Report -->
+      <rect x="804" y="50" width="186" height="140" rx="16" fill="#fff7e6" stroke="#b45309" stroke-width="3"/>
+      <text x="897" y="40" text-anchor="middle" font-size="13" font-weight="700" fill="#4b5563">OUTPUT</text>
+      <text x="897" y="100" text-anchor="middle" font-size="16" font-weight="800" fill="#78350f">Management report</text>
+      <text x="897" y="130" text-anchor="middle" font-size="13" fill="#78350f">Verified calculations</text>
+      <text x="897" y="148" text-anchor="middle" font-size="13" fill="#78350f">+ AI-generated analysis</text>
+    </svg>
+  </figure>
+  <p>The LLM can even write and execute the code necessary to perform the calculations. The distinction is that the <strong>code performs the calculation</strong>, while the model determines how to use and communicate the results.</p>
+
+  <h3>The same split in this week's demo</h3>
+  <p>IssueBot works the same way. In <code>step3_tiny_agent.py</code>, the model is called on exactly one line. It decides where the bug is, writes the fix and chooses the next tool. Everything else is ordinary, deterministic Python that you could unit test.</p>
   <div class="overflow-x-auto my-6">
     <table class="w-full text-left bg-white rounded-xl overflow-hidden border border-stone-200">
       <caption class="text-left font-semibold pb-2">Who does each job in step 3</caption>
@@ -276,7 +367,7 @@
         <tr><td class="p-3">Refuse paths outside the project and edits to the tests</td><td class="p-3"><span class="chip c-harness">Code</span> <code>safe_path</code></td><td class="p-3">A rule has to hold every time. A model can be talked out of a rule; an <code>if</code> statement can't.</td></tr>
         <tr><td class="p-3">Stop after 10 turns</td><td class="p-3"><span class="chip c-harness">Code</span> <code>MAX_TURNS</code></td><td class="p-3">Counting is arithmetic. It should never be a guess.</td></tr>
         <tr><td class="p-3">Count tokens and add up the cost</td><td class="p-3"><span class="chip c-harness">Code</span> <code>print_usage</code></td><td class="p-3">Arithmetic again, using the exact numbers the API sends back.</td></tr>
-        <tr><td class="p-3">Say FIXED or NOT FIXED at the end</td><td class="p-3"><span class="chip c-harness">Code</span> <code>run_tests</code></td><td class="p-3">Letting the model grade its own work is like letting students grade their own exams.</td></tr>
+        <tr><td class="p-3">Say FIXED or NOT FIXED at the end</td><td class="p-3"><span class="chip c-harness">Code</span> <code>run_tests</code></td><td class="p-3">The model's opinion of its own work is not proof. The test result is.</td></tr>
       </tbody>
     </table>
   </div>
@@ -286,12 +377,11 @@
     result = subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=folder)  # start pytest
     return result.returncode == 0   # pytest returns 0 only when every test passed</code></pre>
 
-  <p>This is where a lot of learners get stuck. It is tempting to hand code work to the model because the model is right there and it sounds confident: "Did all the tests pass?", "What is 17.5% of $243.18?", or a line in the prompt that says "Never write outside the project folder." The model will usually give a good answer, and that's the trap. A tool that is right 95% of the time and sounds exactly as sure the other 5% is more dangerous than one that is obviously unreliable. The course's source article puts it well: a rule in the prompt is a <em>wish</em>, and a rule in code is a <em>wall</em> (seeco). You'll build walls in Unit 3.</p>
-  <p>One honest footnote: a test suite is only deterministic if the code it tests is. A test that depends on the current time, a random number, or a website being up can pass on one run and fail on the next. Programmers call that a <strong>flaky test</strong>, and it is a bug in the test, which you fix in code. Good tests avoid those things so that their verdict can be trusted.</p>
-
-  <aside class="callout callout-tip" aria-label="Best practice">
-    <span class="callout-label" style="color:#92400e">💡 Best practice: if a job has one right answer, write code for it</span>
-    <p class="mb-0">Before you hand a job to the model, ask: "Could I write a function that always gets this right?" If the answer is yes, write the function, and let the model call it as a tool. Save the model for the parts that really need judgment. Your agent will be cheaper, faster, and much easier to trust.</p>
+  <h2 class="mt-12">Why This Matters</h2>
+  <p>When developing AI-powered applications, choosing where to use deterministic code and where to use an LLM is an architectural decision that directly affects accuracy, reliability, security, and testability.</p>
+  <aside class="callout callout-tip" aria-label="Guiding principle">
+    <span class="callout-label" style="color:#92400e">💡 A simple guiding principle</span>
+    <p class="mb-0 text-lg"><strong>Use code when the result must be correct and repeatable. Use an LLM when the task benefits from interpretation, creativity, or reasoning. Use both when the application requires precision and intelligence.</strong></p>
   </aside>
 
   <h2 class="mt-12">Five Layers, One Inside Another</h2>
@@ -508,7 +598,7 @@ passed, output = run_tests(workspace)            # CHECK: we decide, not the mod
     <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://www.anthropic.com/engineering/building-effective-agents" class="font-bold">Anthropic: Building effective agents</a><br><span class="text-stone-700">The source of this unit's agent definition. Explains the difference between fixed workflows and agents, with diagrams. Worth reading because it shows how the company that makes Claude thinks about the loop.</span></li>
     <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://platform.claude.com/docs/en/build-with-claude/token-counting" class="font-bold">Claude docs: Token counting</a><br><span class="text-stone-700">How to ask the API for the exact token count of a message before you send it, which is what <code>step1_tokens.py</code> does. Useful whenever you need to estimate cost.</span></li>
     <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview" class="font-bold">Claude docs: Tool use overview</a><br><span class="text-stone-700">The official explanation of how a model asks for a tool and how your code sends the result back. This is the mechanism under step 3, and we'll use it heavily in Units 3 and 4.</span></li>
-    <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://www.youtube.com/watch?v=wjZofJX0v4M" class="font-bold">3Blue1Brown: But what is a GPT? (video, about 27 minutes)</a><br><span class="text-stone-700">A beautifully animated, captioned explanation of how a language model turns tokens into a prediction of the next token. Watch it if you want to see inside the engine.</span></li>
+    <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://www.youtube.com/watch?v=wjZofJX0v4M" class="font-bold">3Blue1Brown: But what is a GPT? (video, about 27 minutes)</a><br><span class="text-stone-700">A beautifully animated, captioned explanation of how a language model turns tokens into a prediction of the next token. Watch it if you want to see inside the model.</span></li>
     <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://x.com/seeconvm/status/2120230075496853684" class="font-bold">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><br><span class="text-stone-700">The article this course is organized around. Dense and fast-moving, but a good map of where the whole semester is headed.</span></li>
   </ul>
 </section>
@@ -684,7 +774,7 @@ document.querySelectorAll('[data-loop]').forEach(btn => btn.addEventListener('cl
     harness: { name: 'Harness', cls: 'c-harness', q: 'What can the agent see, touch, remember and prove?', ex: 'The tools (read a file, write a file, run the tests), the wall that keeps them inside the project, and the logs.', miss: 'The model can only talk. Either a person does every action by hand, or the agent can touch things it never should.', unit: 'Unit 3' },
     loop: { name: 'Loop', cls: 'c-loop', q: 'How does it try, check, retry and stop?', ex: 'Call the model, run its tool, send back the real result, repeat; stop when the tests pass or after 10 turns.', miss: '"Done" means whatever the model says. It declares victory on broken code, or it never stops and burns money.', unit: 'Unit 4' },
     graph: { name: 'Graph', cls: 'c-graph', q: 'Which steps exist, and who picks the next one?', ex: 'Plan, then implement, then verify, then review, then a human gate before the pull request merges.', miss: 'One giant step does everything at once, and nothing stops bad work from reaching the next stage.', unit: 'Unit 5' },
-    model: { name: 'Model', cls: 'c-model', q: 'What token comes next?', ex: 'Claude, reading the context and writing either text or a request to use a tool.', miss: 'It is not a layer you design; it is the engine the layers wrap around. Swapping it rarely fixes a broken layer.', unit: 'Unit 1 (this week)' },
+    model: { name: 'Model', cls: 'c-model', q: 'What token comes next?', ex: 'Claude, reading the context and writing either text or a request to use a tool.', miss: 'It is not a layer you design; it is the part the layers wrap around. Swapping it rarely fixes a broken layer.', unit: 'Unit 1 (this week)' },
   };
   const panel = document.getElementById('layer-panel');
   function select(key) {
