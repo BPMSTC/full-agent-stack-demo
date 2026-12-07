@@ -117,6 +117,9 @@ CLAUDE.md
 README.md
 .env.example           copy to .env (git-ignored) and add the class key
 docs/UNIT-STANDARD.md  the standard every unit follows (Unit 1 is the reference build)
+docs/IMPECCABLE.md     how the course uses Paul Bakaus's Impeccable design toolkit
+PRODUCT.md             Impeccable product record (who the pages are for, constraints)
+DESIGN.md              Impeccable design system for the pages (proposed, not yet applied)
 source/article/        reference article (read-only)
 units/
   NN-topic/
@@ -131,6 +134,13 @@ folder layout, page section order, layer colors, accessibility rules, demo
 code conventions and the ship checklist. `units/01-agent-stack/` is the
 reference build.
 
+## Page design (Impeccable)
+
+Page visuals follow Paul Bakaus's Impeccable toolkit
+(https://github.com/pbakaus/impeccable). `PRODUCT.md` and `DESIGN.md` at the
+repo root are its context files; read both before changing a page's look.
+`DESIGN.md` is a proposal until Brent approves it, and no unit page uses it yet.
+
 ## Decisions log
 
 - 2026-12-07: Plain Anthropic Python SDK first, then the Claude Agent SDK;
@@ -139,6 +149,8 @@ reference build.
   spend limit.
 - 2026-12-07: Nine-unit weekly plan approved.
 - 2026-12-07: All Python code is thoroughly commented (standing rule).
+- 2026-12-07: No personal names in student-facing material.
+- 2026-12-07: Page design will use Paul Bakaus's Impeccable toolkit.
 
 ## Open decisions
 
@@ -146,5 +158,6 @@ Ask Brent before assuming. When one is decided, move it to the log above.
 
 - Which unit switches the demos from the plain SDK to the Claude Agent SDK
   (proposed: Week 6, the IssueBot build-along).
+- Approve the proposed `DESIGN.md` direction ("The Line Map") or pick an alternate.
 - Default demo model: `claude-opus-5-5`, or a cheaper model such as
   `claude-haiku-5-5` for student runs.

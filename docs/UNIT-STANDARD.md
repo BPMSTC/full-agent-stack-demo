@@ -63,6 +63,13 @@ unit's main image.
 
 ## 4. Page mechanics
 
+> **Visual design moves to `DESIGN.md`.** The course is adopting Paul Bakaus's
+> Impeccable toolkit (see `docs/IMPECCABLE.md`). Once Brent approves the
+> proposed `DESIGN.md`, it is the source of truth for colors, type, layout and
+> components, and the "Colors" subsection below is replaced by it. The mechanics
+> here (single file, `.bb-shell`, accessibility, required engagement) stay.
+> Until a page is migrated, it keeps the pre-Impeccable look described below.
+
 - One self-contained `index.html`: Tailwind CDN, highlight.js 11.9.0
   (`atom-one-dark`), inline `<style>` and `<script>`. No other CSS files.
 - All content sits inside one `<div class="bb-shell">` and all custom CSS is
