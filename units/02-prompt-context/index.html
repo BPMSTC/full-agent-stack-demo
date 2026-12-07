@@ -1,0 +1,1004 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit 2: Prompt and Context, What the Model Reads on One Call</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  /* Fonts are imported here, inside <style>, so they still load if Blackboard strips <head> links. */
+  @import url('https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Atkinson+Hyperlegible+Next:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+  /* ------------------------------------------------------------------
+     Design system: DESIGN.md, "The Annotated Textbook".
+     Page mechanics: docs/UNIT-STANDARD.md.
+     Every rule is scoped under .bb-shell so the page also works when
+     Blackboard inserts it as a fragment. No Tailwind, no external CSS.
+     ------------------------------------------------------------------ */
+  .bb-shell {
+    /* Paper and ink */
+    --paper: #fbf8f1; --raised: #ffffff; --deep: #f2ede1;
+    --ink: #1f1d1a; --text: #2b2925; --muted: #57534b; --mink: #4a463f;
+    --rule: #ddd5c4; --focus: #1d4ed8; --link: #1d4ed8;
+    /* Five layers + the model: the same color means the same layer in every unit. */
+    --prompt: #be123c; --context: #c2410c; --harness: #15803d;
+    --loop: #0369a1; --graph: #6d28d9; --model: #1e293b;
+    /* Highlighter tints for glossed terms */
+    --g-prompt: #ffe4e6; --g-context: #ffedd5; --g-harness: #dcfce7;
+    --g-loop: #e0f2fe; --g-graph: #ede9fe; --g-model: #e2e8f0; --g-plain: #fde68a;
+    /* Type */
+    --serif: "Literata", "Iowan Old Style", Georgia, serif;
+    --sans: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    /* The working margin */
+    --margin: 16rem; --gutter: 3rem;
+
+    position: relative; isolation: isolate; overflow: hidden;
+    max-width: 66rem; margin: 0 auto;
+    background: var(--paper); color: var(--text);
+    border: 1px solid var(--rule); border-radius: 6px;
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.65;
+    caret-color: var(--ink); accent-color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  .bb-shell *, .bb-shell *::before, .bb-shell *::after { box-sizing: border-box; }
+  .bb-shell ::selection { background: var(--g-plain); color: var(--ink); }
+  .bb-shell [hidden], .bb-shell .hidden { display: none !important; }
+  .bb-shell .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* Page column: on wide screens the right padding becomes the working margin. */
+  .bb-shell .page { padding: 2rem 1.25rem 3rem; }
+  @media (min-width: 700px) { .bb-shell .page { padding: 3rem 3rem 4rem; } }
+  @media (min-width: 1100px) { .bb-shell .page { padding-right: calc(3rem + var(--margin) + var(--gutter)); } }
+
+  /* Running text */
+  .bb-shell p, .bb-shell li { max-width: 66ch; }
+  .bb-shell p { margin: 0 0 1.1rem; }
+  .bb-shell a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .bb-shell a:hover { text-decoration-thickness: 2px; }
+  .bb-shell :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+  .bb-shell strong { font-weight: 700; color: var(--ink); }
+  .bb-shell q { font-style: italic; }
+  .bb-shell .skip { position: absolute; left: 1rem; top: -4rem; z-index: 5; background: var(--ink); color: var(--paper); padding: .6rem 1rem; border-radius: 4px; font: 700 .9rem/1.2 var(--sans); }
+  .bb-shell .skip:focus { top: 1rem; }
+
+  /* Headings */
+  .bb-shell h1, .bb-shell h2, .bb-shell h3 { color: var(--ink); font-family: var(--serif); text-wrap: balance; }
+  .bb-shell h1 { font-size: clamp(2.1rem, 1.6rem + 2vw, 3.1rem); line-height: 1.1; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+  .bb-shell h2 { font-size: clamp(1.6rem, 1.35rem + 1vw, 2rem); line-height: 1.2; font-weight: 700; margin: 0 0 1.1rem; }
+  .bb-shell h2 .secno { font-weight: 400; color: var(--muted); margin-right: .45em; font-variant-numeric: lining-nums; }
+  .bb-shell h3 { font-size: 1.3rem; line-height: 1.3; font-weight: 700; margin: 3rem 0 .8rem; clear: both; }
+  .bb-shell h4.sub { font: italic 400 1.15rem/1.4 var(--serif); color: var(--ink); margin: 2rem 0 .5rem; }
+  .bb-shell .part { margin-top: 4.5rem; padding-top: 3rem; border-top: 1px solid var(--rule); clear: both; }
+
+  /* Chapter opener */
+  .bb-shell .opener { display: flex; flex-direction: column; padding-bottom: 2.25rem; margin-bottom: 2.5rem; border-bottom: 3px double var(--ink); }
+  .bb-shell .opener-title { display: flex; gap: 1.25rem; align-items: flex-start; }
+  .bb-shell .numeral { font: 400 clamp(4rem, 3rem + 4vw, 6rem)/.85 var(--serif); color: var(--ink); font-variant-numeric: lining-nums; padding-right: 1.25rem; border-right: 1px solid var(--rule); }
+  .bb-shell .meta { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin: .8rem 0 0; }
+  .bb-shell .standfirst { font: italic 400 1.25rem/1.55 var(--serif); color: var(--text); margin: 1.5rem 0 0; }
+  .bb-shell .contents { font-family: var(--sans); margin-top: 1.5rem; order: 4; }
+  @media (min-width: 1100px) { .bb-shell .opener { display: block; } }
+  .bb-shell .contents-h { font: 700 .875rem/1.3 var(--sans); color: var(--ink); margin: 0 0 .4rem; }
+  .bb-shell .contents ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+  .bb-shell .contents li { border-bottom: 1px solid var(--rule); }
+  .bb-shell .contents a { display: flex; gap: .6rem; padding: .35rem 0; color: var(--ink); text-decoration: none; font-size: .9375rem; }
+  .bb-shell .contents a:hover span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .contents .tocno { color: var(--muted); min-width: 2rem; font-variant-numeric: tabular-nums; }
+
+  /* Glosses: a defined term gets a highlighter band in its layer's tint. */
+  .bb-shell dfn { font-style: normal; font-weight: 600; color: var(--ink); background: linear-gradient(transparent 42%, var(--gl, var(--g-plain)) 42%); padding: 0 .12em; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .bb-shell .g-prompt { --gl: var(--g-prompt); } .bb-shell .g-context { --gl: var(--g-context); }
+  .bb-shell .g-harness { --gl: var(--g-harness); } .bb-shell .g-loop { --gl: var(--g-loop); }
+  .bb-shell .g-graph { --gl: var(--g-graph); } .bb-shell .g-model { --gl: var(--g-model); }
+
+  /* Side notes: in the margin on wide screens, a small note under the paragraph on narrow ones. */
+  .bb-shell .sidenote, .bb-shell .marginfig {
+    display: block; font: 400 .9375rem/1.5 var(--sans); color: var(--mink);
+    margin: .6rem 0 1.1rem; padding: .65rem .85rem;
+    background: var(--deep); border: 1px solid var(--rule); border-radius: 4px; max-width: 66ch;
+  }
+  .bb-shell .sidenote b { color: var(--ink); }
+  .bb-shell .sidenote .t-prompt { color: var(--prompt); } .bb-shell .sidenote .t-context { color: var(--context); }
+  .bb-shell .sidenote .t-harness { color: var(--harness); } .bb-shell .sidenote .t-loop { color: var(--loop); }
+  .bb-shell .sidenote .t-graph { color: var(--graph); }
+  .bb-shell .marginfig { background: none; border: 0; padding: 0; margin: 0 0 1.5rem; }
+  .bb-shell .marginfig img { display: block; width: 100%; max-width: 26rem; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--raised); }
+  .bb-shell .marginfig figcaption { margin-top: .5rem; color: var(--muted); }
+  @media (min-width: 1100px) {
+    .bb-shell .sidenote, .bb-shell .marginfig, .bb-shell .contents.in-margin {
+      float: right; clear: right; width: var(--margin);
+      margin: .2rem calc(-1 * (var(--margin) + var(--gutter))) 1.25rem 0;
+      padding: 0; background: none; border: 0; position: relative;
+    }
+    .bb-shell .contents.in-margin { margin-top: 0; }
+    .bb-shell .page .wide { margin-right: calc(-1 * (var(--margin) + var(--gutter))); clear: both; }
+  }
+
+  /* Figures */
+  .bb-shell .fig { margin: 2.25rem 0; }
+  .bb-shell .fig svg:not(.ic) { display: block; width: 100%; height: auto; }
+  .bb-shell .fig svg text { font-family: var(--sans); }
+  .bb-shell figcaption { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin-top: .7rem; max-width: 66ch; }
+  .bb-shell .fignum { font-weight: 700; color: var(--ink); margin-right: .35em; }
+
+  /* Interactive panels */
+  .bb-shell .panel { background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 1.5rem; margin: 2.25rem 0; }
+  .bb-shell .panel-h { font: 700 1.05rem/1.35 var(--sans); color: var(--ink); margin: 0 0 .5rem; }
+  .bb-shell .panel-h .num { font-weight: 400; color: var(--muted); margin-right: .5em; }
+  .bb-shell .help { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); }
+  .bb-shell .cols { display: grid; gap: 1.5rem; }
+  @media (min-width: 760px) { .bb-shell .cols-2 { grid-template-columns: 1fr 1fr; } .bb-shell .cols-3-2 { grid-template-columns: 3fr 2fr; } }
+  .bb-shell .row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+
+  /* Buttons and fields */
+  .bb-shell .btn { display: inline-flex; align-items: center; gap: .45rem; font: 700 .875rem/1.2 var(--sans); padding: 9px 16px; border: 1.5px solid var(--ink); background: var(--raised); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  .bb-shell .btn:hover { background: var(--deep); text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .btn[aria-pressed="true"], .bb-shell .btn-primary { background: var(--ink); color: var(--paper); }
+  .bb-shell .btn[aria-pressed="true"]:hover, .bb-shell .btn-primary:hover { background: #3a3631; }
+  .bb-shell .btn:disabled { opacity: .5; cursor: not-allowed; text-decoration: none; }
+  .bb-shell .btn .chk { display: none; } .bb-shell .btn[aria-pressed="true"] .chk { display: inline; }
+  .bb-shell .ic { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bb-shell .lbl { display: block; font: 700 .9rem/1.4 var(--sans); color: var(--ink); margin: 0 0 .35rem; }
+  .bb-shell .field { display: block; width: 100%; font: 400 .9rem/1.5 var(--mono); color: var(--ink); background: var(--raised); padding: .6rem .7rem; border: 1.5px solid var(--rule); border-radius: 4px; }
+  .bb-shell .field:hover { border-color: var(--ink); }
+  .bb-shell select.field, .bb-shell input.field { font-family: var(--sans); font-size: .95rem; }
+  .bb-shell input[type="range"] { width: 100%; }
+  .bb-shell output { font-variant-numeric: tabular-nums; }
+  .bb-shell .form-row { margin-bottom: 1.1rem; }
+
+  /* Layer chips: the layer's name is always written inside. */
+  .bb-shell .chip { display: inline-block; font: 700 .8rem/1.45 var(--sans); padding: 1px 7px; border-radius: 3px; color: #fff; white-space: nowrap; vertical-align: .08em; }
+  .bb-shell .c-prompt { background: var(--prompt); } .bb-shell .c-context { background: var(--context); }
+  .bb-shell .c-harness { background: var(--harness); } .bb-shell .c-loop { background: var(--loop); }
+  .bb-shell .c-graph { background: var(--graph); } .bb-shell .c-model { background: var(--model); }
+
+  /* Callouts: WD1 meanings, a full edge (never a side stripe) and an SVG icon. */
+  .bb-shell .callout { display: grid; grid-template-columns: 1.4rem 1fr; column-gap: .8rem; padding: 18px 22px; margin: 2.25rem 0; background: var(--cbg); border: 1.5px solid var(--cedge); border-radius: 6px; clear: both; }
+  .bb-shell .callout > .ic { grid-row: 1 / span 9; width: 1.35rem; height: 1.35rem; color: var(--cedge); margin-top: .15rem; }
+  .bb-shell .callout > :not(.ic) { grid-column: 2; }
+  .bb-shell .callout-label { font: 700 .9rem/1.35 var(--sans); color: var(--cink); margin: 0 0 .35rem; }
+  .bb-shell .callout p:last-child { margin-bottom: 0; }
+  .bb-shell .callout-tip { --cbg: #fff4dc; --cedge: #b45309; --cink: #7c2d12; }
+  .bb-shell .callout-dyk { --cbg: #f3eefe; --cedge: #7c3aed; --cink: #4c1d95; }
+  .bb-shell .callout-info { --cbg: #e9f8f0; --cedge: #047857; --cink: #064e3b; }
+  .bb-shell .callout-further { --cbg: #e6f4f3; --cedge: #0f766e; --cink: #134e4a; }
+  .bb-shell .principle { font-size: 1.2rem; line-height: 1.55; }
+
+  /* Tables, set like a book: strong rules top and bottom, hairlines between rows. */
+  .bb-shell .tbl-wrap { overflow-x: auto; margin: 2.25rem 0; }
+  .bb-shell .tbl { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.5; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+  .bb-shell .tbl caption { caption-side: top; text-align: left; font: 400 .9375rem/1.45 var(--sans); color: var(--muted); padding-bottom: .55rem; }
+  .bb-shell .tbl caption b { color: var(--ink); margin-right: .35em; }
+  .bb-shell .tbl th { font: 700 .875rem/1.35 var(--sans); color: var(--ink); text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
+  .bb-shell .tbl tbody th { font-weight: 700; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell .tbl td { padding: .6rem .75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell .tbl tbody tr:last-child td, .bb-shell .tbl tbody tr:last-child th { border-bottom: 0; }
+  .bb-shell .tbl .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; font-family: var(--sans); }
+  .bb-shell .tbl-tight td, .bb-shell .tbl-tight th { padding: .45rem .5rem; }
+
+  /* Code */
+  .bb-shell pre { margin: 1.4rem 0 1.6rem; background: var(--deep); border: 1px solid var(--rule); border-radius: 6px; overflow-x: auto; clear: both; }
+  .bb-shell pre code { display: block; padding: 16px 20px; font: 400 .875rem/1.6 var(--mono); color: var(--ink); background: transparent; }
+  .bb-shell :not(pre) > code { font-family: var(--mono); font-size: .84em; background: var(--deep); border: 1px solid var(--rule); padding: .02em .32em; border-radius: 3px; }
+  .bb-shell .hljs-comment { color: #57534b; font-style: italic; }
+  .bb-shell .hljs-keyword, .bb-shell .hljs-literal { color: #7a1f3d; font-weight: 600; }
+  .bb-shell .hljs-string { color: #7a4a00; }
+  .bb-shell .hljs-number { color: #0d5c63; }
+  .bb-shell .hljs-title, .bb-shell .hljs-title.function_ { color: #1e3a8a; }
+  .bb-shell .hljs-built_in { color: #5b2e86; }
+  .bb-shell .terminal { background: #1f1d1a; color: #ede8dc; font: 400 .85rem/1.55 var(--mono); border-radius: 6px; padding: 16px 20px; white-space: pre-wrap; min-height: 16rem; margin: 0; }
+  .bb-shell .terminal .ok { color: #86efac; } .bb-shell .terminal .bad { color: #fca5a5; } .bb-shell .terminal .dim { color: #a8a29e; }
+
+  /* Numbered procedures */
+  .bb-shell ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 1.5rem; }
+  .bb-shell ol.steps > li { counter-increment: s; position: relative; padding: .3rem 0 .3rem 2.6rem; }
+  .bb-shell ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .5rem; width: 1.7rem; height: 1.7rem; border: 1.5px solid var(--ink); border-radius: 50%; font: 700 .8rem/1.55rem var(--sans); text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* Interactive 1.1: tokens */
+  .bb-shell .tok-out { margin-top: .8rem; padding: .75rem; min-height: 3rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; }
+  .bb-shell .tok { display: inline-block; padding: .08rem .2rem; margin: .12rem .06rem; border-radius: 3px; font: 400 .92rem/1.4 var(--mono); color: var(--ink); white-space: pre; }
+  .bb-shell .tok-count { font: 700 .95rem/1.5 var(--sans); color: var(--ink); margin: .6rem 0 0; }
+
+  /* Interactive 1.2: next token */
+  .bb-shell .nt-text { font: 400 1.5rem/1.4 var(--serif); color: var(--ink); padding: .9rem 1rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; margin: .75rem 0; }
+  .bb-shell .cand { display: grid; grid-template-columns: 8.5rem 1fr 3rem; align-items: center; gap: .6rem; width: 100%; text-align: left; font-family: var(--sans); background: var(--raised); color: var(--ink); border: 1.5px solid var(--rule); border-radius: 4px; padding: .4rem .6rem; margin-bottom: .4rem; cursor: pointer; }
+  .bb-shell .cand:hover { border-color: var(--ink); }
+  .bb-shell .cand .w { font: 600 .9rem/1.3 var(--mono); }
+  .bb-shell .cand .p { text-align: right; font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .bb-shell .bar { height: .7rem; border-radius: 2px; background: var(--model); }
+  .bb-shell .nt-done { font: 700 .95rem/1.5 var(--sans); color: #064e3b; }
+
+  /* Interactive 1.3: the same question three times */
+  .bb-shell .res-list { list-style: none; padding: 0; margin: 0; }
+  .bb-shell .res { font: 400 .85rem/1.5 var(--mono); padding: .5rem .65rem; border-radius: 4px; margin-bottom: .5rem; border: 1px solid; max-width: none; }
+  .bb-shell .res-code { background: #fdecef; border-color: #f2b8c4; color: #6b1026; }
+  .bb-shell .res-model { background: var(--g-model); border-color: #cbd5e1; color: var(--model); }
+  .bb-shell .col-h { font: 700 .95rem/1.5 var(--sans); color: var(--ink); margin: 0 0 .5rem; }
+
+  /* Figure 1.6: layer explorer */
+  .bb-shell .layer-hit { cursor: pointer; }
+  .bb-shell .layer-hit:hover rect, .bb-shell .layer-hit:focus-visible rect { stroke-width: 6; }
+  .bb-shell .layer-panel { font-family: var(--sans); font-size: 1rem; }
+  .bb-shell .layer-q { font: italic 400 1.25rem/1.4 var(--serif); color: var(--ink); }
+  .bb-shell details { background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: .6rem .8rem; margin-bottom: .8rem; }
+  .bb-shell summary { font-weight: 700; cursor: pointer; color: var(--ink); }
+
+  /* Interactive 1.5: cost playground chart */
+  .bb-shell .chart { display: flex; align-items: flex-end; gap: 3px; height: 12rem; padding: 4px; border-left: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+  .bb-shell .turnbar { flex: 1; min-height: 2px; background: var(--context); border-radius: 2px 2px 0 0; }
+
+  /* End matter */
+  .bb-shell .takeaway { margin: 3rem 0; padding: 1.5rem 0; border-top: 3px double var(--ink); border-bottom: 3px double var(--ink); clear: both; }
+  .bb-shell .takeaway h2 { font-size: 1.35rem; margin-bottom: .6rem; }
+  .bb-shell .takeaway p { font-size: 1.2rem; line-height: 1.6; margin: 0; }
+  .bb-shell .reading { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+  .bb-shell .reading li { padding: .9rem 0; border-bottom: 1px solid var(--rule); max-width: 70ch; }
+  .bb-shell .reading a { font-weight: 700; }
+  .bb-shell .reading .desc { display: block; font: 400 .98rem/1.55 var(--sans); color: var(--text); margin-top: .25rem; }
+  .bb-shell footer { padding: 1.5rem 1.25rem 2rem; border-top: 1px solid var(--rule); font: 400 .875rem/1.55 var(--sans); color: var(--muted); }
+  @media (min-width: 700px) { .bb-shell footer { padding: 1.5rem 3rem 2rem; } }
+
+  /* The one authored motion: data flowing along the loop figure's arrows. */
+  @media (prefers-reduced-motion: no-preference) {
+    .bb-shell .flow { stroke-dasharray: 8 8; animation: flow 1.2s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -16; } }
+  }
+
+  /* ---------- Unit 2 additions (same tokens as DESIGN.md) ---------- */
+
+  /* Prompt and reply boxes in Interactive 2.1 */
+  .bb-shell .promptbox { font: 400 .875rem/1.6 var(--mono); color: var(--ink); background: var(--deep); border: 1px solid var(--rule); border-radius: 4px; padding: .8rem 1rem; white-space: pre-wrap; margin: .4rem 0 1rem; }
+  .bb-shell .verdict { font: 700 .95rem/1.5 var(--sans); padding: .55rem .8rem; border-radius: 4px; border: 1.5px solid; margin: .6rem 0 0; display: flex; gap: .5rem; align-items: flex-start; }
+  .bb-shell .verdict.pass { background: #e9f8f0; border-color: #047857; color: #064e3b; }
+  .bb-shell .verdict.fail { background: #fdecef; border-color: #be123c; color: #6b1026; }
+
+  /* Figure 2.2: the anatomy of one call, as a stack of pressable rows */
+  .bb-shell .anat { list-style: none; padding: 0; margin: 0; }
+  .bb-shell .anat li { max-width: none; }
+  .bb-shell .anat-row { display: flex; align-items: center; justify-content: space-between; gap: .75rem; width: 100%; text-align: left; font: 400 .95rem/1.4 var(--sans); color: var(--ink); background: var(--raised); border: 1.5px solid var(--rule); border-radius: 4px; padding: .55rem .8rem; margin-bottom: .35rem; cursor: pointer; }
+  .bb-shell .anat-row:hover { border-color: var(--ink); }
+  .bb-shell .anat-row[aria-pressed="true"] { border-color: var(--ink); background: var(--deep); outline: 1px solid var(--ink); outline-offset: -2.5px; }
+  .bb-shell .anat-row .tk { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; white-space: nowrap; }
+  .bb-shell .anat-detail { font-family: var(--sans); font-size: 1rem; }
+  .bb-shell .anat-detail h5 { font: 700 1.05rem/1.3 var(--sans); color: var(--ink); margin: 0 0 .5rem; }
+  .bb-shell .anat-detail dt { font-weight: 700; color: var(--ink); margin-top: .6rem; }
+  .bb-shell .anat-detail dd { margin: .15rem 0 0; }
+
+  /* Interactive 2.3: the context packer */
+  .bb-shell .pk-group { border: 0; padding: 0; margin: 0 0 1rem; }
+  .bb-shell .pk-group legend { font: 700 .9rem/1.4 var(--sans); color: var(--ink); padding: 0; margin-bottom: .35rem; }
+  .bb-shell .pk-item { display: grid; grid-template-columns: 1.2rem 1fr auto; gap: .55rem; align-items: center; font: 400 .92rem/1.35 var(--sans); color: var(--ink); padding: .32rem 0; border-bottom: 1px solid var(--rule); cursor: pointer; }
+  .bb-shell .pk-item .tk { font-variant-numeric: tabular-nums; color: var(--muted); font-size: .85rem; }
+  .bb-shell .pk-item input { width: 1.05rem; height: 1.05rem; margin: 0; }
+  .bb-shell .stackbar { display: flex; height: 1.6rem; border: 1.5px solid var(--ink); border-radius: 3px; overflow: hidden; background: var(--raised); margin: .4rem 0 .5rem; }
+  .bb-shell .stackbar span { display: block; height: 100%; min-width: 0; }
+  .bb-shell .legend { display: flex; flex-wrap: wrap; gap: .35rem .9rem; font: 400 .85rem/1.4 var(--sans); color: var(--text); margin: 0 0 1rem; padding: 0; list-style: none; }
+  .bb-shell .legend li { display: inline-flex; align-items: center; gap: .35rem; max-width: none; }
+  .bb-shell .legend i { display: inline-block; width: .85rem; height: .85rem; border-radius: 2px; border: 1px solid rgba(0,0,0,.25); }
+  .bb-shell .checks { list-style: none; padding: 0; margin: .4rem 0 0; font: 400 .92rem/1.45 var(--sans); }
+  .bb-shell .checks li { display: grid; grid-template-columns: 3.4rem 1fr; gap: .5rem; padding: .35rem 0; border-bottom: 1px solid var(--rule); max-width: none; }
+  .bb-shell .checks b { font-size: .78rem; text-align: center; border-radius: 3px; padding: .1rem 0; align-self: start; color: #fff; }
+  .bb-shell .checks .ok b { background: #047857; } .bb-shell .checks .warn b { background: #b45309; } .bb-shell .checks .bad b { background: #be123c; }
+  .bb-shell .outlook { font: 400 1rem/1.5 var(--sans); color: var(--ink); background: var(--deep); border: 1px solid var(--rule); border-radius: 4px; padding: .7rem .9rem; margin-top: 1rem; }
+
+  /* Figure 2.4: a labeled context package */
+  .bb-shell .pkg { font: 400 .875rem/1.6 var(--mono); background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 0; margin: 0; overflow: hidden; }
+  .bb-shell .pkg > div { padding: .7rem 1rem; border-bottom: 1px solid var(--rule); white-space: pre-wrap; color: var(--ink); }
+  .bb-shell .pkg > div:last-child { border-bottom: 0; }
+  .bb-shell .pkg .tag { display: block; font: 700 .8rem/1.4 var(--sans); margin-bottom: .2rem; }
+  .bb-shell .pkg .k-sys { background: #fff5f6; } .bb-shell .pkg .k-sys .tag { color: var(--prompt); }
+  .bb-shell .pkg .k-ret { background: #fff8f1; } .bb-shell .pkg .k-ret .tag { color: var(--context); }
+  .bb-shell .pkg .k-tool { background: #f3fbf5; } .bb-shell .pkg .k-tool .tag { color: var(--harness); }
+  .bb-shell .pkg .k-user { background: var(--raised); } .bb-shell .pkg .k-user .tag { color: var(--ink); }
+</style>
+</head>
+<body style="margin:0;padding:12px;background:#e8e2d4">
+<div class="bb-shell">
+<a class="skip" href="#main">Skip to main content</a>
+
+<!-- Icon sprite: one stroke width, drawn in the color of its context. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01M16 16h.01M12 12h.01M16 8h.01M8 16h.01"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+</svg>
+
+<div class="page">
+
+<!-- ============================ CHAPTER OPENER ============================ -->
+<header class="opener">
+  <nav class="contents in-margin" aria-labelledby="toc-h">
+    <p class="contents-h" id="toc-h">In this unit</p>
+    <ol>
+      <li><a href="#theory"><span class="tocno">2.1</span><span>Theory</span></a></li>
+      <li><a href="#connection"><span class="tocno">2.2</span><span>Connection</span></a></li>
+      <li><a href="#demo"><span class="tocno">2.3</span><span>Live demo</span></a></li>
+      <li><a href="#practice"><span class="tocno">2.4</span><span>Try it</span></a></li>
+      <li><a href="#assignment"><span class="tocno">2.5</span><span>Assignment</span></a></li>
+      <li><a href="#more-h"><span class="tocno"></span><span>For more information</span></a></li>
+    </ol>
+  </nav>
+  <div class="opener-title">
+    <span class="numeral" aria-hidden="true">2</span>
+    <div>
+      <h1>Prompt and Context: What the Model Reads on One Call</h1>
+      <p class="meta">Unit 2 of 9 · Week 2 · The Full Agent Stack</p>
+    </div>
+  </div>
+  <p class="standfirst">This week you'll zoom into the two innermost layers of the stack. The prompt is the words of one message; the context is everything the model reads on that call. You'll learn to write a prompt a program can rely on, and to pack a context that is small, ordered and safe, then watch the same model fail and succeed depending only on what you hand it.</p>
+</header>
+
+<main id="main">
+
+<!-- ============================ OPENING ============================ -->
+<section aria-labelledby="hook-h">
+  <h2 id="hook-h">One Card at a Time</h2>
+  <figure class="marginfig">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e0/HarvardUniversity_WidenerLibrary_CardCatalogs_1915.jpg/960px-HarvardUniversity_WidenerLibrary_CardCatalogs_1915.jpg"
+         alt="A black-and-white photograph from about 1915 of a large library room lined with wooden card catalog cabinets, each with rows of small drawers. Readers used the cards to find a book, then asked staff to fetch it from the stacks."
+         loading="lazy" width="960" height="703"
+         onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'help',textContent:'[Image: rows of wooden card catalog drawers in a library, about 1915.]'}))">
+    <figcaption><span class="fignum">Figure 2.1</span>Card catalogs in Harvard's Widener Library, about 1915. Readers looked up a card, then asked for that one book to be brought from the stacks. Photographer unknown. Public domain (US), via <a href="https://commons.wikimedia.org/wiki/File:HarvardUniversity_WidenerLibrary_CardCatalogs_1915.jpg">Wikimedia Commons</a>.</figcaption>
+  </figure>
+  <p>A hundred years ago, a reader in a big university library did not wander the stacks looking for a book. There were millions of them. The reader went to the card catalog (Figure 2.1), found the one card that pointed to the right book, and asked for that book to be brought to the desk. The desk only had room for a few books at a time, so the skill was knowing which ones to ask for.</p>
+  <p>Every call to a model works the same way. The model has read a huge amount of text during training, but on any single call it can only use what is on its desk right now: the words you send. It cannot see your project, your files or your last conversation unless they are in that one request. Last week you learned that the model is not the agent. This week is about the desk: <strong>what you put in front of the model, in what order, and what you leave out.</strong></p>
+</section>
+
+<!-- ============================ 2.1 THEORY ============================ -->
+<section id="theory" class="part" aria-labelledby="theory-h">
+  <h2 id="theory-h"><span class="secno">2.1</span>Theory: The Words, and Everything Around Them</h2>
+  <p>In Unit 1 you saw five layers nested inside each other, with the prompt in the middle and the context around it. These two layers are the ones the model actually reads. Everything further out (the harness, the loop and the graph) exists to decide what goes into the context on each call and what to do with the reply.</p>
+  <p>Here's the key idea for this week: <strong>the model's answer can only be as good as what it reads.</strong> A clear request about the wrong file gets a confident wrong answer. A perfect file with a vague request gets an answer nobody can use. You need both layers, and they fail in different ways.</p>
+
+  <h3>The Prompt: Saying Exactly What You Want</h3>
+  <p>A <dfn class="g-prompt">prompt</dfn> is the wording of one message to the model: the instructions, the format you want back, any examples, and the limits.<span class="sidenote" role="note"><b class="t-prompt">Prompt.</b> The words of one message. Writing them carefully is often called prompt engineering. Its unit is one message.</span> Most developers start with something short and friendly, like "Look at this issue and tell me about it." That works when a person reads the answer. It falls apart when a program has to use the answer, because the model has to guess what you wanted: how long, what shape, which details.</p>
+  <p>A clear prompt removes the guessing. It usually says five things. It gives a <strong>role</strong> ("You are triaging bug reports for a small online shop"), so the model knows the setting. It gives the exact <strong>output format</strong>, so a program can read the reply. It lists the <strong>allowed values</strong> and <strong>limits</strong>, such as "one of cart, shipping or inventory" and "20 words or fewer." And it says <strong>what to do when unsure</strong>, such as "If you cannot tell, say unknown. Do not guess." That last rule matters most, because it gives the model an honest way out instead of inventing an answer.</p>
+  <p>Standing instructions like these usually go in the <dfn class="g-prompt">system prompt</dfn>, a separate field of the request that the model treats as the rules for the whole conversation.<span class="sidenote" role="note"><b class="t-prompt">System prompt.</b> The <code>system</code> field of an API request. It holds the rules; the user message holds the task. You saw it in Unit 1's tiny agent.</span> Try both versions in Interactive 2.1. The check at the bottom is ordinary code, the same check the live demo uses.</p>
+
+  <div class="panel wide" role="group" aria-labelledby="sharp-h">
+    <h4 class="panel-h" id="sharp-h"><span class="num">Interactive 2.1</span>Same bug report, two prompts</h4>
+    <p class="help">Pick a prompt to see a typical reply. Then edit the reply yourself and watch the check change. The check is deterministic code: it parses the reply as JSON and tests each field against fixed rules. It never asks the model anything.</p>
+    <div class="row" role="group" aria-label="Choose a prompt">
+      <button type="button" class="btn" aria-pressed="true" data-prompt="vague"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Vague prompt</button>
+      <button type="button" class="btn" aria-pressed="false" data-prompt="clear"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Clear prompt</button>
+    </div>
+    <div class="cols cols-2">
+      <div>
+        <p class="col-h">The prompt (system field)</p>
+        <div class="promptbox" id="sp-prompt"></div>
+      </div>
+      <div>
+        <label class="lbl" for="sp-reply">The model's reply (you can edit it)</label>
+        <textarea id="sp-reply" class="field" rows="7"></textarea>
+        <div id="sp-verdict" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+
+  <h3>When Words Are Enough, and When They Aren't</h3>
+  <p>Better wording is a real upgrade, and it is the cheapest fix there is. It is enough when the task is one shot (translate this, classify that, reformat this list), when you are still prototyping and don't know the workflow yet, and when the failure is clearly "the model misread the instructions." It is <em>not</em> enough when the problem lives in another layer. Table 2.1 shows the symptoms to look for. This is the same "debug the layer, not the model" habit from Unit 1.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 2.1</b>A prompt fix works for some symptoms and not others</caption>
+      <thead><tr><th scope="col">Symptom</th><th scope="col">Broken layer</th><th scope="col">Where we fix it</th></tr></thead>
+      <tbody>
+        <tr><td>The reply ignores the format, or answers a different question</td><td><span class="chip c-prompt">Prompt</span></td><td>This unit</td></tr>
+        <tr><td>The model invents a file, a function or a rule your project doesn't have</td><td><span class="chip c-context">Context</span></td><td>This unit</td></tr>
+        <tr><td>Tool calls hang, or the same file gets written twice</td><td><span class="chip c-harness">Harness</span></td><td>Unit 3</td></tr>
+        <tr><td>The job needs forty steps and the agent quits or never stops</td><td><span class="chip c-loop">Loop</span></td><td>Unit 4</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Context: Everything the Model Reads</h3>
+  <p><dfn class="g-context">Context</dfn> is the whole package the model reads on one call, not just your message.<span class="sidenote" role="note"><b class="t-context">Context.</b> Everything in one request: system prompt, rules, tool list, history, files and the message. Designing it on purpose is called context engineering.</span> Remember from Unit 1 that a model call is like a pure function: nothing carries over between calls. So on every call, something has to assemble the full package again. In an agent, that something is your code.</p>
+  <p>A real package has several parts, and each one is a decision. Figure 2.2 lays out one call from IssueBot. Click a part to see what it is and the decision you make about it. The token numbers are rough sizes for a small project like this week's demo.</p>
+
+  <figure class="fig panel wide">
+    <div class="cols cols-2">
+      <ol class="anat" aria-label="Parts of one model call, top to bottom">
+        <li><button type="button" class="anat-row" data-part="system" aria-pressed="true"><span><span class="chip c-prompt">Prompt</span> System prompt</span><span class="tk">~120 tokens</span></button></li>
+        <li><button type="button" class="anat-row" data-part="rules" aria-pressed="false"><span><span class="chip c-context">Context</span> Project rules file</span><span class="tk">~120</span></button></li>
+        <li><button type="button" class="anat-row" data-part="tools" aria-pressed="false"><span><span class="chip c-harness">Harness</span> Tool list</span><span class="tk">~700</span></button></li>
+        <li><button type="button" class="anat-row" data-part="history" aria-pressed="false"><span><span class="chip c-loop">Loop</span> History of earlier turns</span><span class="tk">0 to 50,000+</span></button></li>
+        <li><button type="button" class="anat-row" data-part="retrieved" aria-pressed="false"><span><span class="chip c-context">Context</span> Retrieved files</span><span class="tk">~250 each</span></button></li>
+        <li><button type="button" class="anat-row" data-part="outputs" aria-pressed="false"><span><span class="chip c-context">Context</span> Tool outputs</span><span class="tk">~450</span></button></li>
+        <li><button type="button" class="anat-row" data-part="user" aria-pressed="false"><span><span class="chip c-prompt">Prompt</span> The user message</span><span class="tk">~25</span></button></li>
+      </ol>
+      <div class="anat-detail" id="anat-detail" aria-live="polite"></div>
+    </div>
+    <figcaption><span class="fignum">Figure 2.2</span>The parts of one model call, in the order they are sent. The user message, the part people think of as "the prompt," is usually the smallest.</figcaption>
+  </figure>
+
+  <h3>Four Levers: Selection, Order, Budget and Cache</h3>
+  <p>Once you see the parts, you have four levers to pull. <strong>Selection</strong> asks whether each token earns its place: does the model need this file, this log, this tool? <strong>Order</strong> puts the rules first, the reference material next and the request last, so the model reads the task with the rules already in mind. <strong>Budget</strong> keeps room free for what changes during the work, such as new test output, instead of filling the window on the first call.</p>
+  <p>The fourth lever saves money. <dfn class="g-context">Prompt caching</dfn> lets the API reuse its work on the start of a request when that start is exactly the same as a recent request.<span class="sidenote" role="note"><b class="t-context">Prompt caching.</b> On Claude Opus 5.5, reading cached input costs $0.20 per million tokens instead of $4.00. Prices from Anthropic's docs, checked Dec 7, 2026.</span> So you keep the stable part (system prompt, rules, tool list) identical and at the top, and put the parts that change at the bottom. Change one character near the top and the cache misses.</p>
+  <p>Notice something about all four levers: <strong>each one is a job for code, not the model.</strong> Choosing which files to include, putting them in order, counting tokens and keeping the top of the request byte-for-byte identical all have one right answer. The model only reads the package.</p>
+
+  <h3>Why Bigger Is Not Better: The Attention Budget</h3>
+  <p>Today's models can read a million tokens in one call, so it is tempting to send everything just in case. Anthropic warns against this. Its engineers describe the window as an <dfn class="g-context">attention budget</dfn>: every token you add uses up a little of the model's ability to notice the rest.<span class="sidenote" role="note"><b>Source.</b> Anthropic, <a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">"Effective context engineering for AI agents"</a> (Sep 29, 2025). It's the first link in For More Information.</span> The same article names the effect <dfn class="g-context">context rot</dfn>: as the context grows, the model gets worse at recalling any one thing in it.<span class="sidenote" role="note"><b class="t-context">Context rot.</b> The longer the context, the harder it is for the model to find and use one fact inside it.</span> A window full of junk logs is still a junk window. Bigger windows help; they don't remove the job.</p>
+
+  <figure class="fig wide">
+    <svg viewBox="0 0 1000 250" role="img" aria-labelledby="att-t att-d">
+      <title id="att-t">The same rule in a small context and in a huge one</title>
+      <desc id="att-d">Two context windows side by side. On the left, a small curated package of five blocks: the rule, a file map, cart.py, the test output and the request. The rule is easy to find. On the right, the same rule is one thin line buried among dozens of grey log lines and unrelated files, with the request at the very end.</desc>
+      <text x="245" y="22" text-anchor="middle" font-size="16" font-weight="700" fill="#1f1d1a">Curated: about 1,000 tokens</text>
+      <rect x="20" y="36" width="450" height="200" rx="6" fill="#fff" stroke="#1f1d1a" stroke-width="2"/>
+      <rect x="36" y="52" width="418" height="30" rx="3" fill="#ffe4e6" stroke="#be123c" stroke-width="2"/><text x="48" y="72" font-size="14" font-weight="700" fill="#881337">Rule: never edit test files</text>
+      <rect x="36" y="90" width="418" height="22" rx="3" fill="#ffedd5"/><text x="48" y="106" font-size="13" fill="#7c2d12">Map: 8 file names</text>
+      <rect x="36" y="120" width="418" height="40" rx="3" fill="#ffedd5"/><text x="48" y="144" font-size="13" fill="#7c2d12">cart.py (the file with the bug)</text>
+      <rect x="36" y="168" width="418" height="30" rx="3" fill="#ffedd5"/><text x="48" y="188" font-size="13" fill="#7c2d12">Real test output: 2 failed</text>
+      <rect x="36" y="206" width="418" height="20" rx="3" fill="#e2e8f0"/><text x="48" y="221" font-size="13" fill="#1e293b">Request: fix the failing coupon test</text>
+      <text x="755" y="22" text-anchor="middle" font-size="16" font-weight="700" fill="#1f1d1a">Everything: about 18,000 tokens</text>
+      <rect x="530" y="36" width="450" height="200" rx="6" fill="#fff" stroke="#1f1d1a" stroke-width="2"/>
+      <g fill="#cbd5e1">
+        <rect x="546" y="50" width="418" height="5"/><rect x="546" y="59" width="380" height="5"/><rect x="546" y="68" width="418" height="5"/><rect x="546" y="77" width="400" height="5"/><rect x="546" y="86" width="418" height="5"/><rect x="546" y="95" width="360" height="5"/>
+        <rect x="546" y="113" width="418" height="5"/><rect x="546" y="122" width="410" height="5"/><rect x="546" y="131" width="418" height="5"/><rect x="546" y="140" width="390" height="5"/><rect x="546" y="149" width="418" height="5"/><rect x="546" y="158" width="370" height="5"/><rect x="546" y="167" width="418" height="5"/><rect x="546" y="176" width="405" height="5"/><rect x="546" y="185" width="418" height="5"/><rect x="546" y="194" width="385" height="5"/><rect x="546" y="203" width="418" height="5"/>
+      </g>
+      <rect x="546" y="104" width="160" height="5" fill="#be123c"/>
+      <line x1="712" y1="106" x2="760" y2="106" stroke="#be123c" stroke-width="1.5"/><text x="766" y="111" font-size="13" font-weight="700" fill="#be123c">the same rule, buried</text>
+      <rect x="546" y="214" width="418" height="14" rx="2" fill="#e2e8f0"/><text x="556" y="225" font-size="11" fill="#1e293b">Request (at the very end)</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 2.3</span>The rule is the same in both packages. In the curated one it is the first thing the model reads. In the big one it is a thin line between log entries.</figcaption>
+  </figure>
+
+  <h3>The Sorting Rule: Always, On Demand, Compacted, Isolated, Never</h3>
+  <p>A good way to make selection decisions is to sort everything the agent could see into five buckets (Table 2.2). The source article for this course uses this rule, and it is worth memorizing because every later unit builds on it.</p>
+  <div class="tbl-wrap wide">
+    <table class="tbl">
+      <caption><b>Table 2.2</b>Five buckets for everything an agent could read, with IssueBot examples</caption>
+      <thead><tr><th scope="col">Bucket</th><th scope="col">What goes in it</th><th scope="col">IssueBot example</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Always</th><td>The contract (what "done" means), a map of the project, and the current step</td><td>Project rules, the list of file names, the bug report</td></tr>
+        <tr><th scope="row">On demand</th><td>Files, docs and search results, loaded only when needed</td><td><code>cart.py</code>, read because the map says it holds the coupon code</td></tr>
+        <tr><th scope="row">Compacted</th><td>Old turns, replaced by a short summary when the window fills</td><td>"Turns 1 to 12: read cart.py, tried two fixes, both failed the zero-percent test"</td></tr>
+        <tr><th scope="row">Isolated</th><td>Side work done in its own separate window, returning only a short result</td><td>A helper that searches 200 files and reports back "the coupon code is in cart.py"</td></tr>
+        <tr><th scope="row">Never</th><td>Secrets, raw logs, whole folders "just in case"</td><td><code>.env</code>, passwords, the full server log</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Two terms in that table deserve a closer look. <dfn class="g-context">Compaction</dfn> means replacing a long stretch of old conversation with a short summary, so the important facts survive and the window gets room back.<span class="sidenote" role="note"><b class="t-context">Compaction.</b> Summarizing old turns to free up the window. It trades detail for room, so what the summary keeps matters.</span> A <dfn>subagent</dfn> is a second model call with its own, separate context that does one side job and hands back a short answer.<span class="sidenote" role="note"><b>Subagent.</b> A helper agent with its own window. Its messy exploration never touches the main agent's context. More in Unit 5.</span></p>
+  <p>The "On demand" bucket hides the move most people skip: <dfn class="g-context">load by path</dfn>. Don't paste the file into the context just in case. Give the agent the file's path, the way the card catalog gave the reader a call number, and let it read the file when it needs it.<span class="sidenote" role="note"><b class="t-context">Load by path.</b> Put the file's name in the context, not its contents. The agent fetches it with a tool, which is Unit 3's job.</span> Anthropic's article calls this "just in time" context.</p>
+
+  <h3>Same Boring Message, Better Package</h3>
+  <p>Here is the package the live demo calls "curated" (Figure 2.4). Read the last block first. The request is one plain sentence, and that is on purpose. All of the quality comes from what surrounds it: the rules come first, then a map, then only the file that matters, then the real test output, which code got by running the tests.</p>
+  <figure class="fig">
+    <div class="pkg" role="img" aria-labelledby="pkg-cap">
+      <div class="k-sys"><span class="tag">System prompt, always loaded</span>Never edit a file whose name starts with test_.
+Round every money result to cents.
+Make the smallest change that fixes the problem.</div>
+      <div class="k-ret"><span class="tag">Map, always loaded</span>Files: cart.py, shipping.py, inventory.py, test_cart.py, README.md ...</div>
+      <div class="k-ret"><span class="tag">Retrieved for this task only</span>cart.py (22 lines)</div>
+      <div class="k-tool"><span class="tag">Test output, produced by code</span>FAILED test_ten_percent_coupon - assert 5.0 == 45.0
+2 failed, 2 passed</div>
+      <div class="k-user"><span class="tag">User message</span>Fix the failing coupon test in cart.py.</div>
+    </div>
+    <figcaption id="pkg-cap"><span class="fignum">Figure 2.4</span>A curated context package, shortened. The colors match the layers in Figure 2.2. The user message is the least interesting part.</figcaption>
+  </figure>
+
+  <h4 class="sub">Model work and code work in this unit</h4>
+  <p>Unit 1 split every job between the model and deterministic code. Table 2.3 does the same for this week's demo. Look at how little of it is the model.</p>
+  <div class="tbl-wrap wide">
+    <table class="tbl">
+      <caption><b>Table 2.3</b>Who does each job in the Unit 2 demo</caption>
+      <thead><tr><th scope="col">Job</th><th scope="col">Who does it</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+        <tr><td>Read a messy bug report and decide which module it's about</td><td><span class="chip c-model">Model</span></td><td>Human language is messy. This takes judgment.</td></tr>
+        <tr><td>Write the new version of <code>cart.py</code></td><td><span class="chip c-model">Model</span></td><td>There are many correct ways to write a fix.</td></tr>
+        <tr><td>Check that a triage note is valid JSON with allowed values</td><td><span class="chip c-harness">Code</span> <code>check_triage</code></td><td>A format rule has one right answer.</td></tr>
+        <tr><td>Choose which files go into the package, and in what order</td><td><span class="chip c-harness">Code</span> <code>curated</code></td><td>Same project in, same package out, every time.</td></tr>
+        <tr><td>Run the tests and paste the real output into the context</td><td><span class="chip c-harness">Code</span> <code>run_tests</code></td><td>Never ask the model what failed. Run it.</td></tr>
+        <tr><td>Scan the package for secrets and redact them</td><td><span class="chip c-harness">Code</span> <code>find_secrets</code></td><td>A model can miss a password. A pattern match can't skip one.</td></tr>
+        <tr><td>Count the tokens in each part</td><td><span class="chip c-harness">Code</span> <code>count_tokens</code></td><td>Counting is arithmetic, done exactly by the API, for free.</td></tr>
+        <tr><td>Pull the code out of the reply, save it, run the tests, give the verdict</td><td><span class="chip c-harness">Code</span> <code>try_package</code></td><td>The model's opinion of its own fix is not proof.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>When Context Starts to Matter Most</h3>
+  <p>For a single short question, context hardly matters. It starts to dominate in three situations: when a session goes past about ten turns and the history piles up (you saw the staircase in Unit 1's Interactive 1.5), when the agent has so many tools that it picks the wrong one, and when a package that could be 40,000 tokens has grown to 200,000. By Week 6, IssueBot will hit all three.</p>
+
+  <aside class="callout callout-tip" aria-label="Best practice">
+    <svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>
+    <p class="callout-label">Best practice: measure before you pay</p>
+    <p>Before you send a big package, count it. The token counting endpoint tells you exactly how many tokens a request would use, without running the model, and it is free. If one part of your package is ten times bigger than everything else, ask whether it earns its place. Step 2 of the demo prints this kind of receipt.</p>
+  </aside>
+</section>
+
+<!-- ============================ 2.2 CONNECTION ============================ -->
+<section id="connection" class="part" aria-labelledby="conn-h">
+  <h2 id="conn-h"><span class="secno">2.2</span>Connection: From Unit 1, and From Code You Already Write</h2>
+  <p>This unit builds directly on <strong>Unit 1: The Agent Stack</strong>. There you learned that a model reads tokens, that its context window has a limit, that each call remembers nothing, and that an agent re-sends the whole conversation on every turn (the staircase in Interactive 1.5). This week answers the question that leaves open: if everything has to be sent every time, what exactly should you send? Table 2.4 links the new ideas to habits you already have from earlier courses.</p>
+  <div class="tbl-wrap wide">
+    <table class="tbl">
+      <caption><b>Table 2.4</b>Habits you already have, and what they become in this unit</caption>
+      <thead><tr><th scope="col">You already know</th><th scope="col">It becomes</th><th scope="col">Why it's the same idea</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Writing a good bug ticket</th><td><span class="chip c-prompt">Prompt</span> a clear prompt</td><td>A good ticket says what happened, what you expected and what "fixed" means. So does a good prompt. A vague ticket gets a vague fix from people, too.</td></tr>
+        <tr><th scope="row">Function parameters</th><td><span class="chip c-context">Context</span> the package</td><td>A function can only use the arguments you pass in. A model call is the same: anything not in the request does not exist for that call.</td></tr>
+        <tr><th scope="row"><code>SELECT</code> only the columns you need</th><td><span class="chip c-context">Context</span> selection</td><td>You don't run <code>SELECT *</code> on a huge table "just in case." Same with files and logs.</td></tr>
+        <tr><th scope="row"><code>.gitignore</code></th><td><span class="chip c-context">Context</span> the Never bucket</td><td>You already keep secrets and junk out of commits on purpose. Keep them out of the context the same way.</td></tr>
+        <tr><th scope="row">Browser caching</th><td><span class="chip c-context">Context</span> prompt caching</td><td>A browser reuses files that haven't changed. The API reuses the start of a request that hasn't changed.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Next week, in <strong>Unit 3: The Harness</strong>, the agent gets real tools. Instead of code pasting <code>cart.py</code> into the package, the agent will read files by path when it decides it needs them, inside walls that code enforces.</p>
+</section>
+
+<!-- ============================ 2.3 LIVE DEMO ============================ -->
+<section id="demo" class="part" aria-labelledby="demo-h">
+  <h2 id="demo-h"><span class="secno">2.3</span>Live Demo: Same Model, Different Desk</h2>
+  <p>In class, we will run four short Python scripts together. They use the same Claude model and the same shopping-cart project as Unit 1, with the same coupon bug. Step 1 changes only the words. Steps 2 to 4 change only the package.<span class="sidenote" role="note"><b>Run sheet.</b> Every command, in order, is in <code>demo/DEMO.md</code>. The whole demo takes about 30 minutes and costs well under a dollar.</span></p>
+  <ol class="steps">
+    <li><strong>The words.</strong> <code>step1_prompt.py</code> triages the bug report with a vague prompt and a clear prompt. Code checks each reply. The vague reply usually fails the check; the clear one passes.</li>
+    <li><strong>The receipt.</strong> <code>step2_context_receipt.py</code> counts the tokens in three packages, part by part, and shows what 3 tools cost compared with 30. It sends nothing to the model, so it is free.</li>
+    <li><strong>Three packages.</strong> <code>step3_three_packages.py</code> sends the same request with three packages: the message only, everything in the folder plus a big log, and a curated package. Code saves each reply as <code>cart.py</code>, runs the tests and prints the verdict.</li>
+    <li><strong>The cache.</strong> <code>step4_cache.py</code> asks two questions with the same stable start. The second call reads that start from the cache and costs less.</li>
+  </ol>
+  <p>Here is the heart of the curated package, from <code>packages.py</code>. Notice that it is ordinary Python building a string. Choosing and ordering the parts is code work.</p>
+<pre><code class="language-python">def curated():
+    content = (
+        f"[MAP] Files in the project:\n{file_map}\n\n"                  # ALWAYS: what exists
+        f"[RETRIEVED] cart.py:\n{read('cart.py')}\n\n"                  # ON DEMAND: only the file that matters
+        f"[TEST OUTPUT] python -m pytest -q:\n{failing_test_output()}\n\n"  # real output, from code
+        f"[TASK] {TASK}\n\n{OUTPUT_RULE}"                               # the boring request, last
+    )
+    return {"system": read("PROJECT_RULES.md"),                         # ORDER: rules first
+            "messages": [{"role": "user", "content": content}]}</code></pre>
+  <p class="help">Simplified for the page. The full, commented version is <code>units/02-prompt-context/demo/packages.py</code>.</p>
+
+  <div class="panel wide" role="group" aria-labelledby="term-h">
+    <h4 class="panel-h" id="term-h"><span class="num">Interactive 2.2</span>What you'll see in the terminal</h4>
+    <p class="help">Sample runs. The model's words, and the exact token counts, will differ in class. The verdicts come from the tests every time.</p>
+    <div class="row" role="group" aria-label="Choose a transcript">
+      <button type="button" class="btn" aria-pressed="true" data-term="s1"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 1: prompts</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s2"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 2: receipt</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s3"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 3: packages</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s4"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 4: cache</button>
+    </div>
+    <div class="terminal" id="term" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============================ 2.4 TRY IT ============================ -->
+<section id="practice" class="part" aria-labelledby="prac-h">
+  <h2 id="prac-h"><span class="secno">2.4</span>Try It: Pack the Desk</h2>
+  <p>Now you build the package. Tick the parts you want IssueBot to read for the coupon bug, choose the order, and type your own request. The page adds up the tokens, shows how much of the window you used, prices one call and a ten-turn loop, and runs a few checks on your package. Nothing here calls a real model, and nothing is graded.<span class="sidenote" role="note"><b>About the checks.</b> They are rules of thumb written as code, like a linter for context. A real run can still surprise you, which is why step 3 of the demo runs the tests.</span></p>
+
+  <div class="panel wide" role="group" aria-labelledby="pk-h">
+    <h4 class="panel-h" id="pk-h"><span class="num">Interactive 2.3</span>The context packer</h4>
+    <div class="cols cols-2">
+      <form id="pk" onsubmit="return false">
+        <fieldset class="pk-group">
+          <legend>Always loaded</legend>
+          <label class="pk-item"><input type="checkbox" data-pk="rules" checked><span><span class="chip c-prompt">Prompt</span> Project rules</span><span class="tk">120</span></label>
+          <label class="pk-item"><input type="checkbox" data-pk="map" checked><span>Map of file names</span><span class="tk">40</span></label>
+        </fieldset>
+        <fieldset class="pk-group">
+          <legend>Files and output</legend>
+          <label class="pk-item"><input type="checkbox" data-pk="cart" checked><span><code>cart.py</code> (has the bug)</span><span class="tk">250</span></label>
+          <label class="pk-item"><input type="checkbox" data-pk="tests"><span>Real test output</span><span class="tk">450</span></label>
+          <label class="pk-item"><input type="checkbox" data-pk="others"><span><code>shipping.py</code> + <code>inventory.py</code></span><span class="tk">260</span></label>
+          <label class="pk-item"><input type="checkbox" data-pk="readme"><span><code>README.md</code></span><span class="tk">130</span></label>
+          <label class="pk-item"><input type="checkbox" data-pk="log"><span>Server log, last 500 lines</span><span class="tk">17,000</span></label>
+          <label class="pk-item"><input type="checkbox" data-pk="secret"><span><code>config.local.ini</code> (has a password)</span><span class="tk">50</span></label>
+        </fieldset>
+        <fieldset class="pk-group">
+          <legend>Tools and history</legend>
+          <label class="pk-item"><input type="radio" name="pk-tools" value="0" checked><span>No tools</span><span class="tk">0</span></label>
+          <label class="pk-item"><input type="radio" name="pk-tools" value="700"><span><span class="chip c-harness">Harness</span> 3 tools</span><span class="tk">700</span></label>
+          <label class="pk-item"><input type="radio" name="pk-tools" value="3600"><span>30 tools</span><span class="tk">3,600</span></label>
+          <label class="pk-item"><input type="radio" name="pk-hist" value="0" checked><span>No earlier turns</span><span class="tk">0</span></label>
+          <label class="pk-item"><input type="radio" name="pk-hist" value="600"><span><span class="chip c-loop">Loop</span> 12 earlier turns, compacted</span><span class="tk">600</span></label>
+          <label class="pk-item"><input type="radio" name="pk-hist" value="14000"><span>12 earlier turns, in full</span><span class="tk">14,000</span></label>
+        </fieldset>
+        <div class="form-row">
+          <label class="lbl" for="pk-order">Where do the rules go?</label>
+          <select id="pk-order" class="field">
+            <option value="first">First, in the system prompt</option>
+            <option value="last">Last, after everything else</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <label class="lbl" for="pk-msg"><span class="chip c-prompt">Prompt</span> Your request</label>
+          <textarea id="pk-msg" class="field" rows="3">Fix the failing coupon test in cart.py.</textarea>
+        </div>
+        <div class="cols cols-2" style="gap:1rem">
+          <div><label class="lbl" for="pk-model"><span class="chip c-model">Model</span> Model</label>
+            <select id="pk-model" class="field">
+              <option value="4">Claude Opus 5.5 ($4 in)</option>
+              <option value="2">Claude Sonnet 5.5 ($2 in)</option>
+              <option value="0.1">Claude Haiku 5.5 ($0.10 in)</option>
+            </select></div>
+          <div><label class="lbl" for="pk-window">Window size</label>
+            <select id="pk-window" class="field">
+              <option value="1000000">1,000,000 tokens</option>
+              <option value="200000">200,000 tokens</option>
+              <option value="40000">40,000 tokens</option>
+            </select></div>
+        </div>
+        <p class="help" style="margin-top:.8rem">Token sizes are estimates for this week's demo project. Your request is estimated at about 4 characters per token. Prices are input prices per million tokens, checked Dec 7, 2026.</p>
+      </form>
+      <div>
+        <p class="col-h" id="pk-bar-label">Your package, in the order it is sent</p>
+        <div class="stackbar" id="pk-bar" role="img" aria-labelledby="pk-bar-label"></div>
+        <ul class="legend" aria-hidden="true">
+          <li><i style="background:#be123c"></i>Rules and request</li>
+          <li><i style="background:#c2410c"></i>Files and output</li>
+          <li><i style="background:#15803d"></i>Tools</li>
+          <li><i style="background:#0369a1"></i>History</li>
+          <li><i style="background:#a8a29e"></i>Not needed for this bug</li>
+        </ul>
+        <div id="pk-out" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+  <p>Try building the smallest package that still passes every check, then add the log and the full history and watch the cost of a ten-turn loop climb. That gap is the whole argument of this unit in one number.</p>
+</section>
+
+<!-- ============================ 2.5 ASSIGNMENT ============================ -->
+<section id="assignment" class="part" aria-labelledby="asg-h">
+  <h2 id="asg-h"><span class="secno">2.5</span>Assignment 2: Pack the Context</h2>
+  <p>In this assignment you write a prompt that passes a code check, build the smallest context package that still gets the bug fixed, and plan what IssueBot should see on a much bigger project. You'll finish with a short report that you hand in on Blackboard.</p>
+
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 2.5</b>Assignment 2 at a glance</caption>
+      <tbody>
+        <tr><th scope="row">Time</th><td>About 2 to 3 hours.</td></tr>
+        <tr><th scope="row">You need</th><td>Your Unit 1 setup (Python 3.10+, Git, the class API key in <code>.env</code>).</td></tr>
+        <tr><th scope="row">Cost</th><td>A few cents per run of step 1 and about 15 cents per full run of step 3 on the default model (estimate). Step 2 is free. Do not run step 3 more than 8 times.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Part A: Write a prompt that passes the check</h3>
+  <ol class="steps">
+    <li>Pull the latest course repo: <code>git pull</code></li>
+    <li>Go to <code>units/02-prompt-context/demo</code>. Do setup steps 4 to 9 in <code>DEMO.md</code>.</li>
+    <li>Copy <code>assignment/REPORT-TEMPLATE.md</code> to a new file named <code>unit02-report.md</code>. Fill in this file as you work.</li>
+    <li>Run <code>python step1_prompt.py</code>. Record both check results in the report.</li>
+    <li>Make a new file named <code>my_issue.md</code>. In it, write a bug report about shipping costs, the way a customer would. Do not name a file or a function.</li>
+    <li>Open <code>step1_prompt.py</code>. Replace the text of <code>VAGUE_PROMPT</code> with your own prompt. Do not copy <code>CLEAR_PROMPT</code>.</li>
+    <li>Run <code>python step1_prompt.py my_issue.md</code>.</li>
+    <li>Record your prompt and the check result for prompt A in the report.</li>
+    <li>If the check says FAIL, change one thing in your prompt and do steps 7 and 8 again. Stop after 5 attempts.</li>
+  </ol>
+
+  <h3>Part B: Build the smallest package that works</h3>
+  <ol class="steps">
+    <li>Run <code>python step2_context_receipt.py</code>. Record the three package sizes.</li>
+    <li>Run <code>python step3_three_packages.py</code>. Record the tokens and verdict for each package.</li>
+    <li>Open <code>packages.py</code> and find the function <code>my_package()</code>.</li>
+    <li>Change <code>my_package()</code> to make package D smaller than package C. Remove or shrink one part at a time.</li>
+    <li>Run <code>python step3_three_packages.py --mine</code>.</li>
+    <li>Record the tokens and verdict for package D.</li>
+    <li>When package D says FIXED, run the command in step 5 one more time to check that it was not luck.</li>
+    <li>Copy the full terminal output of your last run into the file <code>step3-output.txt</code>.</li>
+  </ol>
+
+  <h3>Part C: Plan the context for a bigger IssueBot</h3>
+  <ol class="steps">
+    <li>Read the Part C scenario in the report template.</li>
+    <li>Fill in the five-bucket table: Always, On demand, Compacted, Isolated, Never.</li>
+    <li>Write 150 to 250 words that explain your choices.</li>
+  </ol>
+
+  <h3>What to Hand In on Blackboard</h3>
+  <p>Submit these files to the Unit 2 assignment in Blackboard:</p>
+  <ol class="steps">
+    <li><code>unit02-report.md</code>, with every section of the template filled in.</li>
+    <li><code>my_issue.md</code> and your changed <code>step1_prompt.py</code>.</li>
+    <li>Your changed <code>packages.py</code>.</li>
+    <li><code>step3-output.txt</code>, the full terminal output of your last run of step 3.</li>
+  </ol>
+  <p><strong>How it's graded:</strong> Your instructor grades this in Blackboard. Your work is complete when every section of the report has your own results and answers, and your files match the list above. If your prompt never passed the check, or package D never got FIXED, that's fine. Explain in the report what you tried and what you think went wrong.</p>
+
+  <aside class="callout callout-info" aria-label="Key safety">
+    <svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>
+    <p class="callout-label">Key safety</p>
+    <p>Never paste the class key into your report, your code, a screenshot, a commit, or a context package. This week's demo shows how easily a "send everything" package sweeps a secret in. If you think the key leaked, tell your instructor right away.</p>
+  </aside>
+
+  <aside class="callout callout-further" aria-label="Go further (optional)">
+    <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
+    <p class="callout-label">Go further (optional, not graded)</p>
+    <p>Want to push on the edges? Try any of these and add a "Go further" section to your report.</p>
+    <p><strong>Break the cache.</strong> In <code>step4_cache.py</code>, add the current time to the start of the stable part with <code>datetime.now()</code>. Run it. What happens to "read from cache" on call 2, and what does that tell you about where changing values belong?</p>
+    <p><strong>Bury the rule.</strong> Make a copy of <code>everything()</code> that leaves out <code>PROJECT_RULES.md</code>, then adds the rule "Never edit a file whose name starts with test_" as one line in the middle of the server log. Ask the model to make all tests pass. Does it still respect the rule? Predict before you run it.</p>
+    <p><strong>Ask what it needs.</strong> Send package A, but change the output rule to: "If you need to see a file before you can fix it, reply only with that file's name." Does the model ask for <code>cart.py</code>? You've just invented "load by path," which is where Unit 3 begins.</p>
+  </aside>
+</section>
+
+<!-- ============================ END MATTER ============================ -->
+<aside class="callout callout-dyk" aria-labelledby="dyk-h">
+  <svg class="ic" aria-hidden="true"><use href="#i-question"/></svg>
+  <h2 id="dyk-h" class="callout-label">Did you know?</h2>
+  <p>The saying "garbage in, garbage out" is older than most programming languages. It showed up in print in a 1957 newspaper story about US Army mathematicians, where an Army specialist explained that computers can't think for themselves and that sloppy input leads to wrong output. It is usually credited to an early IBM programmer, George Fuechsel. Almost seventy years later, context engineering is the same lesson with a bigger input box.</p>
+</aside>
+
+<section class="takeaway" aria-labelledby="key-h">
+  <h2 id="key-h">The Key Takeaway</h2>
+  <p>The model can only use what is on its desk for this one call. Write the prompt so a program can rely on the answer, and pack the context so it holds what the task needs (rules first, the right files, real test output) and nothing it shouldn't (secrets, raw logs, everything "just in case"). Choosing, ordering, counting and checking are all code work.</p>
+</section>
+
+<section aria-labelledby="more-h">
+  <h2 id="more-h">For More Information</h2>
+  <ul class="reading">
+    <li><a href="https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents">Anthropic: Effective context engineering for AI agents</a><span class="desc">Where the "attention budget" and "context rot" ideas in this unit come from. Explains why context is a limited resource and how agents load information just in time. The best single reading for this week.</span></li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/claude-prompting-best-practices">Claude docs: Prompting best practices</a><span class="desc">The official guide to writing clear prompts for Claude: being explicit, giving context for your instructions, and controlling the output format. Useful every time you write a system prompt.</span></li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/prompt-caching">Claude docs: Prompt caching</a><span class="desc">How to mark the stable part of a request with <code>cache_control</code>, how long the cache lasts, the minimum size, and current prices. This is what step 4 of the demo uses.</span></li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/token-counting">Claude docs: Token counting</a><span class="desc">How to measure a request before you send it, for free. Step 2 of the demo is built on this endpoint.</span></li>
+    <li><a href="https://x.com/seeconvm/status/2120230075496853684">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><span class="desc">Sections 3 and 4 cover this unit. The five-bucket sorting rule comes from here.</span></li>
+  </ul>
+</section>
+</main>
+</div>
+
+<footer>
+  Mid-State Technical College · The Full Agent Stack · Unit 2 of 9. Course structure based on seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack in One Course" (Nov 10, 2026). Explanations, examples and code are original to this course.
+</footer>
+</div>
+
+<script>
+if (window.hljs) hljs.highlightAll();
+
+/* ---------------------------------------------------------------
+   Interactive 2.1 - Same bug report, two prompts.
+   checkTriage() is a JavaScript copy of check_triage() in
+   demo/step1_prompt.py: deterministic rules, no model involved.
+   --------------------------------------------------------------- */
+(function sharpen() {
+  const prompts = {
+    vague: {
+      text: 'Look at this issue and tell me about it.',
+      reply: 'This looks like a pretty serious bug in the checkout flow! When the customer applied a 10% coupon to a $50.00 order, they were charged $5.00 instead of $45.00. It seems the code is returning the discount amount rather than subtracting it from the total. I would recommend fixing this quickly, since it affects revenue.',
+    },
+    clear: {
+      text: 'You are triaging bug reports for a small online shop.\nThe shop\'s code has three modules: cart, shipping, inventory.\n\nReply with ONE JSON object and nothing else.\nKeys:\n  "component": one of "cart", "shipping", "inventory", "unknown"\n  "severity":  one of "low", "medium", "high"\n               (high = customers are charged the wrong amount)\n  "summary":   one sentence, 20 words or fewer\n\nIf you cannot tell which module, use "unknown". Do not guess.',
+      reply: '{"component": "cart", "severity": "high", "summary": "A 10% coupon charges the discount amount instead of subtracting it from the order total."}',
+    },
+  };
+  const COMPONENTS = ['cart', 'shipping', 'inventory', 'unknown'];
+  const SEVERITIES = ['low', 'medium', 'high'];
+  const promptBox = document.getElementById('sp-prompt');
+  const replyBox = document.getElementById('sp-reply');
+  const verdict = document.getElementById('sp-verdict');
+
+  // Returns a list of problems; an empty list means the reply passed.
+  function checkTriage(text) {
+    let cleaned = text.trim();
+    if (cleaned.startsWith('```')) cleaned = cleaned.split('\n').slice(1).join('\n').replace(/```\s*$/, '').trim();
+    let note;
+    try { note = JSON.parse(cleaned); } catch (e) { return ['not JSON, so a program cannot read it']; }
+    if (note === null || typeof note !== 'object' || Array.isArray(note)) return ['JSON, but not a single object'];
+    const problems = [];
+    const keys = Object.keys(note).sort().join(',');
+    if (keys !== 'component,severity,summary') problems.push('wrong keys: ' + Object.keys(note).join(', '));
+    if (!COMPONENTS.includes(note.component)) problems.push(`component "${note.component}" is not allowed`);
+    if (!SEVERITIES.includes(note.severity)) problems.push(`severity "${note.severity}" is not allowed`);
+    if (typeof note.summary !== 'string' || note.summary.trim().split(/\s+/).length > 20) problems.push('summary missing or longer than 20 words');
+    return problems;
+  }
+
+  function showVerdict() {
+    const problems = checkTriage(replyBox.value);
+    verdict.innerHTML = problems.length
+      ? `<p class="verdict fail"><span>CHECK: FAIL.</span><span style="font-weight:400">${problems.join('; ')}</span></p>`
+      : '<p class="verdict pass"><span>CHECK: PASS.</span><span style="font-weight:400">A program can file this note automatically.</span></p>';
+  }
+  function choose(key) {
+    document.querySelectorAll('[data-prompt]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.prompt === key)));
+    promptBox.textContent = prompts[key].text;
+    replyBox.value = prompts[key].reply;
+    showVerdict();
+  }
+  document.querySelectorAll('[data-prompt]').forEach(b => b.addEventListener('click', () => choose(b.dataset.prompt)));
+  replyBox.addEventListener('input', showVerdict);
+  choose('vague');
+})();
+
+/* ---------------------------------------------------------------
+   Figure 2.2 - The parts of one call. Click a row to see its decision.
+   --------------------------------------------------------------- */
+(function anatomy() {
+  const parts = {
+    system: { name: 'System prompt', what: 'The standing instructions for the whole conversation: the role, what "done" means, the output format.', decision: 'What goes at the very top? Keep it short and stable, so it can be cached.', ex: '"You are fixing one bug. Make the smallest change. Reply with the whole new cart.py."' },
+    rules: { name: 'Project rules file', what: 'A file of always-loaded rules for this project. Claude Code calls its version CLAUDE.md.', decision: 'Which rules hold for every task? Put only those here; task-specific notes belong lower down.', ex: '"Never edit a file whose name starts with test_. Round money to cents."' },
+    tools: { name: 'Tool list', what: 'The name, description and input shape of every tool the model may ask for. It is text, so it costs tokens on every call.', decision: 'Expose 3 tools or 30? Every extra tool is one more wrong choice the model could make.', ex: 'read_file, write_file, run_tests. Not send_email or deploy_site.' },
+    history: { name: 'History of earlier turns', what: 'Everything said and done so far: the model\'s replies and every tool result. It grows on every turn of a loop.', decision: 'Keep, summarize or drop old turns? Past about ten turns, compaction starts to matter.', ex: 'Turn 1 listed files, turn 2 read cart.py, turn 3 wrote a fix, turn 4 ran the tests.' },
+    retrieved: { name: 'Retrieved files', what: 'Files, docs or search results pulled in for this task.', decision: 'Which ones, and how much of each? Prefer the one file that matters, or just its path.', ex: 'cart.py, because the map shows it holds the coupon code. Not inventory.py.' },
+    outputs: { name: 'Tool outputs', what: 'What came back from running a tool: test results, a file listing, a command\'s output.', decision: 'The full log, or a short summary? Keep the lines that matter, such as which test failed.', ex: 'FAILED test_ten_percent_coupon - assert 5.0 == 45.0. Not 500 lines of server log.' },
+    user: { name: 'The user message', what: 'The actual request. It is the part people usually call "the prompt."', decision: 'Say the task plainly. If the package is good, this can be one boring sentence.', ex: '"Fix the failing coupon test in cart.py."' },
+  };
+  const detail = document.getElementById('anat-detail');
+  function select(key) {
+    const p = parts[key];
+    document.querySelectorAll('[data-part]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.part === key)));
+    detail.innerHTML = `<h5>${p.name}</h5><dl><dt>What it is</dt><dd>${p.what}</dd><dt>The decision</dt><dd>${p.decision}</dd><dt>In IssueBot</dt><dd>${p.ex}</dd></dl>`;
+  }
+  document.querySelectorAll('[data-part]').forEach(b => b.addEventListener('click', () => select(b.dataset.part)));
+  select('system');
+})();
+
+/* Interactive 2.2 - Terminal transcripts (sample runs; numbers vary). */
+(function terminal() {
+  const runs = {
+    s1: `<span class="dim">$ python step1_prompt.py</span>
+== Prompt A: vague prompt ==
+The model's reply:
+This looks like a serious checkout bug. A 10% coupon on a $50.00
+order produced a $5.00 total, so the code is probably returning the
+discount instead of subtracting it...
+<span class="bad">CHECK: FAIL - not JSON, so a program cannot read it</span>
+== Prompt B: clear prompt ==
+The model's reply:
+{"component": "cart", "severity": "high", "summary": "A 10% coupon
+charges the discount amount instead of taking it off the total."}
+<span class="ok">CHECK: PASS - a program can file this note automatically</span>
+<span class="dim">Model calls: 2   tokens in: 640   tokens out: 410</span>`,
+    s2: `<span class="dim">$ python step2_context_receipt.py</span>
+== 1. How big is each package? ==
+A: message only          34 tokens   (0.00% of the window)
+B: everything        18,240 tokens   (1.82% of the window)
+C: curated            1,080 tokens   (0.11% of the window)
+<span class="bad">WARNING: package B swept in 1 secret(s), e.g. 'PASSWORD = not-a-r...'.</span>
+It was redacted before counting. A careless harness would have sent it.
+== 2. Receipt for package C (curated) ==
+  System: PROJECT_RULES.md          118 tokens
+  Map: file names only               38 tokens
+  Retrieved: cart.py                246 tokens
+  Test output: pytest -q            452 tokens
+  Task + output rule                 40 tokens
+  Left out on purpose:
+  server.log (500 lines)         16,900 tokens
+== 3. Tool definitions are context too ==
+  Package C, no tools     1,080 tokens
+  Package C, 3 tools      1,770 tokens  (+690)
+  Package C, 30 tools     4,690 tokens  (+3,610)
+This whole step cost nothing: token counting is free.`,
+    s3: `<span class="dim">$ python step3_three_packages.py</span>
+== Package A: message only ==
+The model says: I wrote a cart module with a Cart class and an
+apply_coupon method.
+<span class="bad">VERDICT: NOT FIXED - 4 failed in 0.03s</span>
+== Package B: everything ==
+(Code redacted 1 secret(s) from this package before sending.)
+The model says: apply_discount now returns total minus the discount.
+<span class="ok">VERDICT: FIXED - 4 passed in 0.02s</span>
+== Package C: curated ==
+The model says: apply_discount now returns total - discount.
+<span class="ok">VERDICT: FIXED - 4 passed in 0.02s</span>
+== Summary ==
+Package             Tokens in   Verdict
+A: message only            34   NOT FIXED
+B: everything          18,240   FIXED
+C: curated              1,080   FIXED
+<span class="dim">Model calls: 3   tokens in: 19,354   tokens out: 2,900</span>`,
+    s4: `<span class="dim">$ python step4_cache.py</span>
+== Call 1: what should apply_discount return? ==
+It should return the total minus the discount. Right now it returns
+only the discount, so $50.00 with 10% off gives $5.00.
+  written to cache:   1,010 tokens
+  read from cache:        0 tokens
+  normal input:          32 tokens
+  cost of this call: $0.00863
+== Call 2: which tests fail, and which line causes it? ==
+test_ten_percent_coupon and test_zero_percent_coupon fail. The cause
+is the last line of apply_discount: return round(discount, 2).
+  written to cache:       0 tokens
+  read from cache:    1,010 tokens
+  normal input:          30 tokens
+  cost of this call: $0.00264`,
+  };
+  const term = document.getElementById('term');
+  document.querySelectorAll('[data-term]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-term]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    term.innerHTML = runs[btn.dataset.term];
+  }));
+  term.innerHTML = runs.s1;
+})();
+
+/* ---------------------------------------------------------------
+   Interactive 2.3 - The context packer.
+   Everything here is deterministic: the same choices always give the
+   same totals and the same checks. Sizes are estimates for the demo project.
+   --------------------------------------------------------------- */
+(function packer() {
+  const $ = id => document.getElementById(id);
+  const fmt = n => n.toLocaleString('en-US');
+  const money = n => n < 0.01 ? '$' + n.toFixed(4) : '$' + n.toFixed(2);
+  // Each part: estimated tokens, and the color group it belongs to.
+  const SIZE = { rules: 120, map: 40, cart: 250, tests: 450, others: 260, readme: 130, log: 17000, secret: 50 };
+  const COLOR = { prompt: '#be123c', context: '#c2410c', tools: '#15803d', history: '#0369a1', noise: '#a8a29e' };
+  const NAMES = { rules: 'Project rules', map: 'Map', cart: 'cart.py', tests: 'Test output', others: 'Other modules', readme: 'README', log: 'Server log', secret: 'config.local.ini', tools: 'Tools', history: 'History', msg: 'Your request' };
+
+  function update() {
+    const on = {};
+    document.querySelectorAll('[data-pk]').forEach(c => { on[c.dataset.pk] = c.checked; });
+    const tools = +document.querySelector('input[name="pk-tools"]:checked').value;
+    const hist = +document.querySelector('input[name="pk-hist"]:checked').value;
+    const msgText = $('pk-msg').value.trim();
+    const msg = msgText ? Math.ceil(msgText.length / 4) : 0;
+    const rulesFirst = $('pk-order').value === 'first';
+    const price = +$('pk-model').value;
+    const windowSize = +$('pk-window').value;
+
+    // Build the segments in the order they would be sent.
+    const seg = [];
+    const add = (key, tokens, group) => { if (tokens > 0) seg.push({ key, tokens, group }); };
+    if (on.rules && rulesFirst) add('rules', SIZE.rules, 'prompt');
+    add('tools', tools, tools > 700 ? 'noise' : 'tools');          // 27 of 30 tools are not needed
+    add('history', hist, hist > 600 ? 'noise' : 'history');        // full history is mostly noise for this bug
+    if (on.map) add('map', SIZE.map, 'context');
+    if (on.cart) add('cart', SIZE.cart, 'context');
+    if (on.tests) add('tests', SIZE.tests, 'context');
+    if (on.others) add('others', SIZE.others, 'noise');
+    if (on.readme) add('readme', SIZE.readme, 'noise');
+    if (on.log) add('log', SIZE.log, 'noise');
+    if (on.secret) add('secret', SIZE.secret, 'noise');
+    if (on.rules && !rulesFirst) add('rules', SIZE.rules, 'prompt');
+    add('msg', msg, 'prompt');
+
+    const total = seg.reduce((a, s) => a + s.tokens, 0);
+    const noise = seg.filter(s => s.group === 'noise').reduce((a, s) => a + s.tokens, 0);
+    const before = rulesFirst ? 0 : total - SIZE.rules - msg;   // tokens the model reads before the rules
+
+    // The stacked bar: one segment per part, width proportional to its tokens.
+    $('pk-bar').innerHTML = seg.map(s => `<span style="width:${(s.tokens / Math.max(total, 1)) * 100}%;background:${COLOR[s.group]}" title="${NAMES[s.key]}: ${fmt(s.tokens)} tokens"></span>`).join('');
+    $('pk-bar').setAttribute('aria-label', 'Package in order: ' + seg.map(s => `${NAMES[s.key]} ${fmt(s.tokens)} tokens`).join(', '));
+
+    // The checks: rules of thumb, written as code.
+    const checks = [];
+    const c = (level, text) => checks.push(`<li class="${level}"><b>${level === 'ok' ? 'PASS' : level === 'warn' ? 'WARN' : 'FAIL'}</b><span>${text}</span></li>`);
+    on.cart ? c('ok', 'The file with the bug is in the package.') : c('bad', 'cart.py is missing. The model has never seen the code, so it will invent one.');
+    on.tests ? c('ok', 'Real test output tells the model exactly what fails.') : c('warn', 'No test output. The model has to work out which test fails on its own.');
+    if (!on.rules) c('warn', 'No project rules. Nothing tells the model not to edit the tests.');
+    else if (!rulesFirst) c('warn', `The rules come after ${fmt(before)} tokens of other material. Put them first.`);
+    else c('ok', 'The rules come first.');
+    on.secret ? c('bad', 'The package holds a password. Code should refuse to send this.') : c('ok', 'No secrets in the package.');
+    const share = total ? noise / total : 0;
+    share > 0.5 ? c('warn', `${Math.round(share * 100)}% of the tokens are not needed for this bug.`) : c('ok', `${Math.round(share * 100)}% of the tokens are not needed for this bug.`);
+    if (total > windowSize) c('bad', 'The package does not fit in the window.');
+    if (!msg) c('bad', 'There is no request. The model does not know what you want.');
+
+    // A plain-words outlook, picked by fixed rules (most serious problem first).
+    let outlook;
+    if (on.secret) outlook = 'Blocked: a careful harness would refuse to send a package that holds a password.';
+    else if (!msg) outlook = 'Nothing to do: add a request.';
+    else if (total > windowSize) outlook = 'Rejected: the request is bigger than the window.';
+    else if (!on.cart) outlook = 'Likely outcome: the model invents a cart.py. Expect NOT FIXED.';
+    else if (share > 0.5) outlook = 'Likely to work, but you pay mostly for tokens the task does not need, and the important parts are harder to notice.';
+    else if (!on.tests) outlook = 'Likely to work: the model can see the bug in the code, even without the test output.';
+    else outlook = 'Likely outcome: FIXED, from a small, well-ordered package.';
+
+    // Loop cost: 10 turns, each re-sending the package plus about 900 new tokens per turn.
+    const loopIn = Array.from({ length: 10 }, (_, k) => total + 900 * k).reduce((a, b) => a + b, 0);
+    $('pk-out').innerHTML = `
+      <table class="tbl tbl-tight">
+        <caption>Your package</caption>
+        <tbody>
+          <tr><th scope="row">Total input tokens</th><td class="num">${fmt(total)}</td></tr>
+          <tr><th scope="row">Share of the window</th><td class="num">${(total / windowSize * 100).toFixed(2)}%</td></tr>
+          <tr><th scope="row">Tokens not needed for this bug</th><td class="num">${fmt(noise)}</td></tr>
+          <tr><th scope="row">Input cost, one call</th><td class="num">${money(total * price / 1e6)}</td></tr>
+          <tr><th scope="row">Input cost, 10-turn loop</th><td class="num">${money(loopIn * price / 1e6)}</td></tr>
+        </tbody>
+      </table>
+      <p class="col-h" style="margin-top:1.1rem">Package checks</p>
+      <ul class="checks">${checks.join('')}</ul>
+      <p class="outlook">${outlook}</p>`;
+  }
+  $('pk').addEventListener('input', update);
+  $('pk').addEventListener('change', update);
+  update();
+})();
+</script>
+</body>
+</html>
