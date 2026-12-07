@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit 1: The Agent Stack, and Why the Model Is Not the Agent</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  /* ------------------------------------------------------------------
+     Course page standard (see docs/UNIT-STANDARD.md).
+     Every rule is scoped under .bb-shell so the page also works when
+     Blackboard pastes it in as a fragment.
+     ------------------------------------------------------------------ */
+  .bb-shell {
+    /* Five-layer palette: the same color means the same layer in every unit.
+       Color is never the only signal: every use also carries the layer's name. */
+    --prompt: #be123c;   /* rose   */
+    --context: #c2410c;  /* orange */
+    --harness: #15803d;  /* green  */
+    --loop: #0369a1;     /* sky    */
+    --graph: #6d28d9;    /* violet */
+    --model: #1e293b;    /* slate core */
+    --paper: #fbf7f0;
+    --ink: #1b2333;
+    --muted: #4b5563;
+    position: relative; isolation: isolate; overflow: hidden;
+    background: var(--paper); color: var(--ink);
+    font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.65; border-radius: 1.25rem;
+  }
+  .bb-shell .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
+  .bb-shell h2 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-size: 2rem; line-height: 1.2; font-weight: 700; margin: 0 0 1rem; }
+  .bb-shell h3 { font-size: 1.3rem; font-weight: 700; margin: 2rem 0 .6rem; }
+  .bb-shell p { margin: 0 0 1rem; max-width: 72ch; }
+  .bb-shell a { color: #1d4ed8; text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell :focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; border-radius: 6px; }
+  .bb-shell .skip { position: absolute; left: 1rem; top: -4rem; background: #111827; color: #fff; padding: .6rem 1rem; border-radius: .5rem; z-index: 5; }
+  .bb-shell .skip:focus { top: 1rem; }
+  .bb-shell code:not(.hljs) { background: #efe7da; padding: .05rem .35rem; border-radius: .3rem; font-size: .92em; }
+  .bb-shell pre { border-radius: .8rem; margin: 0 0 1rem; font-size: .88rem; }
+
+  /* Part markers: every unit has the same four parts in the same order. */
+  .bb-shell .part-tag { display: inline-flex; gap: .5rem; align-items: center; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .78rem; padding: .3rem .7rem; border-radius: 999px; background: var(--ink); color: #fff; }
+  .bb-shell .part { padding: 3.5rem 0; border-top: 2px dashed #d6cbb8; }
+
+  /* Layer chips */
+  .bb-shell .chip { display: inline-block; font-weight: 700; font-size: .8rem; padding: .1rem .55rem; border-radius: .4rem; color: #fff; }
+  .bb-shell .c-prompt { background: var(--prompt); } .bb-shell .c-context { background: var(--context); }
+  .bb-shell .c-harness { background: var(--harness); } .bb-shell .c-loop { background: var(--loop); }
+  .bb-shell .c-graph { background: var(--graph); } .bb-shell .c-model { background: var(--model); }
+
+  /* Callouts (WD1 colors): amber = best practice, purple = Did You Know, indigo/teal = Go Further */
+  .bb-shell .callout { border-left: 6px solid; border-radius: .8rem; padding: 1.1rem 1.3rem; margin: 1.5rem 0; }
+  .bb-shell .callout-tip { background: #fff7e6; border-color: #d97706; }
+  .bb-shell .callout-dyk { background: #f5f0ff; border-color: #7c3aed; }
+  .bb-shell .callout-further { background: linear-gradient(135deg, #eef2ff, #e6fffb); border-color: #0f766e; }
+  .bb-shell .callout-label { font-weight: 800; text-transform: uppercase; letter-spacing: .07em; font-size: .78rem; display: block; margin-bottom: .35rem; }
+
+  /* Buttons */
+  .bb-shell .btn { display: inline-flex; align-items: center; gap: .4rem; border: 2px solid var(--ink); background: #fff; color: var(--ink); font-weight: 700; padding: .45rem .9rem; border-radius: .6rem; cursor: pointer; transition: transform .12s; }
+  .bb-shell .btn:hover { transform: translateY(-1px); }
+  .bb-shell .btn[aria-pressed="true"] { background: var(--ink); color: #fff; }
+
+  /* Token playground */
+  .bb-shell .tok { display: inline-block; padding: .1rem .2rem; margin: .1rem .08rem; border-radius: .3rem; font-family: ui-monospace, Consolas, monospace; font-size: .95rem; white-space: pre; border-bottom: 3px solid rgba(0,0,0,.25); }
+
+  /* Next-token picker bars */
+  .bb-shell .cand { display: grid; grid-template-columns: 9rem 1fr 3.5rem; align-items: center; gap: .6rem; width: 100%; text-align: left; background: #fff; border: 2px solid #e5dccb; border-radius: .6rem; padding: .35rem .6rem; margin-bottom: .4rem; cursor: pointer; }
+  .bb-shell .cand:hover { border-color: var(--loop); }
+  .bb-shell .bar { height: .8rem; border-radius: 999px; background: linear-gradient(90deg, var(--loop), #38bdf8); }
+
+  /* Layer diagram */
+  .bb-shell .layer-hit { cursor: pointer; }
+  .bb-shell .layer-hit:focus-visible rect, .bb-shell .layer-hit:hover rect { stroke-width: 6; }
+
+  /* Practice chart bars */
+  .bb-shell .turnbar { background: var(--context); border-radius: .25rem .25rem 0 0; min-height: 2px; flex: 1; }
+
+  .bb-shell .terminal { background: #0f172a; color: #e2e8f0; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; border-radius: .8rem; padding: 1rem 1.2rem; white-space: pre-wrap; line-height: 1.5; min-height: 16rem; }
+  .bb-shell .terminal .ok { color: #4ade80; } .bb-shell .terminal .bad { color: #f87171; } .bb-shell .terminal .dim { color: #94a3b8; }
+
+  .bb-shell ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0 0 1rem; }
+  .bb-shell ol.steps > li { counter-increment: s; position: relative; padding: .35rem 0 .35rem 2.6rem; max-width: 75ch; }
+  .bb-shell ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .3rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: .85rem; display: grid; place-items: center; }
+
+  .bb-shell .hero-deco { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  @media (prefers-reduced-motion: no-preference) {
+    .bb-shell .pulse { animation: pulse 3s ease-in-out infinite; }
+    @keyframes pulse { 50% { opacity: .55; } }
+    .bb-shell .flow { stroke-dasharray: 8 8; animation: flow 1.2s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -16; } }
+  }
+</style>
+</head>
+<body class="bg-stone-200 p-2 sm:p-6">
+<div class="bb-shell max-w-6xl mx-auto shadow-xl">
+<a class="skip" href="#main">Skip to main content</a>
+
+<!-- ============================ HERO ============================ -->
+<header class="relative px-6 sm:px-12 pt-12 pb-14 text-white" style="background:#141b2b">
+  <svg class="hero-deco" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <rect x="640" y="30" width="520" height="360" rx="28" fill="none" stroke="#15803d" stroke-width="3" opacity=".7"/>
+    <rect x="680" y="70" width="440" height="280" rx="24" fill="none" stroke="#6d28d9" stroke-width="3" opacity=".7"/>
+    <rect x="720" y="110" width="360" height="200" rx="20" fill="none" stroke="#0369a1" stroke-width="3" opacity=".8"/>
+    <rect x="760" y="150" width="280" height="120" rx="16" fill="none" stroke="#c2410c" stroke-width="3" opacity=".9"/>
+    <rect x="800" y="185" width="200" height="50" rx="12" fill="#be123c" opacity=".9"/>
+    <circle class="pulse" cx="900" cy="210" r="12" fill="#fff"/>
+  </svg>
+  <div class="relative z-10 max-w-2xl">
+    <p class="uppercase tracking-widest text-sm font-bold text-amber-300 mb-3">Unit 1 · Week 1 · The Full Agent Stack</p>
+    <h1 class="serif text-4xl sm:text-5xl font-bold leading-tight mb-5">The Agent Stack: Why the Model Is Not the Agent</h1>
+    <p class="text-lg text-slate-200 mb-6" style="max-width:60ch">This week you'll learn what a large language model actually does, one token at a time, and why it is only one part of an AI agent. By Friday you'll be able to name the five layers that wrap around the model, and you'll have watched the same model fail on its own and succeed inside an agent.</p>
+    <nav aria-label="Parts of this unit" class="flex flex-wrap gap-2">
+      <a href="#theory" class="no-underline bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg font-semibold" style="color:#fff;text-decoration:none">1 · Theory</a>
+      <a href="#connection" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg font-semibold" style="color:#fff;text-decoration:none">2 · Connection</a>
+      <a href="#demo" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg font-semibold" style="color:#fff;text-decoration:none">3 · Live demo</a>
+      <a href="#practice" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg font-semibold" style="color:#fff;text-decoration:none">Try it</a>
+      <a href="#assignment" class="bg-amber-400 hover:bg-amber-300 px-3 py-1.5 rounded-lg font-bold" style="color:#141b2b;text-decoration:none">4 · Assignment</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main" class="px-6 sm:px-12">
+
+<!-- ============================ HOOK ============================ -->
+<section aria-labelledby="hook-h" class="py-12 grid md:grid-cols-5 gap-8 items-center">
+  <figure class="md:col-span-2 m-0">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Racknitz_-_The_Turk_3.jpg/960px-Racknitz_-_The_Turk_3.jpg"
+         alt="An 18th-century engraving of the chess-playing machine called the Turk, drawn as a cutaway. A mechanical figure sits on top of a wooden cabinet, and a hidden human operator sits inside the cabinet, working the figure's moves."
+         class="w-full rounded-xl shadow-lg border-4 border-white" loading="lazy" width="960" height="874"
+         onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'p-6 rounded-xl bg-stone-100 text-sm',textContent:'[Image: an engraving of the Turk, a fake chess-playing machine with a person hidden inside.]'}))">
+    <figcaption class="text-sm text-stone-600 mt-2">The Turk, a "chess-playing machine" from 1770, drawn with its secret showing. Engraving by Joseph Racknitz (1789). Public domain, via <a href="https://commons.wikimedia.org/wiki/File:Racknitz_-_The_Turk_3.jpg">Wikimedia Commons</a>.</figcaption>
+  </figure>
+  <div class="md:col-span-3">
+    <h2 id="hook-h">Are You the Person in the Box?</h2>
+    <p>In 1770 a machine called the Turk toured Europe and beat almost everyone it played at chess. Crowds believed the machine was thinking. It wasn't. A human chess master sat folded up inside the cabinet, making every move.</p>
+    <p>Most "AI agents" people use today work the same way, and the hidden person is <strong>you</strong>. The model writes some code. You read it, paste it into your project, run the tests, see what broke, and type back an explanation. Then it tries again. The model looks smart, but you are doing three jobs it was never given: giving it a place to work, telling it whether it was right, and deciding what happens next.</p>
+    <p class="font-semibold">This course is about building the rest of the machine, so the person can climb out of the box.</p>
+  </div>
+</section>
+
+<!-- ============================ PART 1: THEORY ============================ -->
+<section id="theory" class="part" aria-labelledby="theory-h">
+  <span class="part-tag">Part 1 · Theory</span>
+  <h2 id="theory-h" class="mt-4">What a Large Language Model Really Does</h2>
+  <p>Let's start with a quick refresher, because everything else in this course sits on top of it. A <strong>large language model (LLM)</strong> is a program trained on a huge amount of text to do one job: given some text, predict what text comes next. Claude, GPT and Gemini are all large language models. When people say "the model," this is what they mean.</p>
+  <p>Here's the key idea: the model never sees letters or words the way you do. It sees <strong>tokens</strong>. A token is a small chunk of text, often a whole short word, sometimes part of a long word, sometimes a single symbol. "Hello" might be one token, while "antidisestablishmentarianism" gets split into several. Tokens matter to you as a developer for two practical reasons. You pay for every token that goes in and every token that comes out, and every model has a <strong>context window</strong>, which is the maximum number of tokens it can read in one request.</p>
+
+  <!-- Engagement: token playground -->
+  <div class="bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
+    <h3 class="mt-0" id="tok-h">See text the way a model sees it</h3>
+    <p class="text-stone-600">Type anything below. Each colored block is one token. This page uses a simple estimate, because each model family has its own tokenizer. In the live demo you'll get the real count from Claude.</p>
+    <label for="tok-input" class="font-semibold block mb-1">Your text</label>
+    <textarea id="tok-input" rows="3" class="w-full border-2 border-stone-300 rounded-lg p-3 font-mono text-sm">The coupon took 10% off a $50.00 order. Supercalifragilisticexpialidocious! 🎉</textarea>
+    <div id="tok-out" class="mt-3 p-3 bg-stone-50 rounded-lg min-h-[3rem]" aria-hidden="true"></div>
+    <p id="tok-count" class="mt-2 font-semibold" aria-live="polite"></p>
+  </div>
+
+  <h3>How the model writes: one token at a time</h3>
+  <p>When a model "writes" an answer, it doesn't plan out a paragraph and then type it. It looks at all the text so far, scores every possible next token by how likely it is, picks one, adds it to the text, and does the whole thing again. Think of it like your phone's autocomplete, if autocomplete had read most of the internet and you let it keep tapping the middle suggestion until it decided to stop. The model stops when it predicts a special "end" token, or when it hits the maximum number of tokens you allowed.</p>
+
+  <!-- Engagement: next-token builder -->
+  <div class="grid md:grid-cols-2 gap-6 bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
+    <div>
+      <h3 class="mt-0">Be the model for a minute</h3>
+      <p class="text-stone-600">The bars show made-up scores for the next word. Pick one yourself, or let the page pick at random using the scores, the way a model samples. Low-scoring picks are allowed. They just don't happen often.</p>
+      <p class="serif text-2xl p-4 bg-sky-50 rounded-lg border-2 border-sky-200" aria-live="polite" id="nt-text">The tests are</p>
+      <div class="flex gap-2 flex-wrap">
+        <button type="button" class="btn" id="nt-auto">🎲 Let the model pick</button>
+        <button type="button" class="btn" id="nt-reset">↺ Start over</button>
+      </div>
+    </div>
+    <div>
+      <p class="font-semibold mb-2" id="nt-label">Next-token scores</p>
+      <div id="nt-cands" role="group" aria-labelledby="nt-label"></div>
+      <p id="nt-done" class="text-emerald-800 font-semibold hidden">The model predicted an end token, so it stops. Notice that nothing here checked whether the sentence is <em>true</em>.</p>
+    </div>
+  </div>
+
+  <p>That last point is the whole reason this course exists. A model produces likely text. It does not run your code, open your files, or check whether its answer works. Being likely and being right are different things.</p>
+
+  <h2 class="mt-12">Why the Model Is Not the Agent</h2>
+  <p>Think of it like a car. The model is the engine: powerful, impressive, and completely useless on its own. Nobody drives an engine to work. You need a steering wheel, brakes, a fuel tank, a dashboard that tells you how fast you are going, and a road. An <strong>AI agent</strong> is the whole car: the model plus everything built around it so it can actually do a job.</p>
+  <p>Anthropic, the company that makes Claude, has a short definition of an agent that we'll use all semester: <q>LLMs autonomously using tools in a loop</q> (<a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic, "Building effective agents"</a>). Look at what that sentence adds to the model. <strong>Tools</strong> let it do things, like read a file or run the tests. <strong>A loop</strong> lets it try, look at the result, and try again. <strong>Autonomously</strong> means it does this without a person in the middle of every step.</p>
+  <p>Toggle the diagram below to see the difference. In the first picture, you are the loop. In the second, the program is.</p>
+
+  <!-- Engagement: before/after comparison -->
+  <div class="bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
+    <div class="flex gap-2 flex-wrap mb-4" role="group" aria-label="Choose a diagram">
+      <button type="button" class="btn" aria-pressed="true" data-loop="you">Before: you are the loop</button>
+      <button type="button" class="btn" aria-pressed="false" data-loop="agent">After: the agent is the loop</button>
+    </div>
+    <div id="loop-you">
+      <svg viewBox="0 0 760 300" class="w-full h-auto" role="img" aria-labelledby="ly-t ly-d">
+        <title id="ly-t">You are the loop</title>
+        <desc id="ly-d">The model sends text to you. You read it, paste the code, run the tests, and type an explanation of what broke back to the model. Every arrow goes through you.</desc>
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b2333"/></marker></defs>
+        <circle cx="150" cy="150" r="70" fill="#1e293b"/><text x="150" y="146" text-anchor="middle" fill="#fff" font-weight="700" font-size="20">MODEL</text><text x="150" y="170" text-anchor="middle" fill="#cbd5e1" font-size="13">writes text</text>
+        <rect x="470" y="60" width="240" height="180" rx="18" fill="#fde68a" stroke="#b45309" stroke-width="3"/>
+        <text x="590" y="95" text-anchor="middle" font-weight="800" font-size="20" fill="#78350f">YOU 😓</text>
+        <text x="590" y="125" text-anchor="middle" font-size="14" fill="#78350f">1. read the answer</text>
+        <text x="590" y="150" text-anchor="middle" font-size="14" fill="#78350f">2. paste the code</text>
+        <text x="590" y="175" text-anchor="middle" font-size="14" fill="#78350f">3. run the tests</text>
+        <text x="590" y="200" text-anchor="middle" font-size="14" fill="#78350f">4. explain what broke</text>
+        <path class="flow" d="M225 120 C 320 70, 380 70, 465 110" stroke="#1b2333" stroke-width="3" fill="none" marker-end="url(#ah)"/>
+        <text x="345" y="72" text-anchor="middle" font-size="14">"Here's the fix!"</text>
+        <path class="flow" d="M465 200 C 380 240, 320 240, 225 185" stroke="#1b2333" stroke-width="3" fill="none" marker-end="url(#ah)"/>
+        <text x="345" y="258" text-anchor="middle" font-size="14">"Still broken, here's the error…"</text>
+      </svg>
+      <p class="text-stone-700">Every step goes through a person. The model never sees the real files or the real test results unless you copy them in, and "done" means whatever the model says.</p>
+    </div>
+    <div id="loop-agent" hidden>
+      <svg viewBox="0 0 760 300" class="w-full h-auto" role="img" aria-labelledby="la-t la-d">
+        <title id="la-t">The agent is the loop</title>
+        <desc id="la-d">The model asks for a tool. The harness runs the tool on the real files and sends the result back to the model. This repeats until a check, the test suite, says the work is done. A person only reviews the finished result.</desc>
+        <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0369a1"/></marker></defs>
+        <circle cx="150" cy="150" r="70" fill="#1e293b"/><text x="150" y="146" text-anchor="middle" fill="#fff" font-weight="700" font-size="20">MODEL</text><text x="150" y="170" text-anchor="middle" fill="#cbd5e1" font-size="13">same model</text>
+        <rect x="400" y="50" width="200" height="200" rx="18" fill="#dcfce7" stroke="#15803d" stroke-width="3"/>
+        <text x="500" y="85" text-anchor="middle" font-weight="800" font-size="17" fill="#14532d">HARNESS</text>
+        <text x="500" y="115" text-anchor="middle" font-size="14" fill="#14532d">read_file</text>
+        <text x="500" y="140" text-anchor="middle" font-size="14" fill="#14532d">write_file</text>
+        <text x="500" y="165" text-anchor="middle" font-size="14" fill="#14532d">run_tests</text>
+        <text x="500" y="200" text-anchor="middle" font-size="12" fill="#14532d">(only inside the project)</text>
+        <path class="flow" d="M225 120 C 290 80, 330 80, 395 105" stroke="#0369a1" stroke-width="3" fill="none" marker-end="url(#ah2)"/>
+        <text x="305" y="76" text-anchor="middle" font-size="13" fill="#0369a1">"run read_file"</text>
+        <path class="flow" d="M395 200 C 330 225, 290 225, 225 185" stroke="#0369a1" stroke-width="3" fill="none" marker-end="url(#ah2)"/>
+        <text x="305" y="240" text-anchor="middle" font-size="13" fill="#0369a1">real result</text>
+        <polygon points="680,110 730,150 680,190 630,150" fill="#fff" stroke="#1b2333" stroke-width="3"/>
+        <text x="680" y="155" text-anchor="middle" font-size="13" font-weight="700">tests</text>
+        <text x="680" y="172" text-anchor="middle" font-size="11">pass?</text>
+        <line x1="600" y1="150" x2="628" y2="150" stroke="#1b2333" stroke-width="3" marker-end="url(#ah)"/>
+        <text x="680" y="225" text-anchor="middle" font-size="14" font-weight="700" fill="#14532d">✓ human reviews</text>
+      </svg>
+      <p class="text-stone-700">The same model, but now a program runs the tools, feeds back real results, and a check decides when the work is done. You review the finished pull request instead of babysitting every step.</p>
+    </div>
+  </div>
+
+  <h2 class="mt-12">Five Layers, One Inside Another</h2>
+  <p>The course's source article, by seeco, gives names to everything around the model: <strong>prompt, context, harness, loop and graph</strong> (<a href="https://x.com/seeconvm/status/2120230075496853684">seeco, "The Full Agent Stack in One Course"</a>). The important thing is that they are not five tools on a shelf that you pick from. They nest, like boxes inside boxes. The harness holds the graph. Each step of the graph runs a loop. Each turn of the loop builds the context for one model call. And the context contains the prompt.</p>
+  <p>Each layer also answers a different question, and each one fails in its own predictable way when it's missing. Click a layer in the diagram (or use the buttons under it) to explore it. We'll spend a week on each one.</p>
+
+  <!-- Engagement: clickable nested diagram + progressive disclosure -->
+  <div class="grid lg:grid-cols-5 gap-6 bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
+    <div class="lg:col-span-3">
+      <svg viewBox="0 0 600 420" class="w-full h-auto" role="group" aria-labelledby="st-t st-d">
+        <title id="st-t">The five layers of the agent stack</title>
+        <desc id="st-d">Five nested boxes. The outermost box is the harness. Inside it is the graph, inside that the loop, inside that the context, and inside that the prompt. The model sits inside the loop and reads the context.</desc>
+        <g class="layer-hit" tabindex="0" role="button" aria-label="Harness layer" data-layer="harness"><rect x="10" y="10" width="580" height="400" rx="26" fill="#f0fdf4" stroke="#15803d" stroke-width="3"/><text x="34" y="44" font-weight="800" font-size="18" fill="#15803d">HARNESS</text><text x="34" y="64" font-size="12" fill="#14532d">the space</text></g>
+        <g class="layer-hit" tabindex="0" role="button" aria-label="Graph layer" data-layer="graph"><rect x="40" y="78" width="520" height="310" rx="22" fill="#f5f3ff" stroke="#6d28d9" stroke-width="3"/><text x="62" y="108" font-weight="800" font-size="17" fill="#6d28d9">GRAPH</text><text x="62" y="126" font-size="12" fill="#4c1d95">the route</text></g>
+        <g class="layer-hit" tabindex="0" role="button" aria-label="Loop layer" data-layer="loop"><rect x="70" y="140" width="460" height="226" rx="20" fill="#f0f9ff" stroke="#0369a1" stroke-width="3"/><text x="92" y="168" font-weight="800" font-size="16" fill="#0369a1">LOOP</text><text x="92" y="185" font-size="12" fill="#0c4a6e">the time</text></g>
+        <g class="layer-hit" tabindex="0" role="button" aria-label="Context layer" data-layer="context"><rect x="100" y="200" width="250" height="146" rx="16" fill="#fff7ed" stroke="#c2410c" stroke-width="3"/><text x="120" y="226" font-weight="800" font-size="15" fill="#c2410c">CONTEXT</text><text x="120" y="242" font-size="12" fill="#7c2d12">one call's package</text></g>
+        <g class="layer-hit" tabindex="0" role="button" aria-label="Prompt layer" data-layer="prompt"><rect x="128" y="262" width="194" height="64" rx="12" fill="#ffe4e6" stroke="#be123c" stroke-width="3"/><text x="225" y="290" text-anchor="middle" font-weight="800" font-size="15" fill="#be123c">PROMPT</text><text x="225" y="309" text-anchor="middle" font-size="12" fill="#881337">the words</text></g>
+        <g class="layer-hit" tabindex="0" role="button" aria-label="The model" data-layer="model"><circle cx="440" cy="272" r="54" fill="#1e293b"/><text x="440" y="270" text-anchor="middle" fill="#fff" font-weight="800" font-size="15">MODEL</text><text x="440" y="288" text-anchor="middle" fill="#cbd5e1" font-size="11">predicts tokens</text></g>
+        <line x1="352" y1="272" x2="382" y2="272" stroke="#c2410c" stroke-width="3" marker-end="url(#ah)"/>
+      </svg>
+      <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Choose a layer">
+        <button type="button" class="btn" data-layer="prompt"><span class="chip c-prompt">Prompt</span></button>
+        <button type="button" class="btn" data-layer="context"><span class="chip c-context">Context</span></button>
+        <button type="button" class="btn" data-layer="harness"><span class="chip c-harness">Harness</span></button>
+        <button type="button" class="btn" data-layer="loop"><span class="chip c-loop">Loop</span></button>
+        <button type="button" class="btn" data-layer="graph"><span class="chip c-graph">Graph</span></button>
+        <button type="button" class="btn" data-layer="model"><span class="chip c-model">Model</span></button>
+      </div>
+    </div>
+    <div class="lg:col-span-2" id="layer-panel" aria-live="polite">
+      <p class="text-stone-600">Pick a layer to see the question it answers, how it shows up in our running example, and what breaks without it.</p>
+    </div>
+  </div>
+
+  <p>Our running example all semester is <strong>IssueBot</strong>: an agent that takes a bug report, fixes the bug, and opens a pull request that a human can merge. This week's demo is IssueBot at its very smallest. Each unit adds one layer to it, and in Week 6 you'll put the whole thing together.</p>
+
+  <aside class="callout callout-tip" aria-label="Best practice">
+    <span class="callout-label" style="color:#92400e">💡 Best practice: debug the layer, not the model</span>
+    <p class="mb-0">When an agent fails, the tempting move is to reword the prompt, then switch to a newer model, then buy a bigger context window. Sometimes that works, but usually it just moves the failure somewhere else. Before you change the model, ask which layer is actually broken. If nothing ever checks the work, no prompt in the world will fix that. By Week 7 you'll do this on purpose with a symptom map.</p>
+  </aside>
+</section>
+
+<!-- ============================ PART 2: CONNECTION ============================ -->
+<section id="connection" class="part" aria-labelledby="conn-h">
+  <span class="part-tag">Part 2 · Connection</span>
+  <h2 id="conn-h" class="mt-4">You Already Know More of This Than You Think</h2>
+  <p>This is the first unit, so instead of building on an earlier week, it builds on what you learned in your earlier programming courses and on the tools you already use every day. Almost every layer in the stack has a cousin you've met before.</p>
+  <div class="grid md:grid-cols-2 gap-4 my-6">
+    <div class="bg-white rounded-xl p-5 border-l-8" style="border-color:var(--prompt)"><p class="font-bold mb-1">Autocomplete → the model</p><p class="mb-0 text-stone-700">Your phone keyboard and your editor's code completion already predict the next word or line. An LLM is the same idea scaled up enormously. Tokens are just the pieces it predicts.</p></div>
+    <div class="bg-white rounded-xl p-5 border-l-8" style="border-color:var(--context)"><p class="font-bold mb-1">Function calls → one model call</p><p class="mb-0 text-stone-700">Calling a model is a function call: you pass arguments in (the context) and get a return value out (the text). Like a pure function, it remembers nothing between calls. If you want it to "remember," you pass the history back in.</p></div>
+    <div class="bg-white rounded-xl p-5 border-l-8" style="border-color:var(--loop)"><p class="font-bold mb-1">Unit tests and CI → the loop's check</p><p class="mb-0 text-stone-700">You already trust a green test suite more than a teammate saying "it works on my machine." An agent's loop is built on the same habit: the tests decide when the work is done, not the model's opinion of itself.</p></div>
+    <div class="bg-white rounded-xl p-5 border-l-8" style="border-color:var(--graph)"><p class="font-bold mb-1">Git and pull requests → the goal and the gate</p><p class="mb-0 text-stone-700">A pull request is a gate: work happens on a branch, and a human approves the merge. IssueBot's finish line is exactly that, a pull request a person can review and merge.</p></div>
+  </div>
+  <p>Next week, in <strong>Unit 2: Prompt and Context</strong>, we zoom into the two innermost layers and look closely at exactly what the model reads on a single call, and why "more" isn't always better.</p>
+</section>
+
+<!-- ============================ PART 3: LIVE DEMO ============================ -->
+<section id="demo" class="part" aria-labelledby="demo-h">
+  <span class="part-tag">Part 3 · Live demo</span>
+  <h2 id="demo-h" class="mt-4">Same Model, Different Surroundings</h2>
+  <p>In class, Brent runs three short Python scripts. All three use the same Claude model and the same tiny project, a shopping cart with one bug: a 10% coupon on a $50.00 order charges the customer $5.00 instead of $45.00. The goal here is to see the result change while the model stays exactly the same.</p>
+
+  <ol class="steps">
+    <li><strong>Tokens.</strong> <code>step1_tokens.py</code> asks Claude to count the tokens in a few strings, then streams a short answer so you can watch it arrive a few tokens at a time.</li>
+    <li><strong>The model alone.</strong> <code>step2_model_only.py</code> sends the bug report and says "please fix this bug." The model answers with a guess about code it has never seen. The tests fail before and after, because nothing changed on disk. A second call shows it has no memory of the first.</li>
+    <li><strong>The same model inside a tiny agent.</strong> <code>step3_tiny_agent.py</code> adds a prompt that says what "done" means, four tools, a wall that keeps the tools inside the project folder, a loop with a stop rule, and a final check where the script runs the tests itself.</li>
+  </ol>
+
+  <p>Here's the heart of step 3. You don't need to understand every line yet; you'll build each piece yourself in later units. Just notice that the loop is ordinary Python.</p>
+<pre><code class="language-python">for turn in range(1, MAX_TURNS + 1):            # LOOP: never more than MAX_TURNS calls
+    response = call_model(client, messages, system=SYSTEM_PROMPT, tools=TOOLS)
+    messages.append({"role": "assistant", "content": response.content})
+    if response.stop_reason != "tool_use":       # the model says it's finished
+        break
+    results = [run_tool(call) for call in tool_calls(response)]   # HARNESS does the work
+    messages.append({"role": "user", "content": results})          # feedback for the next try
+
+passed, output = run_tests(workspace)            # CHECK: we decide, not the model</code></pre>
+  <p class="text-sm text-stone-600">Simplified for the page. The full, commented version is <code>units/01-agent-stack/demo/step3_tiny_agent.py</code>, and the step-by-step run sheet is <code>demo/DEMO.md</code>.</p>
+
+  <!-- Engagement: before/after terminal transcripts -->
+  <div class="bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
+    <h3 class="mt-0">What you'll see in the terminal</h3>
+    <p class="text-stone-600">A typical run. The model's exact words change every time, which is a good reminder that the model samples its answer.</p>
+    <div class="flex gap-2 flex-wrap mb-3" role="group" aria-label="Choose a transcript">
+      <button type="button" class="btn" aria-pressed="true" data-term="alone">Step 2: model alone</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="agent">Step 3: tiny agent</button>
+    </div>
+    <div class="terminal" id="term" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============================ PRACTICE PLAYGROUND ============================ -->
+<section id="practice" class="part" aria-labelledby="prac-h">
+  <span class="part-tag" style="background:var(--context)">Try it · Practice playground</span>
+  <h2 id="prac-h" class="mt-4">Build a Model Call and Watch the Tokens Pile Up</h2>
+  <p>Remember that the model has no memory, so an agent sends the whole conversation again on every turn of its loop. Every turn's reply and tool results get added to the history, and that history is sent again on the next call. Change the inputs below and watch what happens to the token count and the cost. Nothing here calls a real model, and nothing is graded. Play with it.</p>
+
+  <div class="grid lg:grid-cols-2 gap-6 bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
+    <form id="calc" class="space-y-4" onsubmit="return false">
+      <div><label for="c-system" class="font-semibold block"><span class="chip c-prompt">Prompt</span> System prompt (the standing instructions)</label>
+        <textarea id="c-system" rows="3" class="w-full border-2 border-stone-300 rounded-lg p-2 text-sm font-mono">You are a careful developer fixing one bug in a small Python project. Make the smallest change that fixes the bug. You are done when every test passes.</textarea></div>
+      <div><label for="c-user" class="font-semibold block"><span class="chip c-context">Context</span> The message and anything pasted in</label>
+        <textarea id="c-user" rows="4" class="w-full border-2 border-stone-300 rounded-lg p-2 text-sm font-mono">Issue #1: Coupon charges the discount instead of taking it off. I used a 10% coupon on a $50.00 order and the total was $5.00. It should have been $45.00.</textarea></div>
+      <div><label for="c-turns" class="font-semibold block"><span class="chip c-loop">Loop</span> Turns in the loop: <output id="o-turns">6</output></label>
+        <input id="c-turns" type="range" min="1" max="20" value="6" class="w-full"></div>
+      <div><label for="c-step" class="font-semibold block">Tokens added per turn (reply + tool results): <output id="o-step">900</output></label>
+        <input id="c-step" type="range" min="100" max="5000" step="100" value="900" class="w-full"></div>
+      <div class="grid grid-cols-2 gap-3">
+        <div><label for="c-model" class="font-semibold block"><span class="chip c-model">Model</span> Model</label>
+          <select id="c-model" class="w-full border-2 border-stone-300 rounded-lg p-2">
+            <option value="4,20">Claude Opus 5.5 ($4 in / $20 out)</option>
+            <option value="2,10">Claude Sonnet 5.5 ($2 / $10)</option>
+            <option value="0.1,0.5">Claude Haiku 5.5 ($0.10 / $0.50)</option>
+          </select></div>
+        <div><label for="c-runs" class="font-semibold block">Runs (whole class)</label>
+          <input id="c-runs" type="number" min="1" max="10000" value="250" class="w-full border-2 border-stone-300 rounded-lg p-2"></div>
+      </div>
+      <p class="text-xs text-stone-500">Prices are per million tokens, from Anthropic's pricing page, checked Dec 7, 2026. They change; check the page before you budget real money. Token counts here are estimates.</p>
+    </form>
+    <div>
+      <p class="font-semibold mb-1" id="chart-label">Input tokens sent on each turn</p>
+      <div class="flex items-end gap-1 h-48 border-b-2 border-l-2 border-stone-300 p-1" id="chart" role="img" aria-labelledby="chart-label"></div>
+      <div class="grid grid-cols-2 gap-3 mt-4" aria-live="polite" id="calc-out"></div>
+    </div>
+  </div>
+  <p>Did you see the bars climb like a staircase? That's the price of a model with no memory. It's also why Unit 2 spends so much time on deciding what goes into the context and what stays out.</p>
+</section>
+
+<!-- ============================ PART 4: ASSIGNMENT ============================ -->
+<section id="assignment" class="part" aria-labelledby="asg-h">
+  <span class="part-tag" style="background:#b45309">Part 4 · Assignment</span>
+  <h2 id="asg-h" class="mt-4">Assignment 1: Be the Loop, Then Watch the Loop</h2>
+  <p>In this assignment you run the Unit 1 demo yourself, write your own bug and bug report, and watch the tiny agent try to fix it. Then you map the five layers onto an AI tool you already use. You'll finish with a short report that you hand in on Blackboard.</p>
+
+  <div class="grid md:grid-cols-3 gap-4 my-6">
+    <div class="bg-white rounded-xl p-5 border border-stone-200"><p class="font-bold mb-1">⏱ Time</p><p class="mb-0">About 2 to 3 hours.</p></div>
+    <div class="bg-white rounded-xl p-5 border border-stone-200"><p class="font-bold mb-1">🔑 You need</p><p class="mb-0">Python 3.10+, Git, and the class API key from Brent.</p></div>
+    <div class="bg-white rounded-xl p-5 border border-stone-200"><p class="font-bold mb-1">💸 Cost</p><p class="mb-0">About 10 cents per run of step 3 on the default model. Do not run step 3 more than 10 times.</p></div>
+  </div>
+
+  <h3>Part A: Set up and run the demo</h3>
+  <ol class="steps">
+    <li>Clone the course repo: <code>git clone https://github.com/BPMSTC/full-agent-stack-demo.git</code></li>
+    <li>Open <code>units/01-agent-stack/demo/DEMO.md</code>.</li>
+    <li>Do setup steps 3 to 10 in <code>DEMO.md</code>. Use the class key from Brent.</li>
+    <li>Copy <code>units/01-agent-stack/demo/assignment/REPORT-TEMPLATE.md</code> to a new file named <code>unit01-report.md</code>. Fill in this file as you work.</li>
+    <li>Run <code>python step1_tokens.py</code>.</li>
+    <li>Open <code>step1_tokens.py</code>. Add two strings of your own to the <code>samples</code> list: one that you think uses few tokens, and one that you think uses many.</li>
+    <li>Run <code>python step1_tokens.py</code> again. Record your two strings and their token counts in the report.</li>
+    <li>Run <code>python step2_model_only.py</code>. Record the test results before and after, and the model's answer to the second question.</li>
+  </ol>
+
+  <h3>Part B: Write your own bug and bug report</h3>
+  <ol class="steps">
+    <li>Open <code>sample_project/cart.py</code>.</li>
+    <li>Fix the coupon bug yourself, by hand.</li>
+    <li>Run <code>python -m pytest sample_project</code>. Make sure all 4 tests pass.</li>
+    <li>Add a new bug to the <code>subtotal</code> function. The bug must make at least one test fail. Do not change the tests.</li>
+    <li>Run <code>python -m pytest sample_project</code>. Make sure at least one test fails.</li>
+    <li>Replace the text in <code>sample_project/ISSUE.md</code> with a bug report for your new bug. Write it the way a customer would: what they did, what they expected, and what happened. Do not say which line is wrong.</li>
+    <li>Run <code>python step3_tiny_agent.py</code>.</li>
+    <li>Record in the report: the number of turns, the tools the model asked for in order, the token totals, and the verdict.</li>
+    <li>Copy the full terminal output of step 3 into the file <code>step3-output.txt</code>.</li>
+  </ol>
+
+  <h3>Part C: Map the five layers onto a tool you use</h3>
+  <ol class="steps">
+    <li>Choose one AI tool that you have used, for example ChatGPT, GitHub Copilot, Claude, or a voice assistant.</li>
+    <li>For each of the five layers, write one or two sentences in the report: what that layer is in your tool, or "missing" if you think the tool does not have it. If the person using the tool does that job, write "the user."</li>
+    <li>Write 150 to 250 words that answer this question: in step 2, which jobs would a person have to do to finish the fix, and which part of step 3 took over each job?</li>
+  </ol>
+
+  <h3>What to hand in on Blackboard</h3>
+  <p>Submit these three files to the Unit 1 assignment in Blackboard:</p>
+  <ol class="steps">
+    <li><code>unit01-report.md</code>, with every section of the template filled in.</li>
+    <li>Your changed <code>cart.py</code> (with your new bug, before the agent's fix) and your <code>ISSUE.md</code>.</li>
+    <li><code>step3-output.txt</code>, the full terminal output of step 3.</li>
+  </ol>
+  <p><strong>How it's graded:</strong> Brent grades in Blackboard. Your work is complete when every section of the report has your own results and answers, your bug makes a test fail, and your files match the list above. If the agent did <em>not</em> fix your bug, that's fine. Explain in the report what you think went wrong.</p>
+  <p class="text-sm text-stone-600"><strong>Key safety:</strong> never paste the class key into your report, your code, a screenshot, or a commit. If you think the key leaked, tell Brent right away.</p>
+
+  <!-- Go Further -->
+  <aside class="callout callout-further" aria-label="Go further (optional)">
+    <span class="callout-label" style="color:#115e59">🚀 Go further (optional, not graded)</span>
+    <p>Want to poke at the machine? Try these in a copy of <code>step3_tiny_agent.py</code> and add a "Go further" section to your report with what you saw.</p>
+    <p><strong>Take away the check.</strong> Delete the <code>run_tests</code> tool from <code>TOOLS</code>, so the model can no longer run the tests itself. Does it still say it's done? Does the final verdict agree? Predict the answer before you run it.</p>
+    <p><strong>Squeeze the stop rule.</strong> Set <code>MAX_TURNS = 2</code>. What does the agent manage to do in two turns, and how does the script tell you it stopped early?</p>
+    <p class="mb-0"><strong>Write a sneaky bug.</strong> Make a bug that the existing tests don't catch, for example a rounding error on prices like $19.995. Does the agent find it? What does that tell you about who decides what "done" means?</p>
+  </aside>
+</section>
+
+<!-- ============================ DID YOU KNOW ============================ -->
+<section aria-labelledby="dyk-h" class="pb-6">
+  <div class="callout callout-dyk">
+    <h2 id="dyk-h" class="callout-label" style="color:#5b21b6;font-family:inherit;font-size:.78rem">🔮 Did you know?</h2>
+    <p class="mb-0">The Turk fooled people for more than 80 years. It reportedly played Benjamin Franklin in Paris and Napoleon Bonaparte, and it was only destroyed by a fire at a Philadelphia museum in 1854. Its legacy lives on in tech: when Amazon launched a service in 2005 where hidden human workers do small tasks that computers can't, they named it Amazon Mechanical Turk.</p>
+  </div>
+</section>
+
+<!-- ============================ KEY TAKEAWAY ============================ -->
+<section aria-labelledby="key-h" class="pb-10">
+  <div class="rounded-2xl p-6 sm:p-8 text-white" style="background:#141b2b">
+    <h2 id="key-h" class="text-white" style="font-size:1.5rem">The Key Takeaway</h2>
+    <p class="text-lg mb-0 text-slate-100">The model only predicts the next token; an agent is the model plus the prompt, context, harness, loop and graph built around it, and when an agent fails, the fix is usually in one of those layers, not in the model.</p>
+  </div>
+</section>
+
+<!-- ============================ MORE INFO ============================ -->
+<section aria-labelledby="more-h" class="pb-14">
+  <h2 id="more-h">For More Information</h2>
+  <ul class="space-y-4 list-none p-0">
+    <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://www.anthropic.com/engineering/building-effective-agents" class="font-bold">Anthropic: Building effective agents</a><br><span class="text-stone-700">The source of this unit's agent definition. Explains the difference between fixed workflows and agents, with diagrams. Worth reading because it shows how the company that makes Claude thinks about the loop.</span></li>
+    <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://platform.claude.com/docs/en/build-with-claude/token-counting" class="font-bold">Claude docs: Token counting</a><br><span class="text-stone-700">How to ask the API for the exact token count of a message before you send it, which is what <code>step1_tokens.py</code> does. Useful whenever you need to estimate cost.</span></li>
+    <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview" class="font-bold">Claude docs: Tool use overview</a><br><span class="text-stone-700">The official explanation of how a model asks for a tool and how your code sends the result back. This is the mechanism under step 3, and we'll use it heavily in Units 3 and 4.</span></li>
+    <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://www.youtube.com/watch?v=wjZofJX0v4M" class="font-bold">3Blue1Brown: But what is a GPT? (video, about 27 minutes)</a><br><span class="text-stone-700">A beautifully animated, captioned explanation of how a language model turns tokens into a prediction of the next token. Watch it if you want to see inside the engine.</span></li>
+    <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://x.com/seeconvm/status/2120230075496853684" class="font-bold">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><br><span class="text-stone-700">The article this course is organized around. Dense and fast-moving, but a good map of where the whole semester is headed.</span></li>
+  </ul>
+</section>
+</main>
+
+<footer class="px-6 sm:px-12 py-6 text-sm text-stone-600 border-t border-stone-300">
+  Mid-State Technical College · The Full Agent Stack · Unit 1 of 9. Course structure based on seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack in One Course" (Nov 10, 2026). Explanations, examples and code are original to this course.
+</footer>
+</div>
+
+<script>
+hljs.highlightAll();
+
+/* ---------------------------------------------------------------
+   1. Token playground: a rough, explainable estimate.
+   Real tokenizers learn their pieces from data. This one splits on
+   spaces and punctuation, then cuts long words into ~4-letter chunks,
+   which is close enough to show the idea.
+   --------------------------------------------------------------- */
+(function tokenPlayground() {
+  const input = document.getElementById('tok-input');
+  const out = document.getElementById('tok-out');
+  const count = document.getElementById('tok-count');
+  const colors = ['#fecdd3', '#fed7aa', '#bbf7d0', '#bae6fd', '#ddd6fe', '#fde68a'];
+
+  function estimateTokens(text) {
+    const pieces = text.match(/\s*[A-Za-z]+|\s*\d{1,3}|\s*[^\sA-Za-z\d]|\s+/gu) || [];
+    const tokens = [];
+    for (const p of pieces) {
+      const word = p.trim();
+      // Short words stay whole; long words are cut into chunks (with the leading space kept on the first).
+      if (/^[A-Za-z]+$/.test(word) && word.length > 6) {
+        const lead = p.slice(0, p.length - word.length);
+        for (let i = 0; i < word.length; i += 4) tokens.push((i === 0 ? lead : '') + word.slice(i, i + 4));
+      } else if (/\p{Extended_Pictographic}/u.test(word)) {
+        tokens.push(p, '·'); // emoji usually cost more than one token
+      } else {
+        tokens.push(p);
+      }
+    }
+    return tokens;
+  }
+
+  function render() {
+    const tokens = estimateTokens(input.value);
+    out.innerHTML = '';
+    tokens.forEach((t, i) => {
+      const span = document.createElement('span');
+      span.className = 'tok';
+      span.style.background = colors[i % colors.length];
+      span.textContent = t.replace(/ /g, '␣');
+      out.appendChild(span);
+    });
+    count.textContent = `About ${tokens.length} tokens for ${input.value.length} characters (␣ marks a space). That's roughly ${(input.value.length / Math.max(tokens.length, 1)).toFixed(1)} characters per token.`;
+  }
+  input.addEventListener('input', render);
+  render();
+})();
+
+/* ---------------------------------------------------------------
+   2. Next-token builder: a hand-made table of "next word" scores.
+   A real model scores tens of thousands of tokens each time.
+   --------------------------------------------------------------- */
+(function nextToken() {
+  const table = {
+    are: [['passing', .46], ['failing', .31], ['green', .12], ['broken', .07], ['delicious', .04]],
+    passing: [['now', .4], ['again', .3], ['on', .2], ['.', .1]],
+    failing: [['because', .45], ['again', .3], ['on', .15], ['.', .1]],
+    green: [['.', .5], ['now', .3], ['again', .2]],
+    broken: [['because', .5], ['again', .3], ['.', .2]],
+    delicious: [['.', .6], ['today', .4]],
+    now: [['.', .7], ['on', .3]],
+    again: [['.', .8], ['today', .2]],
+    on: [['main', .6], ['my', .25], ['Tuesdays', .15]],
+    my: [['laptop', .7], ['machine', .3]],
+    because: [['the', .6], ['someone', .4]],
+    the: [['fix', .5], ['build', .5]],
+    someone: [['pushed', 1]],
+    pushed: [['broken', .5], ['on', .5]],
+    fix: [['is', .6], ['.', .4]],
+    build: [['is', .6], ['.', .4]],
+    is: [['wrong', .6], ['slow', .4]],
+  };
+  const END = [['.', 1]];
+  const text = document.getElementById('nt-text');
+  const box = document.getElementById('nt-cands');
+  const done = document.getElementById('nt-done');
+  const auto = document.getElementById('nt-auto');
+  let words = ['The', 'tests', 'are'];
+
+  function options() { return table[words[words.length - 1]] || END; }
+
+  function show() {
+    text.textContent = words.join(' ').replace(/ \./g, '.');
+    box.innerHTML = '';
+    const finished = words[words.length - 1] === '.';
+    done.classList.toggle('hidden', !finished);
+    auto.disabled = finished;
+    if (finished) return;
+    for (const [word, p] of options()) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'cand';
+      b.setAttribute('aria-label', `Pick "${word === '.' ? 'end of sentence' : word}", score ${Math.round(p * 100)} percent`);
+      b.innerHTML = `<span class="font-mono font-bold">${word === '.' ? '. (end)' : word}</span><span class="bar" style="width:${Math.max(p * 100, 4)}%"></span><span class="text-right text-sm">${Math.round(p * 100)}%</span>`;
+      b.addEventListener('click', () => { words.push(word); show(); });
+      box.appendChild(b);
+    }
+  }
+  // Weighted random pick: higher scores win more often, but not always.
+  auto.addEventListener('click', () => {
+    let r = Math.random(), opts = options();
+    for (const [word, p] of opts) { if ((r -= p) <= 0) { words.push(word); return show(); } }
+    words.push(opts[0][0]); show();
+  });
+  document.getElementById('nt-reset').addEventListener('click', () => { words = ['The', 'tests', 'are']; show(); });
+  show();
+})();
+
+/* 3. Before/after loop diagram toggle */
+document.querySelectorAll('[data-loop]').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('[data-loop]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+  document.getElementById('loop-you').hidden = btn.dataset.loop !== 'you';
+  document.getElementById('loop-agent').hidden = btn.dataset.loop !== 'agent';
+}));
+
+/* ---------------------------------------------------------------
+   4. Five-layer explorer: click a box or a button to fill the panel.
+   --------------------------------------------------------------- */
+(function layers() {
+  const info = {
+    prompt: { name: 'Prompt', cls: 'c-prompt', q: 'How do I word this message?', ex: 'The instructions IssueBot gets: "Fix this bug. Make the smallest change. Do not edit the tests."', miss: 'Vague words give vague work. The model guesses what you meant, and a different run guesses differently.', unit: 'Unit 2' },
+    context: { name: 'Context', cls: 'c-context', q: 'What does the model see on this call?', ex: 'Everything sent in one request: the prompt, the bug report, the files it read, the test output so far.', miss: 'The model works blind. It invents a file that does not exist, or forgets a rule because it was buried in noise.', unit: 'Unit 2' },
+    harness: { name: 'Harness', cls: 'c-harness', q: 'What can the agent see, touch, remember and prove?', ex: 'The tools (read a file, write a file, run the tests), the wall that keeps them inside the project, and the logs.', miss: 'The model can only talk. Either a person does every action by hand, or the agent can touch things it never should.', unit: 'Unit 3' },
+    loop: { name: 'Loop', cls: 'c-loop', q: 'How does it try, check, retry and stop?', ex: 'Call the model, run its tool, send back the real result, repeat; stop when the tests pass or after 10 turns.', miss: '"Done" means whatever the model says. It declares victory on broken code, or it never stops and burns money.', unit: 'Unit 4' },
+    graph: { name: 'Graph', cls: 'c-graph', q: 'Which steps exist, and who picks the next one?', ex: 'Plan, then implement, then verify, then review, then a human gate before the pull request merges.', miss: 'One giant step does everything at once, and nothing stops bad work from reaching the next stage.', unit: 'Unit 5' },
+    model: { name: 'Model', cls: 'c-model', q: 'What token comes next?', ex: 'Claude, reading the context and writing either text or a request to use a tool.', miss: 'It is not a layer you design; it is the engine the layers wrap around. Swapping it rarely fixes a broken layer.', unit: 'Unit 1 (this week)' },
+  };
+  const panel = document.getElementById('layer-panel');
+  function select(key) {
+    const L = info[key];
+    panel.innerHTML = `
+      <p><span class="chip ${L.cls}" style="font-size:1rem">${L.name}</span></p>
+      <p class="serif text-xl font-bold">“${L.q}”</p>
+      <p><strong>In IssueBot:</strong> ${L.ex}</p>
+      <details class="bg-stone-50 rounded-lg p-3 mb-3"><summary class="font-semibold cursor-pointer">What breaks when it's missing?</summary><p class="mt-2 mb-0">${L.miss}</p></details>
+      <p class="text-sm text-stone-600 mb-0">Covered in: <strong>${L.unit}</strong></p>`;
+  }
+  document.querySelectorAll('[data-layer]').forEach(el => {
+    el.addEventListener('click', e => { e.stopPropagation(); select(el.dataset.layer); });
+    el.addEventListener('keydown', e => {
+      if ((e.key === 'Enter' || e.key === ' ') && el.tagName !== 'BUTTON') { e.preventDefault(); e.stopPropagation(); select(el.dataset.layer); }
+    });
+  });
+})();
+
+/* 5. Terminal transcripts (sample runs; the model's words vary run to run) */
+(function terminal() {
+  const runs = {
+    alone: `<span class="dim">$ python step2_model_only.py</span>
+== Before: run the tests ==
+<span class="bad">2 failed, 2 passed</span>
+== One model call: 'Please fix this bug.' ==
+The bug is likely in your discount calculation. You're probably
+returning the discount amount instead of subtracting it. Try:
+    return total - (total * percent_off / 100)
+== After: run the tests again ==
+<span class="bad">2 failed, 2 passed</span>
+Nothing changed on disk. The model wrote words.
+== A second, separate call: 'What bug did I just ask you about?' ==
+I don't have any record of a previous message...
+<span class="dim">Model calls: 2   tokens in: 310   tokens out: 240</span>`,
+    agent: `<span class="dim">$ python step3_tiny_agent.py</span>
+== Before: run the tests in a fresh copy of the project ==
+<span class="bad">2 failed, 2 passed</span>
+== The agent loop ==
+[turn 1] model asks for list_files()
+[turn 2] model asks for read_file(path='cart.py')
+[turn 3] model asks for write_file(path='cart.py', content='"""A ti...')
+[turn 4] model asks for run_tests()
+[turn 5] The model says it is finished.
+The model's last words:
+apply_discount returned the discount instead of the discounted
+total. It now returns total - discount. All 4 tests pass.
+== The check: we run the tests ourselves ==
+<span class="ok">4 passed</span>
+<span class="ok">VERDICT: FIXED - tests pass</span>
+<span class="dim">Model calls: 5   tokens in: 9,800   tokens out: 1,150</span>`,
+  };
+  const term = document.getElementById('term');
+  document.querySelectorAll('[data-term]').forEach(btn => btn.addEventListener('click', () => {
+    document.querySelectorAll('[data-term]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    term.innerHTML = runs[btn.dataset.term];
+  }));
+  term.innerHTML = runs.alone;
+})();
+
+/* ---------------------------------------------------------------
+   6. Practice playground: tokens and cost across a loop.
+   Turn k sends: system + message + (k - 1) turns of history.
+   Rough estimate: 1 token is about 4 characters of English.
+   --------------------------------------------------------------- */
+(function calculator() {
+  const $ = id => document.getElementById(id);
+  const fmt = n => n.toLocaleString('en-US');
+  const money = n => n < 0.01 ? '$' + n.toFixed(4) : '$' + n.toFixed(2);
+  function update() {
+    const base = Math.ceil(($('c-system').value.length + $('c-user').value.length) / 4) + 20;
+    const turns = +$('c-turns').value, step = +$('c-step').value;
+    const runs = Math.max(1, +$('c-runs').value || 1);
+    const [pin, pout] = $('c-model').value.split(',').map(Number);
+    $('o-turns').textContent = turns; $('o-step').textContent = fmt(step);
+    const perTurn = Array.from({ length: turns }, (_, k) => base + k * step);
+    const totalIn = perTurn.reduce((a, b) => a + b, 0);
+    const totalOut = Math.round(turns * step * 0.3); // assume ~30% of each turn's new tokens are model output
+    const cost = (totalIn * pin + totalOut * pout) / 1e6;
+    const max = Math.max(...perTurn);
+    $('chart').innerHTML = perTurn.map((t, i) => `<div class="turnbar" style="height:${(t / max) * 100}%" title="Turn ${i + 1}: ${fmt(t)} tokens"></div>`).join('');
+    $('chart').setAttribute('aria-label', `Bar chart: input tokens grow from ${fmt(perTurn[0])} on turn 1 to ${fmt(max)} on turn ${turns}.`);
+    $('calc-out').innerHTML = `
+      <div class="bg-orange-50 rounded-lg p-3"><p class="text-xs uppercase font-bold text-orange-800 mb-0">First call</p><p class="text-2xl font-bold mb-0">${fmt(base)}</p><p class="text-xs mb-0">input tokens</p></div>
+      <div class="bg-orange-50 rounded-lg p-3"><p class="text-xs uppercase font-bold text-orange-800 mb-0">Whole run</p><p class="text-2xl font-bold mb-0">${fmt(totalIn)}</p><p class="text-xs mb-0">input tokens</p></div>
+      <div class="bg-sky-50 rounded-lg p-3"><p class="text-xs uppercase font-bold text-sky-800 mb-0">Cost per run</p><p class="text-2xl font-bold mb-0">${money(cost)}</p></div>
+      <div class="bg-sky-50 rounded-lg p-3"><p class="text-xs uppercase font-bold text-sky-800 mb-0">${fmt(runs)} runs</p><p class="text-2xl font-bold mb-0">${money(cost * runs)}</p></div>`;
+  }
+  document.getElementById('calc').addEventListener('input', update);
+  update();
+})();
+</script>
+</body>
+</html>
