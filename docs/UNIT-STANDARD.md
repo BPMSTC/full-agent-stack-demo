@@ -29,7 +29,7 @@ units/NN-topic/
 | 1. Theory | `#theory` | What the layer is, what problem it solves, how it fails when missing |
 | 2. Connection | `#connection` | Name the earlier unit(s) it builds on (Unit 1: prior courses), and the next unit |
 | 3. Live demo | `#demo` | Short walkthrough of the scripts, one simplified code excerpt, a sample terminal run; points to `demo/DEMO.md` |
-| 4. Assignment | `#assignment` | Overview, time / needs / cost cards, numbered steps by part, hand-in list, how it's graded, key safety line, Go Further panel |
+| 4. Assignment | `#assignment` | Overview, an "at a glance" table (time, needs, cost), numbered steps by part, hand-in list, how it's graded, key safety line, Go Further panel |
 
 Between Part 3 and Part 4 sits the **practice playground** (`#practice`):
 an ungraded "try it" area with free input and live output.
@@ -38,9 +38,11 @@ After Part 4, in this order: **Did You Know?**, **The Key Takeaway**,
 **For More Information** (3 to 5 links, each with a description), footer
 with the source-article credit.
 
-The page opens with a dark hero (unit and week label, one `h1`, a 2-sentence
-opener, chip nav to the four parts) and then a **hook** section with the
-unit's main image.
+The page opens with a chapter opener (the unit numeral beside one `h1`, a
+meta line, an italic standfirst and a contents list) and then an unnumbered
+opening section with the unit's main image. Parts are numbered sections
+(`N.1` Theory to `N.5` Assignment); figures, tables and interactives are
+numbered `N.x` and the text refers to them. See `DESIGN.md`.
 
 ## 3. Writing
 
