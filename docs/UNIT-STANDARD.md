@@ -63,8 +63,15 @@ unit's main image.
 
 ## 4. Page mechanics
 
-- One self-contained `index.html`: Tailwind CDN, highlight.js 11.9.0
-  (`atom-one-dark`), inline `<style>` and `<script>`. No other CSS files.
+> **Visual design lives in `DESIGN.md`** ("The Annotated Textbook", chosen
+> Dec 7, 2026; see `docs/IMPECCABLE.md`). It is the source of truth for colors,
+> type, layout and components. The mechanics here (single file, `.bb-shell`,
+> accessibility, required engagement) stay. `units/01-agent-stack/index.html` is
+> the reference build of the design.
+
+- One self-contained `index.html`: highlight.js 11.9.0 (light `github` theme),
+  fonts by `@import` from Google Fonts, inline `<style>` and `<script>`. No
+  Tailwind and no other CSS files: write scoped CSS from the `DESIGN.md` tokens.
 - All content sits inside one `<div class="bb-shell">` and all custom CSS is
   scoped under `.bb-shell`, so the page also works when pasted into
   Blackboard. No `position: fixed`, no `z-index: -1`, no `100vh`, no body
@@ -100,9 +107,9 @@ name next to its color.
 | Model | slate `#1e293b` | `--model` |
 
 Callouts use the WD1 colors: amber = best practice (`<aside>`), purple = Did
-You Know, indigo/teal = Go Further. Page background is warm paper
-`#fbf7f0`; hero and takeaway panels are dark navy `#141b2b`. Headings use a
-serif stack; body uses the system sans stack.
+You Know, emerald = info, teal = Go Further. Each has a full edge and an SVG
+icon, never a side stripe. Everything else about color (paper, ink, highlighter
+tints for glosses) is in `DESIGN.md`.
 
 ## 5. Demo code
 

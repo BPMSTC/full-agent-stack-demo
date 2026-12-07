@@ -24,7 +24,7 @@ banner(f"Part 1: How many tokens? (model: {MODEL})")
 # (Students add their own strings to this list in the assignment.)
 samples = [
     "Hello!",
-    "The quick brown fox jumps over the lazy dog.",
+    "Four score and seven years ago.",
     "def apply_discount(total, percent_off): return total * percent_off / 100",
     "antidisestablishmentarianism",
     "Supercalifragilisticexpialidocious 🎉🎉🎉",
