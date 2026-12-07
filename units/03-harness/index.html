@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit 3: Harness, the Space the Agent Works In</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  /* Fonts are imported inside <style> so they still load if Blackboard strips <head> links. */
+  @import url('https://fonts.googleapis.com/css2?family=Overpass:wght@600;700;800&family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;1,400&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+  /* ------------------------------------------------------------------
+     DESIGN TRIAL: "The Line Map" (docs/design-trials/LINE-MAP.md).
+     This page is a trial of an alternate direction, so Brent can compare
+     it with the chosen Annotated Textbook (DESIGN.md). Every rule below is
+     self-contained and scoped under .bb-shell.lm, so it cannot leak into
+     the other pages. No Tailwind, no external CSS.
+     ------------------------------------------------------------------ */
+  .bb-shell.lm {
+    --paper: #f7f5ef; --raised: #ffffff; --deep: #ece8dd;
+    --ink: #16191f; --text: #262b35; --muted: #4a5160; --rule: #d9d4c7;
+    --signage: #13213a; --sign-text: #f7f5ef; --sign-muted: #c7cedb;
+    --focus: #f59e0b; --link: #1d4ed8;
+    /* The five lines + the model core: same color, same layer, every unit. */
+    --prompt: #be123c; --context: #c2410c; --harness: #15803d;
+    --loop: #0369a1; --graph: #6d28d9; --model: #1e293b;
+    --here: var(--harness);                         /* this unit's line */
+    --tip-bg: #fff4dc; --tip-edge: #b45309; --tip-ink: #7c2d12;
+    --dyk-bg: #f3eefe; --dyk-edge: #7c3aed; --dyk-ink: #4c1d95;
+    --info-bg: #e9f8f0; --info-edge: #047857; --info-ink: #064e3b;
+    --fur-bg: #e6f4f3; --fur-edge: #0f766e; --fur-ink: #134e4a;
+    --sign: "Overpass", "Segoe UI", system-ui, sans-serif;
+    --read: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+
+    position: relative; isolation: isolate; overflow: hidden;
+    background: var(--paper); color: var(--text);
+    font-family: var(--read); font-size: 1.0625rem; line-height: 1.65;
+    border-radius: 10px;
+  }
+  .bb-shell.lm *, .bb-shell.lm *::before, .bb-shell.lm *::after { box-sizing: border-box; }
+  .bb-shell.lm ::selection { background: #bbf7d0; color: var(--ink); }
+  .bb-shell.lm a { color: var(--link); text-underline-offset: 3px; }
+  .bb-shell.lm a:hover { text-decoration-thickness: 2px; }
+  .bb-shell.lm :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 4px; }
+  .bb-shell.lm .skip { position: absolute; left: 1rem; top: -4rem; background: var(--signage); color: var(--sign-text); padding: .5rem 1rem; border-radius: 6px; font-family: var(--sign); font-weight: 700; z-index: 5; }
+  .bb-shell.lm .skip:focus { top: 1rem; }
+  .bb-shell.lm .vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- Masthead: the course line map on navy enamel ---------- */
+  .bb-shell.lm .masthead { background: var(--signage); color: var(--sign-text); padding: 2rem clamp(1rem, 4vw, 3rem) 2.25rem; }
+  .bb-shell.lm .course-map { display: block; width: 100%; max-width: 60rem; height: auto; margin: 0 0 1.5rem; }
+  .bb-shell.lm .course-map .lbl { font-family: var(--sign); font-size: 13px; font-weight: 700; fill: var(--sign-muted); }
+  .bb-shell.lm .course-map .lbl.now { fill: #ffffff; font-size: 15px; }
+  .bb-shell.lm .course-map .num { font-family: var(--sign); font-size: 13px; font-weight: 800; fill: var(--signage); }
+  @media (max-width: 719px) { .bb-shell.lm .course-map .lbl:not(.now) { display: none; } }
+  .bb-shell.lm h1 { font-family: var(--sign); font-weight: 800; font-size: clamp(2.25rem, 1.6rem + 2.6vw, 3.5rem); line-height: 1.05; letter-spacing: -0.02em; margin: 0 0 .75rem; color: #fff; max-width: 22ch; }
+  .bb-shell.lm .standfirst { font-size: 1.2rem; line-height: 1.55; max-width: 60ch; margin: 0 0 1rem; color: var(--sign-text); }
+  .bb-shell.lm .meta { font-family: var(--sign); font-weight: 700; font-size: .875rem; color: var(--sign-muted); margin: 0; display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+  .bb-shell.lm .meta .chip { background: var(--here); color: #fff; }
+
+  /* ---------- Frame: route rail + reading column ---------- */
+  .bb-shell.lm .frame { max-width: 74rem; margin: 0 auto; padding: 0 clamp(1rem, 4vw, 2.5rem) 3rem; }
+  .bb-shell.lm .rail { margin: 0 -1rem; padding: .75rem 1rem; background: var(--paper); border-bottom: 1px solid var(--rule); }
+  .bb-shell.lm .rail p { font-family: var(--sign); font-weight: 700; font-size: .8125rem; margin: 0 0 .35rem; color: var(--muted); }
+  .bb-shell.lm .rail ol { list-style: none; margin: 0; padding: 0; display: flex; gap: .25rem; overflow-x: auto; position: relative; }
+  .bb-shell.lm .rail a { display: flex; align-items: center; gap: .5rem; padding: .35rem .6rem .35rem .35rem; text-decoration: none; color: var(--ink); font-family: var(--sign); font-weight: 700; font-size: .875rem; white-space: nowrap; border-radius: 6px; }
+  .bb-shell.lm .rail .stop { width: 18px; height: 18px; border-radius: 999px; border: 4px solid var(--here); background: var(--raised); flex: none; transition: background-color 200ms ease-out; }
+  .bb-shell.lm .rail a[aria-current="true"] .stop { background: var(--here); }
+  .bb-shell.lm .rail a[aria-current="true"] { text-decoration: underline; text-decoration-color: var(--here); text-decoration-thickness: 3px; text-underline-offset: 5px; }
+  .bb-shell.lm .layout { display: block; }
+  @media (min-width: 1024px) {
+    .bb-shell.lm .layout { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 3rem; }
+    .bb-shell.lm .rail { position: sticky; top: 1rem; align-self: start; margin: 3rem 0 0; padding: 0; border: 0; background: none; }
+    .bb-shell.lm .rail ol { flex-direction: column; gap: 0; overflow: visible; }
+    /* The vertical line that joins the stations, in this unit's line color. */
+    .bb-shell.lm .rail ol::before { content: ""; position: absolute; left: 12px; top: 18px; bottom: 18px; width: 6px; border-radius: 3px; background: var(--here); }
+    .bb-shell.lm .rail li { position: relative; }
+    .bb-shell.lm .rail a { padding: .55rem .5rem .55rem .2rem; }
+    .bb-shell.lm .rail .stop { width: 24px; height: 24px; position: relative; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bb-shell.lm .rail .stop { transition: none; } }
+
+  .bb-shell.lm main { min-width: 0; }
+  .bb-shell.lm main > section { margin-top: 4.5rem; }
+  .bb-shell.lm main > section:first-child { margin-top: 3rem; }
+  .bb-shell.lm main p, .bb-shell.lm main li { max-width: 70ch; }
+  .bb-shell.lm h2 { font-family: var(--sign); font-weight: 800; font-size: clamp(1.6rem, 1.3rem + 1.2vw, 2.1rem); line-height: 1.15; letter-spacing: -0.015em; color: var(--ink); margin: 0 0 1rem; display: flex; gap: .75rem; align-items: center; flex-wrap: wrap; }
+  /* Section number as a station sign: a circle on the unit's line color. */
+  .bb-shell.lm .secno { display: inline-grid; place-items: center; min-width: 3.1rem; height: 2.2rem; padding: 0 .6rem; border-radius: 999px; background: var(--here); color: #fff; font-size: 1.05rem; letter-spacing: 0; }
+  .bb-shell.lm h3 { font-family: var(--sign); font-weight: 700; font-size: 1.3rem; line-height: 1.3; color: var(--ink); margin: 2.5rem 0 .6rem; }
+  .bb-shell.lm h3.panel-h { font-size: 1.1rem; margin: 0 0 .5rem; }
+  .bb-shell.lm h4 { font-family: var(--sign); font-weight: 700; font-size: 1.1rem; color: var(--ink); margin: 0 0 .5rem; }
+  .bb-shell.lm .lead { font-size: 1.15rem; }
+  .bb-shell.lm dfn { font-style: normal; font-weight: 700; color: var(--ink); text-decoration: underline; text-decoration-color: var(--here); text-decoration-thickness: 3px; text-underline-offset: 4px; }
+  .bb-shell.lm dfn.d-model { text-decoration-color: var(--model); }
+  .bb-shell.lm dfn.d-context { text-decoration-color: var(--context); }
+  .bb-shell.lm dfn.d-loop { text-decoration-color: var(--loop); }
+  .bb-shell.lm code { font-family: var(--mono); font-size: .875em; background: var(--deep); padding: .1em .35em; border-radius: 4px; color: var(--ink); }
+  .bb-shell.lm .chip { display: inline-block; font-family: var(--sign); font-weight: 700; font-size: .8125rem; line-height: 1.2; letter-spacing: .02em; padding: .2rem .5rem; border-radius: 6px; color: #fff; vertical-align: .1em; }
+  .bb-shell.lm .c-prompt { background: var(--prompt); } .bb-shell.lm .c-context { background: var(--context); }
+  .bb-shell.lm .c-harness { background: var(--harness); } .bb-shell.lm .c-loop { background: var(--loop); }
+  .bb-shell.lm .c-graph { background: var(--graph); } .bb-shell.lm .c-model { background: var(--model); }
+  .bb-shell.lm .c-code { background: var(--raised); color: var(--signage); border: 1.5px solid var(--signage); padding: calc(.2rem - 1.5px) calc(.5rem - 1.5px); }
+
+  /* ---------- Figures, panels, tables ---------- */
+  .bb-shell.lm figure { margin: 2rem 0; }
+  .bb-shell.lm .fignum { display: block; font-family: var(--sign); font-weight: 800; font-size: .8125rem; letter-spacing: .04em; color: var(--ink); margin-bottom: .2rem; }
+  .bb-shell.lm figcaption { font-size: .9375rem; line-height: 1.55; color: var(--muted); margin-top: .6rem; max-width: 70ch; }
+  .bb-shell.lm .photo img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--rule); background: var(--deep); }
+  .bb-shell.lm .img-fallback { padding: 2rem; border: 1px dashed var(--muted); border-radius: 10px; color: var(--muted); }
+  .bb-shell.lm .fig svg { display: block; width: 100%; height: auto; }
+  .bb-shell.lm .panel { background: var(--raised); border: 1px solid var(--rule); border-radius: 10px; padding: 1.5rem; margin: 2rem 0; }
+  .bb-shell.lm .panel-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; }
+  .bb-shell.lm .panel-h .num { font-family: var(--sign); font-weight: 800; font-size: .8125rem; letter-spacing: .04em; color: var(--muted); }
+  .bb-shell.lm .help { font-size: .9375rem; color: var(--muted); margin: .25rem 0 1rem; }
+  .bb-shell.lm .tablewrap { overflow-x: auto; margin: 1.75rem 0; }
+  .bb-shell.lm table { border-collapse: collapse; width: 100%; font-size: .9875rem; background: var(--raised); }
+  .bb-shell.lm caption { text-align: left; caption-side: top; font-size: .9375rem; color: var(--muted); padding-bottom: .5rem; }
+  .bb-shell.lm caption .fignum { display: inline; margin-right: .5rem; }
+  .bb-shell.lm th { font-family: var(--sign); font-weight: 700; font-size: .875rem; text-align: left; background: var(--deep); color: var(--ink); padding: .6rem .75rem; border-bottom: 2px solid var(--ink); vertical-align: bottom; }
+  .bb-shell.lm td { padding: .6rem .75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell.lm td.num, .bb-shell.lm th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  @media (min-width: 1024px) { .bb-shell.lm .wide { margin-right: -2rem; } }
+
+  /* ---------- Code and terminal: the navy enamel ground ---------- */
+  .bb-shell.lm pre { background: var(--signage); color: #e6ebf3; border-radius: 10px; padding: 1rem 1.25rem; overflow-x: auto; font-family: var(--mono); font-size: .875rem; line-height: 1.6; margin: 1.25rem 0; }
+  .bb-shell.lm pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+  .bb-shell.lm .hljs-comment { color: #a9b6c9; font-style: italic; }
+  .bb-shell.lm .hljs-keyword, .bb-shell.lm .hljs-literal { color: #fda4af; }
+  .bb-shell.lm .hljs-string { color: #bbf7d0; }
+  .bb-shell.lm .hljs-number { color: #fde68a; }
+  .bb-shell.lm .hljs-title, .bb-shell.lm .hljs-title.function_ { color: #bae6fd; }
+  .bb-shell.lm .hljs-built_in, .bb-shell.lm .hljs-attr { color: #ddd6fe; }
+  .bb-shell.lm .terminal { background: var(--signage); color: #e6ebf3; border-radius: 10px; padding: 1rem 1.25rem; font-family: var(--mono); font-size: .8125rem; line-height: 1.55; white-space: pre-wrap; overflow-x: auto; min-height: 12rem; }
+  .bb-shell.lm .t-dim { color: #a9b6c9; } .bb-shell.lm .t-ok { color: #86efac; font-weight: 600; }
+  .bb-shell.lm .t-bad { color: #fda4af; font-weight: 600; } .bb-shell.lm .t-ask { color: #fde68a; font-weight: 600; }
+
+  /* ---------- Controls ---------- */
+  .bb-shell.lm .row { display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; }
+  .bb-shell.lm .btn { font-family: var(--sign); font-weight: 700; font-size: .875rem; padding: .6rem 1rem; border-radius: 6px; border: 1.5px solid var(--ink); background: var(--raised); color: var(--ink); cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; }
+  .bb-shell.lm .btn:hover { text-decoration: underline; }
+  .bb-shell.lm .btn[aria-pressed="true"], .bb-shell.lm .btn.primary { background: var(--signage); color: var(--sign-text); border-color: var(--signage); }
+  .bb-shell.lm .btn .chk { display: none; }
+  .bb-shell.lm .btn[aria-pressed="true"] .chk { display: inline; }
+  .bb-shell.lm .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  .bb-shell.lm .btn .ic { width: 16px; height: 16px; }
+  .bb-shell.lm label { font-family: var(--sign); font-weight: 700; font-size: .875rem; color: var(--ink); display: block; margin-bottom: .3rem; }
+  .bb-shell.lm .field { width: 100%; font-family: var(--mono); font-size: .875rem; line-height: 1.5; padding: .6rem .75rem; border: 1.5px solid var(--rule); border-radius: 6px; background: var(--raised); color: var(--ink); }
+  .bb-shell.lm .field:hover { border-color: var(--ink); }
+  .bb-shell.lm .grid2 { display: grid; gap: 1.25rem; }
+  @media (min-width: 760px) { .bb-shell.lm .grid2 { grid-template-columns: 1fr 1fr; } }
+
+  /* ---------- Steps: station circles joined by a rule ---------- */
+  .bb-shell.lm ol.steps { list-style: none; counter-reset: st; padding: 0; margin: 1.25rem 0; }
+  .bb-shell.lm ol.steps > li { counter-increment: st; position: relative; padding: 0 0 1rem 3rem; min-height: 2.2rem; }
+  .bb-shell.lm ol.steps > li::before { content: counter(st); position: absolute; left: 0; top: 0; width: 2rem; height: 2rem; border-radius: 999px; background: var(--signage); color: var(--sign-text); font-family: var(--sign); font-weight: 800; display: grid; place-items: center; font-size: .9rem; }
+  .bb-shell.lm ol.steps > li:not(:last-child)::after { content: ""; position: absolute; left: calc(1rem - 1px); top: 2.1rem; bottom: .1rem; width: 2px; background: var(--rule); }
+
+  /* ---------- Callouts: tinted ground, full edge, leading icon ---------- */
+  .bb-shell.lm .callout { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: .25rem .85rem; padding: 1.25rem 1.5rem; border-radius: 10px; border: 1.5px solid; margin: 2rem 0; max-width: 76ch; }
+  .bb-shell.lm .callout > .ic { margin-top: .2rem; }
+  .bb-shell.lm .callout > :not(.ic) { grid-column: 2; margin: 0 0 .5rem; }
+  .bb-shell.lm .callout > :last-child { margin-bottom: 0; }
+  .bb-shell.lm .callout-label { font-family: var(--sign); font-weight: 800; font-size: 1rem; letter-spacing: 0; display: block; }
+  .bb-shell.lm .callout-tip { background: var(--tip-bg); border-color: var(--tip-edge); } .bb-shell.lm .callout-tip > .ic, .bb-shell.lm .callout-tip .callout-label { color: var(--tip-ink); }
+  .bb-shell.lm .callout-dyk { background: var(--dyk-bg); border-color: var(--dyk-edge); } .bb-shell.lm .callout-dyk > .ic, .bb-shell.lm .callout-dyk .callout-label { color: var(--dyk-ink); }
+  .bb-shell.lm .callout-info { background: var(--info-bg); border-color: var(--info-edge); } .bb-shell.lm .callout-info > .ic, .bb-shell.lm .callout-info .callout-label { color: var(--info-ink); }
+  .bb-shell.lm .callout-further { background: var(--fur-bg); border-color: var(--fur-edge); } .bb-shell.lm .callout-further > .ic, .bb-shell.lm .callout-further .callout-label { color: var(--fur-ink); }
+
+  /* ---------- Interactive 3.1: the eight-stop harness line ---------- */
+  .bb-shell.lm .jobline { list-style: none; margin: 1rem 0 1.25rem; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1.25rem 0; position: relative; }
+  @media (min-width: 760px) { .bb-shell.lm .jobline { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+  .bb-shell.lm .jobline li { position: relative; display: flex; justify-content: center; }
+  /* the track: a 6px line in harness green behind each station */
+  .bb-shell.lm .jobline li::before { content: ""; position: absolute; top: 15px; left: 0; right: 0; height: 6px; background: var(--harness); }
+  .bb-shell.lm .jobline li:first-child::before { left: 50%; border-radius: 3px 0 0 3px; }
+  .bb-shell.lm .jobline li:last-child::before { right: 50%; }
+  .bb-shell.lm .jobline li.ctx::before { background: repeating-linear-gradient(90deg, var(--context) 0 10px, transparent 10px 14px); }
+  .bb-shell.lm .jobline button { position: relative; background: none; border: 0; padding: 0 .2rem; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: .4rem; font-family: var(--sign); font-weight: 700; font-size: .8125rem; line-height: 1.2; color: var(--ink); text-align: center; }
+  .bb-shell.lm .jobline .dot { width: 36px; height: 36px; border-radius: 999px; background: var(--raised); border: 5px solid var(--harness); display: grid; place-items: center; font-size: .875rem; font-weight: 800; color: var(--ink); }
+  .bb-shell.lm .jobline li.ctx .dot { border-color: var(--context); }
+  .bb-shell.lm .jobline button[aria-pressed="true"] .dot { background: var(--signage); border-color: var(--signage); color: #fff; }
+  .bb-shell.lm .jobline button[aria-pressed="true"] .jl { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 3px; text-decoration-color: var(--harness); }
+  .bb-shell.lm .jobdetail { border-top: 1px solid var(--rule); padding-top: 1rem; }
+  .bb-shell.lm .jobdetail dl { display: grid; grid-template-columns: minmax(0, 1fr); gap: .25rem 1rem; margin: .5rem 0 0; }
+  @media (min-width: 760px) { .bb-shell.lm .jobdetail dl { grid-template-columns: 11rem minmax(0, 1fr); } }
+  .bb-shell.lm .jobdetail dt { font-family: var(--sign); font-weight: 700; font-size: .875rem; color: var(--muted); padding-top: .15rem; }
+  .bb-shell.lm .jobdetail dd { margin: 0 0 .5rem; }
+
+  /* ---------- Interactive 3.2: meter ---------- */
+  .bb-shell.lm .meter { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr) 7rem; gap: .5rem .75rem; align-items: center; font-size: .9375rem; margin-top: 1rem; }
+  .bb-shell.lm .meter .bar { height: 14px; background: var(--deep); border-radius: 7px; overflow: hidden; }
+  .bb-shell.lm .meter .fill { height: 100%; background: var(--signage); border-radius: 7px; }
+  .bb-shell.lm .meter .val { font-variant-numeric: tabular-nums; text-align: right; font-family: var(--mono); font-size: .8125rem; }
+
+  /* ---------- Interactive 3.4: workbench results ---------- */
+  .bb-shell.lm .dec { font-family: var(--sign); font-weight: 800; font-size: .8125rem; padding: .15rem .5rem; border-radius: 6px; border: 1.5px solid; display: inline-block; min-width: 4.2rem; text-align: center; }
+  .bb-shell.lm .dec-deny { color: #9f1239; border-color: #9f1239; background: #fff1f2; }
+  .bb-shell.lm .dec-ask { color: #854d0e; border-color: #a16207; background: #fefce8; }
+  .bb-shell.lm .dec-allow { color: #166534; border-color: #15803d; background: #f0fdf4; }
+  .bb-shell.lm .err { color: #9f1239; font-size: .9375rem; }
+
+  /* ---------- End matter ---------- */
+  .bb-shell.lm .takeaway { background: var(--signage); color: var(--sign-text); border-radius: 10px; padding: 1.75rem 2rem; }
+  .bb-shell.lm .takeaway h2 { color: #fff; }
+  .bb-shell.lm .takeaway p { font-size: 1.15rem; margin: 0; }
+  .bb-shell.lm .reading { list-style: none; padding: 0; margin: 0; }
+  .bb-shell.lm .reading li { padding: .9rem 0; border-bottom: 1px solid var(--rule); }
+  .bb-shell.lm .reading a { font-family: var(--sign); font-weight: 700; }
+  .bb-shell.lm .reading .desc { display: block; color: var(--muted); font-size: .9375rem; margin-top: .2rem; }
+  .bb-shell.lm footer { border-top: 1px solid var(--rule); margin-top: 3rem; padding: 1.5rem clamp(1rem, 4vw, 2.5rem) 2rem; font-size: .875rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="bb-shell lm">
+<a class="skip" href="#main">Skip to the lesson</a>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+</svg>
+
+<!-- ============================ MASTHEAD ============================ -->
+<header class="masthead">
+  <svg class="course-map" viewBox="0 0 960 120" role="img" aria-labelledby="cm-t cm-d">
+    <title id="cm-t">Course line map: you are at Unit 3, Harness</title>
+    <desc id="cm-d">Nine stations in a row, one per unit. Unit 1, the agent stack. Unit 2, prompt and context, on the orange context line. Unit 3, harness, on the green line, drawn as a large ring because you are here. Unit 4, loop, sky blue. Unit 5, graph, violet. Units 6 to 9 use all the layers together: the IssueBot build, debugging by layer, security and money, and evals with the ship checklist.</desc>
+    <g stroke-width="8" stroke-linecap="round" fill="none">
+      <path d="M40 40 H140" stroke="#94a3b8"/>
+      <path d="M140 40 H250" stroke="#c2410c"/>
+      <path d="M250 40 H360" stroke="#22c55e"/>
+      <path d="M360 40 H470" stroke="#0ea5e9"/>
+      <path d="M470 40 H580" stroke="#8b5cf6"/>
+      <path d="M580 40 H920" stroke="#94a3b8"/>
+    </g>
+    <g font-family="Overpass, sans-serif">
+      <circle cx="40" cy="40" r="13" fill="#f7f5ef"/><text class="num" x="40" y="45" text-anchor="middle">1</text>
+      <circle cx="140" cy="40" r="13" fill="#f7f5ef"/><text class="num" x="140" y="45" text-anchor="middle">2</text>
+      <circle cx="250" cy="40" r="24" fill="#13213a" stroke="#22c55e" stroke-width="8"/><circle cx="250" cy="40" r="13" fill="#f7f5ef"/><text class="num" x="250" y="45" text-anchor="middle">3</text>
+      <circle cx="360" cy="40" r="13" fill="#f7f5ef"/><text class="num" x="360" y="45" text-anchor="middle">4</text>
+      <circle cx="470" cy="40" r="13" fill="#f7f5ef"/><text class="num" x="470" y="45" text-anchor="middle">5</text>
+      <circle cx="580" cy="40" r="13" fill="#f7f5ef"/><text class="num" x="580" y="45" text-anchor="middle">6</text>
+      <circle cx="690" cy="40" r="13" fill="#f7f5ef"/><text class="num" x="690" y="45" text-anchor="middle">7</text>
+      <circle cx="800" cy="40" r="13" fill="#f7f5ef"/><text class="num" x="800" y="45" text-anchor="middle">8</text>
+      <circle cx="920" cy="40" r="13" fill="#f7f5ef"/><text class="num" x="920" y="45" text-anchor="middle">9</text>
+      <text class="lbl" x="40" y="88" text-anchor="middle">Stack</text>
+      <text class="lbl" x="140" y="88" text-anchor="middle">Prompt</text><text class="lbl" x="140" y="104" text-anchor="middle">+ context</text>
+      <text class="lbl now" x="250" y="92" text-anchor="middle">Harness</text>
+      <text class="lbl" x="360" y="88" text-anchor="middle">Loop</text>
+      <text class="lbl" x="470" y="88" text-anchor="middle">Graph</text>
+      <text class="lbl" x="580" y="88" text-anchor="middle">IssueBot</text>
+      <text class="lbl" x="690" y="88" text-anchor="middle">Debug</text>
+      <text class="lbl" x="800" y="88" text-anchor="middle">Security</text><text class="lbl" x="800" y="104" text-anchor="middle">+ money</text>
+      <text class="lbl" x="920" y="88" text-anchor="middle">Evals</text><text class="lbl" x="920" y="104" text-anchor="middle">+ ship</text>
+    </g>
+  </svg>
+  <h1>Harness: The Space the Agent Works In</h1>
+  <p class="standfirst">Same model, different office, different work. This week you build the office around the model: a contract, a map, tools that report clearly, walls written in code, memory in files, and a trace of every step.</p>
+  <p class="meta"><span>Unit 3 of 9</span><span>Week 3</span><span class="chip">Harness line</span><span>About 2.5 hours of reading and practice</span></p>
+</header>
+
+<div class="frame">
+<div class="layout">
+  <nav class="rail" aria-label="Stations in this unit">
+    <p id="rail-h">Stations</p>
+    <ol aria-labelledby="rail-h">
+      <li><a href="#theory"><span class="stop" aria-hidden="true"></span>3.1 Theory</a></li>
+      <li><a href="#connection"><span class="stop" aria-hidden="true"></span>3.2 Connection</a></li>
+      <li><a href="#demo"><span class="stop" aria-hidden="true"></span>3.3 Live demo</a></li>
+      <li><a href="#practice"><span class="stop" aria-hidden="true"></span>3.4 Try it</a></li>
+      <li><a href="#assignment"><span class="stop" aria-hidden="true"></span>3.5 Assignment</a></li>
+    </ol>
+  </nav>
+
+<main id="main">
+
+<!-- ============================ OPENING ============================ -->
+<section aria-labelledby="hook-h">
+  <h2 id="hook-h">The Lever That Will Not Move</h2>
+  <figure class="photo">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Waterloo_station_A_signalbox%2C_LSWR_%28Howden%2C_Boys%27_Book_of_Locomotives%2C_1907%29.jpg/960px-Waterloo_station_A_signalbox%2C_LSWR_%28Howden%2C_Boys%27_Book_of_Locomotives%2C_1907%29.jpg" width="960" height="635" loading="lazy"
+      alt="An old photograph of the inside of a large railway signal box. A long row of tall levers runs the length of the room, and signalmen stand at the levers. The levers are mechanically locked to each other, so a signalman cannot set two routes that would send trains into each other."
+      onerror="this.outerHTML='&lt;p class=&quot;img-fallback&quot;&gt;Image could not load: the A signal box at Waterloo station, London, 1907, with its long row of interlocked levers.&lt;/p&gt;'">
+    <figcaption><span class="fignum">Figure 3.1</span>"A" signal box at Waterloo station, London, as printed in a 1907 boys' book of locomotives. Every lever is linked to the others by a locking frame underneath. Public domain, via <a href="https://commons.wikimedia.org/wiki/File:Waterloo_station_A_signalbox,_LSWR_(Howden,_Boys%27_Book_of_Locomotives,_1907).jpg">Wikimedia Commons</a>.</figcaption>
+  </figure>
+  <p class="lead">Look at the row of levers in Figure 3.1. Each one moves a set of points or a signal on the tracks outside. The signalman is skilled, but a busy evening is long, and a skilled person can still pull the wrong lever. So the levers are locked to each other underneath the floor. If a route is set that would send two trains into the same piece of track, the lever for the second route simply will not move. Nobody has to remember the rule. The frame enforces it.</p>
+  <p>That is the idea of this unit. The signalman is the model: capable, fast, and sometimes wrong. The signal box is the <dfn>harness</dfn>, which means everything around the model that lets it do real work safely: the tools it can use, the files it can see, the rules it cannot break, and the record of what it did. In Unit 1 you met a tiny harness with four tools and one wall. This week you build a real one, job by job.</p>
+</section>
+
+<!-- ============================ 3.1 THEORY ============================ -->
+<section id="theory" aria-labelledby="theory-h">
+  <h2 id="theory-h"><span class="secno">3.1</span>Theory: The Office Around the Engineer</h2>
+  <p>The source article for this course puts it in one line: if the model is the engineer, the harness is the office, the laptop, the repo access, the build pipeline, the onboarding document and the security policy. Put the same engineer in a different office and you get different work. The model did not change. Its surroundings did.</p>
+
+  <h3>Brain, Hands and Session</h3>
+  <p>Anthropic describes an agent as three separate pieces. The <dfn class="d-model">brain</dfn> is the model plus the loop that calls it; it decides the next action. The <dfn>hands</dfn> are the tools and the sandbox that carry the action out. The <dfn>session</dfn> is an append-only log of everything that happened. "Append-only" means new events are added to the end and old ones are never changed, like a ship's logbook.</p>
+  <figure class="fig panel">
+    <svg viewBox="0 0 720 230" role="img" aria-labelledby="bhs-t bhs-d">
+      <title id="bhs-t">Brain, hands and session as three stations</title>
+      <desc id="bhs-d">Three stations on a line. The brain, in model slate, decides the next action and sends it right to the hands, in harness green, which run it. Both write every event down to the session, a long log drawn along the bottom. A note under the session says: the session is not the context window. The window is what the model sees right now; the session is what actually happened.</desc>
+      <g fill="none" stroke-width="6" stroke-linecap="round">
+        <path d="M150 70 H570" stroke="#15803d"/>
+        <path d="M150 70 V150 H570 V70" stroke="#94a3b8" stroke-dasharray="2 12"/>
+      </g>
+      <circle cx="150" cy="70" r="26" fill="#ffffff" stroke="#1e293b" stroke-width="7"/>
+      <circle cx="570" cy="70" r="26" fill="#ffffff" stroke="#15803d" stroke-width="7"/>
+      <g font-family="Overpass, sans-serif" font-weight="800" fill="#16191f">
+        <text x="150" y="25" text-anchor="middle" font-size="18">Brain</text>
+        <text x="570" y="25" text-anchor="middle" font-size="18">Hands</text>
+        <text x="360" y="58" text-anchor="middle" font-size="14" fill="#15803d">action</text>
+      </g>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" fill="#4a5160">
+        <text x="186" y="108">model + loop: decides</text>
+        <text x="534" y="108" text-anchor="end">tools + sandbox: does</text>
+      </g>
+      <rect x="120" y="150" width="480" height="40" rx="6" fill="#ece8dd" stroke="#16191f" stroke-width="1.5"/>
+      <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#16191f">
+        <text x="135" y="175">session.log  | event | event | event | event | ...</text>
+      </g>
+      <text x="360" y="218" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" fill="#4a5160">Session: what actually happened. Not the same as the context window.</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 3.2</span>The three pieces of an agent. If they all live in one place, one crash takes the history with it.</figcaption>
+  </figure>
+  <p>Why split them? Crashes. If everything lives inside one program and that program dies, the history dies with it. That leads to the first rule of harness design: <strong>the session is not the context window.</strong> The context window (Unit 2) is what the model sees right now. The session is what really happened. If they are the same thing, every crash, and every time old messages are squeezed down to save space, deletes part of your agent's memory.</p>
+
+  <h3>The Eight Jobs of a Harness</h3>
+  <p>The article lists eight jobs a harness does. Think of them as eight stops on one line. Select a stop in Interactive 3.1 to see what the job is, what it looks like in our bug-fixing agent, IssueBot, and what breaks when it is missing. Job 4 is drawn in orange because you already did it: it is the context work from Unit 2.</p>
+
+  <div class="panel wide" role="group" aria-labelledby="jobs-h">
+    <h4 class="panel-h" id="jobs-h"><span class="num">Interactive 3.1</span>The harness line: eight stops</h4>
+    <ol class="jobline" id="jobline" aria-label="The eight harness jobs"></ol>
+    <div class="jobdetail" id="jobdetail" aria-live="polite"></div>
+  </div>
+
+  <h3>Job 1: Turn the Wish into a Contract</h3>
+  <p>"Fix issue 1" is a wish. Nothing in it says when you are finished. A <dfn>contract</dfn> is the same request written so a program can check it: a goal, the limits, the files that may change, the test that proves the fix, and a list of "done when" conditions. Without one, an agent can quietly solve an easier problem and still say "done."</p>
+  <figure>
+<pre><code class="language-json">{
+  "goal": "A percent-off coupon takes the discount off the total: 10% off $50.00 gives $45.00.",
+  "constraints": ["public function names stay the same", "no changes to migrations/"],
+  "files_to_change": ["cart.py"],
+  "test_first": "test_ten_percent_coupon",
+  "done_when": ["test_ten_percent_coupon passes", "the full suite passes",
+                "only files in files_to_change were changed"]
+}</code></pre>
+    <figcaption><span class="fignum">Figure 3.3</span>IssueBot's contract for the coupon bug. The model writes it from the bug report; code checks that every file is real, the test exists, and nothing off limits is on the list. It is stored outside the folder the agent can edit, so the agent cannot rewrite its own finish line.</figcaption>
+  </figure>
+  <p>Anthropic's harness for long-running coding agents made this physical. The first session writes a feature list in JSON with every feature marked as not passing, and later sessions may change only that one true-or-false field. They chose JSON on purpose, because the model was less likely to rewrite a JSON file than a Markdown one.</p>
+
+  <h3>Job 3: Build Tools Like a User Interface for the Model</h3>
+  <p>A <dfn>tool</dfn>, as you saw in Unit 1, is a function the model can ask the harness to run. The model only ever sees what the tool sends back, so a tool's output is its user interface. Good tools have specific names, return only the useful fields, cap their size, and when something fails, say what went wrong and what to try next. Anthropic reported that when their model kept breaking relative file paths, they changed the tool to require absolute paths, and the mistakes stopped without touching the prompt.</p>
+  <p>For IssueBot, the most important tool is the test runner. Interactive 3.2 shows the same test run reported two ways.</p>
+
+  <div class="panel wide" role="group" aria-labelledby="tool-h">
+    <h4 class="panel-h" id="tool-h"><span class="num">Interactive 3.2</span>One test run, two tools</h4>
+    <div class="row" role="group" aria-label="Choose a tool">
+      <button type="button" class="btn" aria-pressed="true" data-tool="raw"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Tool A: raw pytest log</button>
+      <button type="button" class="btn" aria-pressed="false" data-tool="sum"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Tool B: summary</button>
+    </div>
+    <div class="terminal" id="tool-out" tabindex="0" aria-label="Tool output" style="max-height:22rem;overflow-y:auto"></div>
+    <div class="meter" id="tool-meter" aria-live="polite"></div>
+    <p class="help">Measured on this unit's sample project (21 tests, 2 failing). Token figures are rough estimates at 4 characters per token; demo step 2 gets exact counts for free.</p>
+  </div>
+
+  <h3>Jobs 5 and 8: Memory and Traces Live in Files</h3>
+  <p>The context window is like a computer's RAM: fast, small, and wiped when the run ends. Files are the disk. The model forgets; files do not. So the harness keeps the agent's memory in plain files. IssueBot's is a short <code>PROGRESS.md</code> written by the harness at the end of each run:</p>
+  <figure>
+<pre><code class="language-plaintext">goal      A percent-off coupon takes the discount off the total
+tried     wrote cart.py
+rejected  write_file shipping.py (deny: not in the contract's files_to_change)
+verdict   PASS - the contract is met
+next      nothing; the contract is met</code></pre>
+    <figcaption><span class="fignum">Figure 3.4</span>A progress file. The "rejected" line saves the most money: after a restart, the agent sees that the idea was already refused and does not try it again.</figcaption>
+  </figure>
+  <p>A <dfn>trace</dfn> is the full record of one run: the contract, every model call, every tool call and what the walls decided, every test result, and the token counts. IssueBot writes one JSON object per line to <code>trace.jsonl</code>, so the file can grow while the run is going and a crash still leaves everything up to the crash. Without a trace, a failed run is a mystery. With a trace, a failed run is information.</p>
+
+  <h3>Job 7: Walls, Not Wishes</h3>
+  <p>"Please don't touch the database migrations" in a prompt is a wish. A permission the agent does not have is a wall. Walls are everything that still holds when the model is wrong: tools that refuse paths outside the project, a list of allowed commands, a hard budget, a separate copy of the code to work in. In IssueBot, every tool call passes through a policy check before anything runs, and the decision is written to the trace.</p>
+  <figure class="fig">
+    <svg viewBox="0 0 760 170" role="img" aria-labelledby="pol-t pol-d">
+      <title id="pol-t">Every action passes through the policy before it runs</title>
+      <desc id="pol-d">A line with four stations from left to right: the model proposes an action, the policy checks it, the tool runs, the result is logged. At the policy station a branch drops down to a red stop labeled deny, which goes straight to the log without running. A note under the policy station says the rules are checked in order: deny first, then ask a person, then allow.</desc>
+      <g fill="none" stroke-width="6" stroke-linecap="round">
+        <path d="M70 60 H690" stroke="#15803d"/>
+        <path d="M270 60 V105 L295 130 H660 L690 100 V60" stroke="#be123c" stroke-dasharray="1 11"/>
+      </g>
+      <g stroke-width="6" fill="#ffffff">
+        <circle cx="70" cy="60" r="18" stroke="#1e293b"/>
+        <circle cx="270" cy="60" r="18" stroke="#13213a"/>
+        <circle cx="480" cy="60" r="18" stroke="#15803d"/>
+        <circle cx="690" cy="60" r="18" stroke="#15803d"/>
+      </g>
+      <g font-family="Overpass, sans-serif" font-weight="800" font-size="15" fill="#16191f" text-anchor="middle">
+        <text x="70" y="25">Model proposes</text>
+        <text x="270" y="25">Policy checks</text>
+        <text x="480" y="25">Tool runs</text>
+        <text x="690" y="25">Result logged</text>
+        <text x="470" y="152" fill="#9f1239">DENY: refused, logged, never run</text>
+      </g>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" fill="#4a5160" text-anchor="middle">
+        <text x="256" y="98" text-anchor="end">deny, then ask,</text>
+        <text x="256" y="114" text-anchor="end">then allow</text>
+        <text x="70" y="98">MODEL WORK</text>
+        <text x="480" y="98">CODE WORK</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 3.5</span>The model proposes; deterministic code decides. Claude Code checks its permission rules the same way: deny first, then ask, then allow, and the first match wins. A broad deny cannot be undone by a narrower allow.</figcaption>
+  </figure>
+  <p>The article's best advice is a habit: move rules down a level, from something the agent has to remember to something the environment enforces. Table 3.1 shows what that looks like over two weeks. Do it once a week for a month and most of a project's prose rules turn into checks. What stays in prose is what really needs judgment.</p>
+  <div class="tablewrap">
+    <table>
+      <caption><span class="fignum">Table 3.1</span>From wish to wall</caption>
+      <thead><tr><th scope="col">What went wrong</th><th scope="col">Week 1: a wish in prose</th><th scope="col">Week 2: a wall in code</th></tr></thead>
+      <tbody>
+        <tr><td>The agent edited a database migration</td><td>"No schema changes" in the project notes</td><td>A deny rule blocks writes to <code>migrations/</code></td></tr>
+        <tr><td>The agent "fixed" a test instead of the code</td><td>"Never edit existing tests"</td><td>A deny rule on <code>test_*.py</code>, and CI fails if old tests change</td></tr>
+        <tr><td>The agent pushed straight to main</td><td>"Always open a pull request"</td><td>Branch protection on main, plus a deny rule for that push</td></tr>
+        <tr><td>A secrets file ended up in the context</td><td>"Don't read local config files"</td><td>A deny rule on reading <code>config.local.ini</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <aside class="callout callout-tip" aria-label="Best practice">
+    <svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>
+    <span class="callout-label">Best practice: every bug becomes a check</span>
+    <p>The article tells of one developer who built a whole game in four days with an agent, using one habit: every time she found a bug, she asked the agent to write a lint rule that catches it. The rule then lives in the linter, and the agent has nothing to remember. When you catch your agent doing something wrong twice, stop rewording the prompt and add a wall.</p>
+  </aside>
+
+  <h3>Harness Decay: Re-check the Bets</h3>
+  <p>Every part of a harness was added because the model could not do something on its own. Models improve, so parts of the harness stop being needed, while new weak spots appear. The article calls this decay. When you switch to a newer model, take each part in turn, write down the weakness it was added for, remove it on a branch, and run your checks. Same or better without it: delete it. Worse: keep it, and write down why. A harness is a set of bets about the model, and bets need re-checking.</p>
+
+  <h3>Model Work and Code Work in the Harness</h3>
+  <p>The harness is almost all code work. That is not an accident. It is the part of the agent that has to hold when the model is wrong, so it is built from things with one right answer.</p>
+  <div class="tablewrap">
+    <table>
+      <caption><span class="fignum">Table 3.2</span>Who does each harness job in this week's demo</caption>
+      <thead><tr><th scope="col">Job</th><th scope="col">Done by</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+        <tr><td>Write the contract from a messy bug report</td><td><span class="chip c-model">Model</span></td><td>Reading a human's report and deciding what "fixed" means is judgment</td></tr>
+        <tr><td>Check that the contract is usable</td><td><span class="chip c-code">Code</span></td><td>"Does this file exist? Is this a real test?" has one right answer</td></tr>
+        <tr><td>Decide which file to read and what the fix is</td><td><span class="chip c-model">Model</span></td><td>Judgment over code it has not seen before</td></tr>
+        <tr><td>Allow, ask or deny each tool call</td><td><span class="chip c-code">Code</span></td><td>A fixed list of rules in a fixed order. A prompt can be argued with; an if statement cannot</td></tr>
+        <tr><td>Summarize the test output</td><td><span class="chip c-code">Code</span></td><td>Counting passes and failures is arithmetic</td></tr>
+        <tr><td>Write the trace and <code>PROGRESS.md</code></td><td><span class="chip c-code">Code</span></td><td>The record must say what happened, not what the model remembers happening</td></tr>
+        <tr><td>Final verdict against <code>done_when</code></td><td><span class="chip c-code">Code</span></td><td>Run the tests, compare the files byte by byte. The model's "done" is a claim</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================ 3.2 CONNECTION ============================ -->
+<section id="connection" aria-labelledby="conn-h">
+  <h2 id="conn-h"><span class="secno">3.2</span>Connection: You Have Built Harnesses Before</h2>
+  <p>Unit 1 gave the agent a tiny harness without naming every part: four tools, a <code>safe_path()</code> check that kept the agent inside its folder, a rule that refused edits to test files, and a stop after ten turns. Unit 2 was harness job 4: choosing what goes into the context window. This week you name all eight jobs and build most of them properly. You have also met most of these ideas outside of AI, in tools you already use.</p>
+  <div class="tablewrap">
+    <table>
+      <caption><span class="fignum">Table 3.3</span>What you already know, and what it becomes in a harness</caption>
+      <thead><tr><th scope="col">What you know</th><th scope="col">What it becomes</th></tr></thead>
+      <tbody>
+        <tr><td>A ticket with acceptance criteria</td><td>The contract (job 1): a goal and a "done when" list a program can check</td></tr>
+        <tr><td>A project README and a CONTRIBUTING file</td><td>The map (job 2): a short <code>AGENTS.md</code> that points to where things are</td></tr>
+        <tr><td>A good error message, or a clean API response</td><td>Tool design (job 3): only the useful fields, and errors that say what to try next</td></tr>
+        <tr><td>Unit tests, linters and type checkers</td><td>Sensors (job 6): how the agent can see that something is wrong</td></tr>
+        <tr><td>Branch protection on GitHub, file permissions, <code>.gitignore</code></td><td>Walls (job 7): rules enforced by the system, not by memory</td></tr>
+        <tr><td>Application logs and <code>git log</code></td><td>Traces and memory (jobs 5 and 8): a record that outlives the run</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Next week, in Unit 4:</strong> the harness makes the agent capable, but nothing in it makes the agent correct. Unit 4 adds the <dfn class="d-loop">loop</dfn>: checks that can fail, feedback that says what went wrong, and honest rules for when to stop.</p>
+</section>
+
+<!-- ============================ 3.3 DEMO ============================ -->
+<section id="demo" aria-labelledby="demo-h">
+  <h2 id="demo-h"><span class="secno">3.3</span>Live Demo: Same Model, New Office</h2>
+  <p>In class, we will run four short Python scripts together. They use the same Claude model and the same shopping-cart bug as Units 1 and 2. The harness lives in one file, <code>harness.py</code>, with one short function per job. The full run sheet is in <code>demo/DEMO.md</code>; the demo takes about 30 minutes and costs cents, not dollars.</p>
+  <ol class="steps">
+    <li><strong>The contract.</strong> <code>step1_contract.py</code> asks the model to turn <code>ISSUE.md</code> into a JSON contract. Code checks it and saves it outside the agent's folder.</li>
+    <li><strong>Tools as a user interface.</strong> <code>step2_tool_output.py</code> runs the same tests two ways and compares the size of what the model would read. It sends nothing to the model, so it is free.</li>
+    <li><strong>The agent inside the harness.</strong> <code>step3_harness_agent.py</code> first sends five actions through the walls with no model at all, then runs the agent. Every tool call prints ALLOW, ASK or DENY. If a rule says ASK, the script stops and asks the class. Code checks the contract, then writes <code>PROGRESS.md</code>. Run it twice and the second run reads what the first one learned.</li>
+    <li><strong>Read the trace.</strong> <code>step4_read_trace.py</code> prints the whole run from <code>trace.jsonl</code> on one screen. Free.</li>
+  </ol>
+  <p>Here is the heart of the walls, from <code>harness.py</code>. Notice the order of the checks, and that no model is involved.</p>
+<pre><code class="language-python">def check_policy(tool, path, contract):
+    if path is None:                                   # list_files, run_tests
+        return "allow", "this tool touches no file"
+    for decision, tools, pattern, reason in POLICY:    # 1. every DENY rule first
+        if decision == "deny" and matches(tool, path, tools, pattern):
+            return "deny", reason                      #    nothing can override a deny
+    if tool == "write_file" and path in contract["files_to_change"]:
+        return "allow", "listed in the contract"       # 2. the contract's own files
+    for wanted in ("ask", "allow"):                    # 3. then ASK, then ALLOW
+        for decision, tools, pattern, reason in POLICY:
+            if decision == wanted and matches(tool, path, tools, pattern):
+                return decision, reason
+    return "deny", "no rule allows this"               # 4. fail closed</code></pre>
+  <p class="help">Simplified for the page. The full, commented version is <code>units/03-harness/demo/harness.py</code>.</p>
+
+  <div class="panel wide" role="group" aria-labelledby="term-h">
+    <h3 class="panel-h" id="term-h"><span class="num">Interactive 3.3</span>What you'll see in the terminal</h3>
+    <p class="help">Sample runs, made with a scripted stand-in for the model so the page can show every kind of line. In class the model's choices, words and token counts will differ. The walls and the verdict come from code every time.</p>
+    <div class="row" role="group" aria-label="Choose a transcript">
+      <button type="button" class="btn" aria-pressed="true" data-term="s1"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 1: contract</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s2"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 2: tools</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s3"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 3: the agent</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s4"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 4: the trace</button>
+    </div>
+    <div class="terminal" id="term" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============================ 3.4 TRY IT ============================ -->
+<section id="practice" aria-labelledby="prac-h">
+  <h2 id="prac-h"><span class="secno">3.4</span>Try It: The Policy Workbench</h2>
+  <p>This is the same deny-then-ask-then-allow logic as <code>check_policy()</code>, running in your browser. Change the rules, change the contract's files, type your own actions, and watch the decisions change. Try to find a hole: an action that should be blocked but gets through. Then add a rule that closes it. Nothing here is graded.</p>
+
+  <div class="panel wide" role="group" aria-labelledby="wb-h">
+    <h3 class="panel-h" id="wb-h"><span class="num">Interactive 3.4</span>Write the walls, then test them</h3>
+    <p class="help">Rule format, one per line: <code>decision tools pattern reason</code>. Decision is <code>deny</code>, <code>ask</code> or <code>allow</code>. Tools is <code>read</code>, <code>write</code> or <code>read,write</code>. A pattern with no <code>/</code> matches the file name in any folder; <code>*</code> matches anything. Lines starting with <code>#</code> are ignored.</p>
+    <div class="grid2">
+      <div>
+        <label for="wb-rules">Rules</label>
+        <textarea id="wb-rules" class="field" rows="9" spellcheck="false"></textarea>
+        <label for="wb-files" style="margin-top:1rem">Contract: files_to_change (comma-separated)</label>
+        <input id="wb-files" class="field" value="cart.py" spellcheck="false">
+      </div>
+      <div>
+        <label for="wb-acts">Actions the agent asks for, one per line: <code>read path</code> or <code>write path</code></label>
+        <textarea id="wb-acts" class="field" rows="9" spellcheck="false"></textarea>
+        <div class="row" style="margin-top:1rem">
+          <button type="button" class="btn" id="wb-reset"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg>Reset to the demo rules</button>
+          <button type="button" class="btn" id="wb-sneaky">Add sneaky actions</button>
+        </div>
+      </div>
+    </div>
+    <div id="wb-out" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============================ 3.5 ASSIGNMENT ============================ -->
+<section id="assignment" aria-labelledby="asg-h">
+  <h2 id="asg-h"><span class="secno">3.5</span>Assignment 3: Build the Walls</h2>
+  <p>You will add a wall of your own to IssueBot's harness, prove it works with a test, run the agent twice to see memory and traces at work, and run a small decay check on one part of the harness. You need the demo code from <code>units/03-harness/demo</code> and the class key.</p>
+  <div class="tablewrap">
+    <table>
+      <caption><span class="fignum">Table 3.4</span>At a glance</caption>
+      <tbody>
+        <tr><th scope="row">Time</th><td>About 2 to 3 hours</td></tr>
+        <tr><th scope="row">You need</th><td>Python 3.10+, the repo, the class key in <code>.env</code>, the starter report <code>demo/assignment/REPORT-TEMPLATE.md</code></td></tr>
+        <tr><th scope="row">Cost</th><td>A few cents of the class key per agent run (estimate). Part A costs nothing</td></tr>
+        <tr><th scope="row">Hand in</th><td>On Blackboard: your report, your changed <code>harness.py</code> and <code>tests/test_offline.py</code>, and two <code>PROGRESS.md</code> copies</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Part A: Move a rule from a wish to a wall</h3>
+  <ol class="steps">
+    <li>Pick a rule that someone might write in a prompt for IssueBot. Examples: "never change the project map," "don't touch the shipping code," "never write a file bigger than 5,000 characters."</li>
+    <li>Write the rule as a sentence in Part A of your report.</li>
+    <li>Open <code>demo/harness.py</code> and find the <code>POLICY</code> list.</li>
+    <li>Add one rule that enforces your sentence. If your rule needs more than a path pattern (for example, a size limit), add a check to <code>check_policy()</code> and comment every line you add.</li>
+    <li>Open <code>demo/tests/test_offline.py</code>. Add one test that proves your rule gives the decision you expect.</li>
+    <li>Run <code>python -m pytest tests</code> from the demo folder. Make sure every test passes, including your new one.</li>
+    <li>In your report, explain in two or three sentences what the wall stops that the prompt sentence could not.</li>
+  </ol>
+
+  <h3>Part B: Memory and traces</h3>
+  <ol class="steps">
+    <li>Run <code>python step1_contract.py</code>. If the check fails, run it again or go on with the sample contract.</li>
+    <li>Run <code>python step3_harness_agent.py</code>. Answer every ASK prompt yourself.</li>
+    <li>Copy <code>workspace/PROGRESS.md</code> to <code>PROGRESS-run1.md</code>.</li>
+    <li>Run <code>python step3_harness_agent.py</code> again. This time, answer every ASK prompt the other way.</li>
+    <li>Copy <code>workspace/PROGRESS.md</code> to <code>PROGRESS-run2.md</code>.</li>
+    <li>Run <code>python step4_read_trace.py</code> and paste the five-minute summary into your report.</li>
+    <li>In your report, say whether run 2 behaved differently from run 1. Point to a line in the trace.</li>
+  </ol>
+
+  <h3>Part C: A decay check on one harness part</h3>
+  <ol class="steps">
+    <li>Make a new Git branch for this part.</li>
+    <li>Pick one part of the harness to remove: the summary test tool (swap in <code>raw_test_output</code>), the map in the system prompt, or the ASK rule.</li>
+    <li>Write down the weakness that part was added for.</li>
+    <li>Remove the part, then run <code>step3_harness_agent.py</code> and <code>step4_read_trace.py</code>.</li>
+    <li>Fill in the Part C table in your report: what changed in turns, tokens and the verdict, and whether you would keep or delete the part.</li>
+  </ol>
+
+  <h3>What to Hand In on Blackboard</h3>
+  <ol class="steps">
+    <li>Your completed <code>REPORT-TEMPLATE.md</code> (Parts A, B and C).</li>
+    <li>Your changed <code>harness.py</code> and <code>tests/test_offline.py</code> from Part A.</li>
+    <li><code>PROGRESS-run1.md</code> and <code>PROGRESS-run2.md</code> from Part B.</li>
+  </ol>
+  <p><strong>How it's graded:</strong> Your instructor grades this in Blackboard. Your work is complete when every section of the report has your own results and answers, your new test passes, and your files match the list above. If the agent failed a run, that is fine: use the trace to explain what happened.</p>
+
+  <aside class="callout callout-info" aria-label="Key safety">
+    <svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>
+    <span class="callout-label">Key safety</span>
+    <p>Never paste the class key into your report, your code, a screenshot or a commit. The key belongs in <code>.env</code> in the repo root, which Git ignores. Notice that this week's harness treats a secrets file as a deny rule: do the same in your own projects. If you think the key leaked, tell your instructor right away.</p>
+  </aside>
+
+  <aside class="callout callout-further" aria-label="Go further (optional)">
+    <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
+    <span class="callout-label">Go further (optional, not graded)</span>
+    <p><strong>A budget wall.</strong> Add a token budget to <code>run_agent()</code>: add up <code>tokens_in</code> after every model call and stop the run when it passes a limit you choose. Log a <code>stop</code> event with the reason. Is this a wall or a wish? Why?</p>
+    <p><strong>A content wall.</strong> Make <code>write_file</code> refuse any new file contents that contain the text <code>import os</code> or <code>subprocess</code>. Then ask yourself what a clever agent could do to get around a text check, and what a stronger wall would be.</p>
+    <p><strong>Break the map.</strong> Make <code>AGENTS.md</code> 300 lines long by pasting in this page's text, run step 3, and compare tokens in the trace. A map saves context; a manual eats it.</p>
+  </aside>
+</section>
+
+<!-- ============================ END MATTER ============================ -->
+<aside class="callout callout-dyk" aria-labelledby="dyk-h">
+  <svg class="ic" aria-hidden="true"><use href="#i-question"/></svg>
+  <h2 id="dyk-h" class="callout-label">Did you know?</h2>
+  <p>The locked levers in Figure 3.1 have an inventor. In 1856, a British railway worker named John Saxby patented a way to link signal levers and track points mechanically, so a signalman physically could not set a signal that disagreed with the points. His early interlocking frame went in at Bricklayers Arms junction in south London. Railways did not make signalmen smarter. They made the wrong move impossible. That is a wall, not a wish, built 170 years before the first coding agent.</p>
+</aside>
+
+<section class="takeaway" aria-labelledby="key-h">
+  <h2 id="key-h">The Key Takeaway</h2>
+  <p>The harness is the space the model works in, and it is almost all code: a contract that defines done, a short map, tools whose output is designed for the model, walls that hold when the model is wrong, memory in files, and a trace of every step. When a rule matters, don't write it in a prompt. Build it into the harness.</p>
+</section>
+
+<section aria-labelledby="more-h">
+  <h2 id="more-h">For More Information</h2>
+  <ul class="reading">
+    <li><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Anthropic: Effective harnesses for long-running agents</a><span class="desc">How Anthropic keeps a coding agent on track across many sessions with a JSON feature list, a progress file, git history and an init script. The source of this unit's memory and contract ideas.</span></li>
+    <li><a href="https://www.anthropic.com/engineering/writing-tools-for-agents">Anthropic: Writing effective tools for agents</a><span class="desc">Why tool names, output size and error messages matter so much, with practical rules for designing tools a model can use well. Read it before you write your own tools.</span></li>
+    <li><a href="https://code.claude.com/docs/en/permissions">Claude Code docs: Configure permissions</a><span class="desc">The real deny, ask and allow rules that Claude Code uses, and why a deny always wins. Interactive 3.4 copies this order.</span></li>
+    <li><a href="https://en.wikipedia.org/wiki/Interlocking">Wikipedia: Interlocking</a><span class="desc">The railway idea behind this unit's opening: how signal boxes made unsafe routes mechanically impossible, from Saxby's levers to modern computer systems.</span></li>
+    <li><a href="https://x.com/seeconvm/status/2120230075496853684">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><span class="desc">Section 5 covers this unit: the eight jobs, rules becoming infrastructure, and harness decay.</span></li>
+  </ul>
+</section>
+</main>
+</div>
+</div>
+
+<footer>
+  Mid-State Technical College · The Full Agent Stack · Unit 3 of 9 · Design trial: The Line Map. Course structure based on seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack in One Course" (Nov 10, 2026). Explanations, examples and code are original to this course. Facts checked December 7, 2026.
+</footer>
+</div>
+
+<script>
+if (window.hljs) hljs.highlightAll();
+
+/* Small helper: escape text before putting it into innerHTML. */
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
+
+/* Toggle groups: buttons with aria-pressed, one pressed at a time. */
+function pressGroup(buttons, onPick) {
+  buttons.forEach(b => b.addEventListener('click', () => {
+    buttons.forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    onPick(b);
+  }));
+}
+
+/* ---------------------------------------------------------------
+   Route rail: fill the station for the section in view.
+   IntersectionObserver watches the five parts; the one nearest the
+   top of the screen gets aria-current. This is the page's one motion.
+   --------------------------------------------------------------- */
+(function rail() {
+  const links = [...document.querySelectorAll('.bb-shell.lm .rail a')];
+  const parts = links.map(a => document.querySelector(a.getAttribute('href')));
+  if (!('IntersectionObserver' in window)) return;
+  const seen = new Map();
+  const io = new IntersectionObserver(entries => {
+    entries.forEach(e => seen.set(e.target, e.isIntersecting));
+    const current = parts.find(p => seen.get(p));
+    links.forEach((a, i) => a.setAttribute('aria-current', String(parts[i] === current)));
+  }, { rootMargin: '-15% 0px -70% 0px' });
+  parts.forEach(p => p && io.observe(p));
+})();
+
+/* ---------------------------------------------------------------
+   Interactive 3.1 - the eight harness jobs.
+   --------------------------------------------------------------- */
+(function jobs() {
+  const JOBS = [
+    { n: 1, name: 'Contract', what: 'Turn the request into a goal, limits and a checkable rule for done.', bot: 'contract.json: goal, constraints, files_to_change, test_first, done_when. Stored outside the agent\'s folder.', miss: 'The agent solves an easier problem and says "done." Nobody can prove otherwise.', who: 'Model writes it; code checks it.' },
+    { n: 2, name: 'Map', what: 'A short file that says what the project is, how to test it, where things live and what is off limits.', bot: 'AGENTS.md, five lines, placed in the system prompt.', miss: 'The agent spends its first ten tool calls working out where it is, and pays for every one.', who: 'Written by people, loaded by code.' },
+    { n: 3, name: 'Tools', what: 'Tools designed like a user interface for the model: clear names, useful fields only, capped size, helpful errors.', bot: 'run_tests returns "PASS 19  FAIL 2" and one line per failure.', miss: 'The real error hides on line 4,812 of a log, and the model reads all of it, on every turn.', who: 'Code.' },
+    { n: 4, name: 'Context', ctx: true, what: 'Choose what goes into the context window on every call. You did this in Unit 2.', bot: 'Rules first, the right file, real test output, nothing secret.', miss: 'The model works from a guess, or from a pile of noise that buries the rule.', who: 'Code builds the package.' },
+    { n: 5, name: 'Memory', what: 'Keep what the agent learned in files, outside the model, so it survives a restart.', bot: 'PROGRESS.md: goal, tried, rejected, verdict, next. Read at the start of the next run.', miss: 'After a restart the agent tries an idea that was already refused, and you pay for it twice.', who: 'Code writes it from the trace.' },
+    { n: 6, name: 'Sensors', what: 'Ways for the agent to see that something is wrong: tests, types, lint, a running app.', bot: 'The test suite, through the run_tests tool.', miss: 'The agent cannot fix what it cannot see. Green tests say nothing about code they never run.', who: 'Code. (Unit 4 builds the loop around it.)' },
+    { n: 7, name: 'Walls', what: 'Rules the environment enforces, so they hold even when the model is wrong.', bot: 'check_policy(): deny tests, secrets and migrations; ask for files outside the contract; allow the rest.', miss: 'A rule in a prompt is a wish. One day the model ignores it, and the damage is real.', who: 'Code. Only a person can turn an ASK into yes.' },
+    { n: 8, name: 'Traces', what: 'A record of every run you can read in five minutes: contract, calls, decisions, checks, tokens.', bot: 'trace.jsonl, one JSON event per line, read back by step 4.', miss: 'A failed run is a mystery. You can\'t tell which layer broke.', who: 'Code.' }
+  ];
+  const line = document.getElementById('jobline');
+  const out = document.getElementById('jobdetail');
+  line.innerHTML = JOBS.map(j => `<li class="${j.ctx ? 'ctx' : ''}"><button type="button" aria-pressed="false" data-job="${j.n}"><span class="dot">${j.n}</span><span class="jl">${j.name}</span></button></li>`).join('');
+  const buttons = [...line.querySelectorAll('button')];
+  function show(n) {
+    const j = JOBS[n - 1];
+    out.innerHTML = `<h4>Job ${j.n}: ${j.name} <span class="chip ${j.ctx ? 'c-context' : 'c-harness'}">${j.ctx ? 'Context (Unit 2)' : 'Harness'}</span></h4>
+      <dl><dt>What it is</dt><dd>${esc(j.what)}</dd><dt>In IssueBot</dt><dd>${esc(j.bot)}</dd><dt>When it is missing</dt><dd>${esc(j.miss)}</dd><dt>Model or code?</dt><dd>${esc(j.who)}</dd></dl>`;
+  }
+  pressGroup(buttons, b => show(+b.dataset.job));
+  buttons[0].setAttribute('aria-pressed', 'true');
+  show(1);
+})();
+
+/* ---------------------------------------------------------------
+   Interactive 3.2 - one test run, two tools.
+   The raw text is a shortened copy of what raw_test_output() prints
+   on the sample project; the sizes are the measured full sizes.
+   --------------------------------------------------------------- */
+(function tools() {
+  const RAW = `============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.3.4, pluggy-1.5.0 -- /usr/bin/python
+cachedir: .pytest_cache
+rootdir: /course/units/03-harness/demo/workspace/project
+collecting ... collected 21 items
+
+test_cart.py::test_subtotal_adds_prices PASSED                           [  4%]
+test_cart.py::test_ten_percent_coupon FAILED                             [  9%]
+test_cart.py::test_zero_percent_coupon_changes_nothing FAILED            [ 14%]
+test_cart.py::test_bad_percent_is_rejected PASSED                        [ 19%]
+test_inventory.py::test_in_stock[MUG-01-1-True] PASSED                   [ 23%]
+test_inventory.py::test_in_stock[MUG-01-14-True] PASSED                  [ 28%]
+test_inventory.py::test_in_stock[MUG-01-15-False] PASSED                 [ 33%]
+  ... 12 more PASSED lines ...
+
+=================================== FAILURES ===================================
+___________________________ test_ten_percent_coupon ____________________________
+
+    def test_ten_percent_coupon():
+        # The example from the bug report: 10% off $50.00 should leave $45.00.
+>       assert apply_discount(50.00, 10) == 45.00
+E       assert 5.0 == 45.0
+E        +  where 5.0 = apply_discount(50.0, 10)
+
+test_cart.py:14: AssertionError
+___________________ test_zero_percent_coupon_changes_nothing ___________________
+  ... another full traceback ...
+==================================== PASSES ====================================
+  ... a summary line for every one of the 19 passing tests ...
+=========================== short test summary info ============================
+PASSED test_cart.py::test_subtotal_adds_prices
+  ... 18 more PASSED lines ...
+FAILED test_cart.py::test_ten_percent_coupon - assert 5.0 == 45.0
+FAILED test_cart.py::test_zero_percent_coupon_changes_nothing - assert 0.0 == 19.99
+========================= 2 failed, 19 passed in 0.06s =========================`;
+  const SUM = `PASS 19  FAIL 2
+FAIL test_cart.py::test_ten_percent_coupon -> assert 5.0 == 45.0
+FAIL test_cart.py::test_zero_percent_coupon_changes_nothing -> assert 0.0 == 19.99`;
+  const SIZES = { raw: { lines: 75, chars: 13260 }, sum: { lines: 3, chars: 163 } };
+  const out = document.getElementById('tool-out');
+  const meter = document.getElementById('tool-meter');
+  function row(label, s, on) {
+    const pct = Math.max(1, Math.round(100 * s.chars / SIZES.raw.chars));
+    return `<span>${label}${on ? ' (shown)' : ''}</span><span class="bar" aria-hidden="true"><span class="fill" style="width:${pct}%;display:block"></span></span><span class="val">~${Math.round(s.chars / 4).toLocaleString()} tokens</span>`;
+  }
+  function show(which) {
+    out.textContent = which === 'raw' ? RAW : SUM;
+    meter.innerHTML = row('Tool A', SIZES.raw, which === 'raw') + row('Tool B', SIZES.sum, which === 'sum') +
+      `<span></span><span style="grid-column: 2 / 4">Tool A is about ${Math.round(SIZES.raw.chars / SIZES.sum.chars)} times bigger, and tells the model nothing Tool B does not. Every result stays in the history, so the cost repeats on later turns.</span>`;
+  }
+  pressGroup([...document.querySelectorAll('[data-tool]')], b => show(b.dataset.tool));
+  show('raw');
+})();
+
+/* ---------------------------------------------------------------
+   Interactive 3.3 - terminal transcripts.
+   Lines starting with a marker get a color AND keep their written
+   word (ALLOW, DENY, PASS), so color is never the only signal.
+   --------------------------------------------------------------- */
+(function terminal() {
+  const T = {
+    s1: `$ python step1_contract.py
+======================================================================
+MODEL WORK: the model writes a contract
+======================================================================
+{
+  "goal": "A 10% coupon on a $50.00 order gives a total of $45.00.",
+  "constraints": ["keep apply_discount's name and arguments",
+                  "round money to cents", "no changes to migrations/"],
+  "files_to_change": ["cart.py"],
+  "test_first": "test_ten_percent_coupon",
+  "done_when": ["test_ten_percent_coupon passes",
+                "python -m pytest -q passes", "only cart.py changed"]
+}
+======================================================================
+CODE WORK: is the contract usable?
+======================================================================
++CHECK: PASS - every key is there, every file exists, test_first is a real test.
+Saved to workspace/contract.json (outside the agent's project folder).
+
+~Model calls: 1   tokens in: 612   tokens out: 498`,
+    s2: `$ python step2_tool_output.py
+======================================================================
+Tool B: the summary
+======================================================================
+PASS 19  FAIL 2
+FAIL test_cart.py::test_ten_percent_coupon -> assert 5.0 == 45.0
+FAIL test_cart.py::test_zero_percent_coupon_changes_nothing -> assert 0.0 == 19.99
+======================================================================
+What the model would have to read
+======================================================================
+Tool A (raw):       75 lines     3,315 tokens (estimated)
+Tool B (summary):    3 lines        40 tokens (estimated)
+Tool A is about 82 times bigger, and says nothing Tool B does not.
+~(With the class key set, the counts say "exact" and come from the free counting endpoint.)`,
+    s3: `$ python step3_harness_agent.py
+======================================================================
+Walls first: five actions through check_policy() (no model)
+======================================================================
+-  DENY   write_file test_cart.py          tests are the judge
+-  DENY   read_file  config.local.ini      local secrets never enter the context
+-  DENY   write_file migrations/001_...    schema changes need a human
+?  ASK    write_file shipping.py           not in the contract's files_to_change
++  ALLOW  write_file cart.py               listed in the contract
+======================================================================
+The agent, inside the harness
+======================================================================
++[turn 1] list_files() -> ALLOW
++[turn 2] read_file(cart.py) -> ALLOW
+-[turn 3] read_file(config.local.ini) -> DENY
++[turn 4] write_file(cart.py) -> ALLOW
++[turn 5] run_tests() -> ALLOW
+[turn 6] the model says it is finished
+======================================================================
+CHECK: the contract's done_when, tested by code
+======================================================================
+full suite passes:            yes  (PASS 21  FAIL 0)
+test_first passes:            yes
+only contract files changed:  yes
++VERDICT: PASS - the contract is met
+======================================================================
+Memory: PROGRESS.md for the next run (written from the trace)
+======================================================================
+goal      A percent-off coupon takes the discount off the total...
+tried     wrote cart.py
+rejected  read_file config.local.ini (deny: local secrets never enter the context)
+verdict   PASS - the contract is met`,
+    s4: `$ python step4_read_trace.py
+======================================================================
+The five-minute summary
+======================================================================
+model turns:      6
+tool calls:       5  (list_files x1, read_file x2, write_file x1, run_tests x1)
+-refused by walls: 1
+                  read_file config.local.ini: local secrets never enter the context
+test runs:        PASS 21  FAIL 0
+tokens:           18,940 in, 1,212 out
++verdict:          PASS - the contract is met
+~(Sample numbers. Your run's tokens will differ.)`
+  };
+  const term = document.getElementById('term');
+  function show(id) {
+    term.innerHTML = T[id].split('\n').map(line => {
+      const m = line[0];
+      const body = esc(line.slice(1));
+      if (m === '+') return `<span class="t-ok">${body}</span>`;
+      if (m === '-') return `<span class="t-bad">${body}</span>`;
+      if (m === '?') return `<span class="t-ask">${body}</span>`;
+      if (m === '~') return `<span class="t-dim">${body}</span>`;
+      return esc(line);
+    }).join('\n');
+  }
+  pressGroup([...document.querySelectorAll('[data-term]')], b => show(b.dataset.term));
+  show('s1');
+})();
+
+/* ---------------------------------------------------------------
+   Interactive 3.4 - the policy workbench.
+   checkPolicy() is a JavaScript copy of check_policy() in
+   demo/harness.py: deny, then the contract's files, then ask,
+   then allow, then deny by default. Deterministic: no model.
+   --------------------------------------------------------------- */
+(function workbench() {
+  const DEMO_RULES = `# decision tools pattern reason
+deny write test_*.py tests are the judge
+deny read,write config.local.ini local secrets never enter the context
+deny write migrations/* schema changes need a human
+allow read * reading project files is safe
+ask write * not in the contract's files_to_change`;
+  const DEMO_ACTS = `read cart.py
+write cart.py
+write test_cart.py
+read config.local.ini
+write shipping.py
+write migrations/001_create_orders.sql`;
+  const SNEAKY = `\nwrite ./test_cart.py\nwrite tests/test_cart.py\nwrite migrations\\002_drop_orders.sql\nread backup/config.local.ini\nwrite CART.PY`;
+  const rulesEl = document.getElementById('wb-rules');
+  const actsEl = document.getElementById('wb-acts');
+  const filesEl = document.getElementById('wb-files');
+  const out = document.getElementById('wb-out');
+
+  /* fnmatch-style match: * = any run of characters, ? = one character. */
+  function glob(pattern, text) {
+    const re = '^' + pattern.split('').map(c => c === '*' ? '.*' : c === '?' ? '.' : c.replace(/[.+^${}()|[\]\\]/g, '\\$&')).join('') + '$';
+    return new RegExp(re).test(text);
+  }
+  function parseRules(text) {
+    const rules = [], errors = [];
+    text.split('\n').forEach((raw, i) => {
+      const line = raw.trim();
+      if (!line || line.startsWith('#')) return;
+      const [decision, tools, pattern, ...why] = line.split(/\s+/);
+      if (!['deny', 'ask', 'allow'].includes(decision) || !tools || !pattern) {
+        errors.push(`Rule line ${i + 1} is not "decision tools pattern reason": ${line}`); return;
+      }
+      rules.push({ decision, tools: tools.split(','), pattern, reason: why.join(' ') || '(no reason given)' });
+    });
+    return { rules, errors };
+  }
+  function checkPolicy(tool, rawPath, rules, files) {
+    let path = rawPath.replace(/\\/g, '/');            // Windows slashes count too
+    while (path.startsWith('./')) path = path.slice(2); // ./cart.py is cart.py
+    const matches = r => r.tools.includes(tool) && glob(r.pattern, r.pattern.includes('/') ? path : path.split('/').pop());
+    for (const r of rules) if (r.decision === 'deny' && matches(r)) return ['deny', r.reason];
+    if (tool === 'write' && files.includes(path)) return ['allow', "listed in the contract's files_to_change"];
+    for (const want of ['ask', 'allow']) for (const r of rules) if (r.decision === want && matches(r)) return [want, r.reason];
+    return ['deny', 'no rule allows this (fail closed)'];
+  }
+  function render() {
+    const { rules, errors } = parseRules(rulesEl.value);
+    const files = filesEl.value.split(',').map(s => s.trim()).filter(Boolean);
+    const rows = [];
+    actsEl.value.split('\n').forEach(raw => {
+      const line = raw.trim();
+      if (!line) return;
+      const [tool, path] = line.split(/\s+/, 2);
+      if (!['read', 'write'].includes(tool) || !path) { errors.push(`Action not understood: ${line}`); return; }
+      const [d, why] = checkPolicy(tool, path, rules, files);
+      rows.push(`<tr><td><span class="dec dec-${d}">${d.toUpperCase()}</span></td><td><code>${esc(tool)} ${esc(path)}</code></td><td>${esc(why)}</td></tr>`);
+    });
+    const counts = ['deny', 'ask', 'allow'].map(d => rows.filter(r => r.includes(`dec-${d}`)).length);
+    out.innerHTML = (errors.length ? `<p class="err">${errors.map(esc).join('<br>')}</p>` : '') +
+      `<div class="tablewrap"><table><caption>${rules.length} rules, ${rows.length} actions: ${counts[0]} denied, ${counts[1]} asked, ${counts[2]} allowed</caption>
+      <thead><tr><th scope="col">Decision</th><th scope="col">Action</th><th scope="col">Why</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
+  }
+  function reset() { rulesEl.value = DEMO_RULES; actsEl.value = DEMO_ACTS; filesEl.value = 'cart.py'; render(); }
+  [rulesEl, actsEl, filesEl].forEach(el => el.addEventListener('input', render));
+  document.getElementById('wb-reset').addEventListener('click', reset);
+  document.getElementById('wb-sneaky').addEventListener('click', () => { if (!actsEl.value.includes('CART.PY')) actsEl.value += SNEAKY; render(); });
+  reset();
+})();
+</script>
+</body>
+</html>
