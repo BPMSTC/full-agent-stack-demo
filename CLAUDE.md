@@ -11,6 +11,8 @@ seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack 
 One Course", X, Nov 10, 2026. Each course unit maps to one section of that article.
 
 The instructor is Brent. Students are the audience for everything under `units/`.
+Never name Brent (or anyone) in student-facing files, demo files or code: say
+"in class we will..." or "your instructor" instead.
 
 ## Source material rules
 

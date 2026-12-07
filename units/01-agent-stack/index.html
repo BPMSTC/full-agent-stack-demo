@@ -442,7 +442,7 @@ sales_tax(300.00, 0.05)   # 15.0, every single time</code></pre>
 <section id="demo" class="part" aria-labelledby="demo-h">
   <span class="part-tag">Part 3 · Live demo</span>
   <h2 id="demo-h" class="mt-4">Same Model, Different Surroundings</h2>
-  <p>In class, Brent runs three short Python scripts. All three use the same Claude model and the same tiny project, a shopping cart with one bug: a 10% coupon on a $50.00 order charges the customer $5.00 instead of $45.00. The goal here is to see the result change while the model stays exactly the same.</p>
+  <p>In class, we will run three short Python scripts together. All three use the same Claude model and the same tiny project, a shopping cart with one bug: a 10% coupon on a $50.00 order charges the customer $5.00 instead of $45.00. The goal here is to see the result change while the model stays exactly the same.</p>
 
   <ol class="steps">
     <li><strong>Tokens.</strong> <code>step1_tokens.py</code> asks Claude to count the tokens in a few strings, then streams a short answer so you can watch it arrive a few tokens at a time.</li>
@@ -519,7 +519,7 @@ passed, output = run_tests(workspace)            # CHECK: we decide, not the mod
 
   <div class="grid md:grid-cols-3 gap-4 my-6">
     <div class="bg-white rounded-xl p-5 border border-stone-200"><p class="font-bold mb-1">⏱ Time</p><p class="mb-0">About 2 to 3 hours.</p></div>
-    <div class="bg-white rounded-xl p-5 border border-stone-200"><p class="font-bold mb-1">🔑 You need</p><p class="mb-0">Python 3.10+, Git, and the class API key from Brent.</p></div>
+    <div class="bg-white rounded-xl p-5 border border-stone-200"><p class="font-bold mb-1">🔑 You need</p><p class="mb-0">Python 3.10+, Git, and the class API key from your instructor.</p></div>
     <div class="bg-white rounded-xl p-5 border border-stone-200"><p class="font-bold mb-1">💸 Cost</p><p class="mb-0">About 10 cents per run of step 3 on the default model. Do not run step 3 more than 10 times.</p></div>
   </div>
 
@@ -527,7 +527,7 @@ passed, output = run_tests(workspace)            # CHECK: we decide, not the mod
   <ol class="steps">
     <li>Clone the course repo: <code>git clone https://github.com/BPMSTC/full-agent-stack-demo.git</code></li>
     <li>Open <code>units/01-agent-stack/demo/DEMO.md</code>.</li>
-    <li>Do setup steps 3 to 10 in <code>DEMO.md</code>. Use the class key from Brent.</li>
+    <li>Do setup steps 3 to 10 in <code>DEMO.md</code>. Use the class key from your instructor.</li>
     <li>Copy <code>units/01-agent-stack/demo/assignment/REPORT-TEMPLATE.md</code> to a new file named <code>unit01-report.md</code>. Fill in this file as you work.</li>
     <li>Run <code>python step1_tokens.py</code>.</li>
     <li>Open <code>step1_tokens.py</code>. Add two strings of your own to the <code>samples</code> list: one that you think uses few tokens, and one that you think uses many.</li>
@@ -562,8 +562,8 @@ passed, output = run_tests(workspace)            # CHECK: we decide, not the mod
     <li>Your changed <code>cart.py</code> (with your new bug, before the agent's fix) and your <code>ISSUE.md</code>.</li>
     <li><code>step3-output.txt</code>, the full terminal output of step 3.</li>
   </ol>
-  <p><strong>How it's graded:</strong> Brent grades in Blackboard. Your work is complete when every section of the report has your own results and answers, your bug makes a test fail, and your files match the list above. If the agent did <em>not</em> fix your bug, that's fine. Explain in the report what you think went wrong.</p>
-  <p class="text-sm text-stone-600"><strong>Key safety:</strong> never paste the class key into your report, your code, a screenshot, or a commit. If you think the key leaked, tell Brent right away.</p>
+  <p><strong>How it's graded:</strong> Your instructor grades this in Blackboard. Your work is complete when every section of the report has your own results and answers, your bug makes a test fail, and your files match the list above. If the agent did <em>not</em> fix your bug, that's fine. Explain in the report what you think went wrong.</p>
+  <p class="text-sm text-stone-600"><strong>Key safety:</strong> never paste the class key into your report, your code, a screenshot, or a commit. If you think the key leaked, tell your instructor right away.</p>
 
   <!-- Go Further -->
   <aside class="callout callout-further" aria-label="Go further (optional)">

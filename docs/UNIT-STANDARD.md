@@ -10,7 +10,7 @@ disagree, fix one of them so they match.
 units/NN-topic/
   index.html                 the lesson page (one file, no build step)
   demo/
-    DEMO.md                  run sheet for Brent: setup, in-class steps, troubleshooting, reset
+    DEMO.md                  run sheet for the instructor: setup, in-class steps, troubleshooting, reset
     requirements.txt         pinned ranges, e.g. anthropic>=2.17,<3
     common.py                shared plumbing: key, client, call_model, run_tests, workspace copy
     stepN_*.py               one script per idea, run in order in class
@@ -44,15 +44,18 @@ unit's main image.
 
 ## 3. Writing
 
-- Level 1 by default (Brent's 0 to 4 scale): plain words, define every term
+- Level 1 by default (the course's 0 to 4 scale): plain words, define every term
   and acronym the first time, one strong analogy per big idea, prose
   paragraphs instead of bullet lists. Don't show level labels to students.
 - Headings say something ("Why the Model Is Not the Agent"), never "Overview".
 - Procedures are numbered steps, one action per step, in simplified technical
   English (`ste-writer`). This applies to `DEMO.md` and assignment directions.
+- **No personal names** in anything students or demos see (pages, `DEMO.md`,
+  code, comments, `.env.example`, assignment files). Say "in class we will run
+  the demo", "your instructor", "the class key from your instructor".
 - No quizzes or knowledge checks on the page. No rubrics anywhere. The
   assignment still says what to build, what to hand in, and how it's graded
-  (Brent grades in Blackboard on completeness).
+  (the instructor grades in Blackboard on completeness).
 - Quote the source article only briefly, with credit to seeco. Write our own
   explanations, examples and code. Make our own diagrams.
 - Check prices, model names and features on the web before they go in a unit,
@@ -105,7 +108,7 @@ serif stack; body uses the system sans stack.
 
 - Python 3.10+, plain Anthropic Python SDK. Students write the agent loop
   themselves; later units move to the Claude Agent SDK. Claude Code is the tool
-  Brent uses to build and run the work.
+  the instructor uses to build and run the work.
 - The key comes from `ANTHROPIC_API_KEY`, read from the repo-root `.env`
   (`python-dotenv`). Ship `.env.example`, never a key. The class key's
   workspace has a spend limit in the Anthropic Console.
@@ -119,7 +122,7 @@ serif stack; body uses the system sans stack.
   prints a `VERDICT` line; the model's word is never the verdict.
 - Demos never edit `sample_project/`. They copy it to `workspace/` first, so a
   clean checkout always starts from the same state and the demo can be rerun.
-- **All Python is thoroughly commented** (Brent's standing rule, 2026-12-07).
+- **All Python is thoroughly commented** (standing rule, 2026-12-07).
   This covers demo scripts, `common.py`, sample projects, tests and student
   starter code. Every file opens with a docstring that says what it shows and
   how to run it. Every function has a docstring. Every meaningful line or
