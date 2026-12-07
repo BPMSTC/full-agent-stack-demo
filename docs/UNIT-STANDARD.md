@@ -10,7 +10,7 @@ disagree, fix one of them so they match.
 units/NN-topic/
   index.html                 the lesson page (one file, no build step)
   demo/
-    DEMO.md                  run sheet for Brent: setup, in-class steps, troubleshooting, reset
+    DEMO.md                  run sheet for the instructor: setup, in-class steps, troubleshooting, reset
     requirements.txt         pinned ranges, e.g. anthropic>=2.17,<3
     common.py                shared plumbing: key, client, call_model, run_tests, workspace copy
     stepN_*.py               one script per idea, run in order in class
@@ -44,15 +44,18 @@ unit's main image.
 
 ## 3. Writing
 
-- Level 1 by default (Brent's 0 to 4 scale): plain words, define every term
+- Level 1 by default (the course's 0 to 4 scale): plain words, define every term
   and acronym the first time, one strong analogy per big idea, prose
   paragraphs instead of bullet lists. Don't show level labels to students.
 - Headings say something ("Why the Model Is Not the Agent"), never "Overview".
 - Procedures are numbered steps, one action per step, in simplified technical
   English (`ste-writer`). This applies to `DEMO.md` and assignment directions.
+- **No personal names** in anything students or demos see (pages, `DEMO.md`,
+  code, comments, `.env.example`, assignment files). Say "in class we will run
+  the demo", "your instructor", "the class key from your instructor".
 - No quizzes or knowledge checks on the page. No rubrics anywhere. The
   assignment still says what to build, what to hand in, and how it's graded
-  (Brent grades in Blackboard on completeness).
+  (the instructor grades in Blackboard on completeness).
 - Quote the source article only briefly, with credit to seeco. Write our own
   explanations, examples and code. Make our own diagrams.
 - Check prices, model names and features on the web before they go in a unit,
@@ -60,8 +63,15 @@ unit's main image.
 
 ## 4. Page mechanics
 
-- One self-contained `index.html`: Tailwind CDN, highlight.js 11.9.0
-  (`atom-one-dark`), inline `<style>` and `<script>`. No other CSS files.
+> **Visual design lives in `DESIGN.md`** ("The Annotated Textbook", chosen
+> Dec 7, 2026; see `docs/IMPECCABLE.md`). It is the source of truth for colors,
+> type, layout and components. The mechanics here (single file, `.bb-shell`,
+> accessibility, required engagement) stay. `units/01-agent-stack/index.html` is
+> the reference build of the design.
+
+- One self-contained `index.html`: highlight.js 11.9.0 (light `github` theme),
+  fonts by `@import` from Google Fonts, inline `<style>` and `<script>`. No
+  Tailwind and no other CSS files: write scoped CSS from the `DESIGN.md` tokens.
 - All content sits inside one `<div class="bb-shell">` and all custom CSS is
   scoped under `.bb-shell`, so the page also works when pasted into
   Blackboard. No `position: fixed`, no `z-index: -1`, no `100vh`, no body
@@ -97,15 +107,15 @@ name next to its color.
 | Model | slate `#1e293b` | `--model` |
 
 Callouts use the WD1 colors: amber = best practice (`<aside>`), purple = Did
-You Know, indigo/teal = Go Further. Page background is warm paper
-`#fbf7f0`; hero and takeaway panels are dark navy `#141b2b`. Headings use a
-serif stack; body uses the system sans stack.
+You Know, emerald = info, teal = Go Further. Each has a full edge and an SVG
+icon, never a side stripe. Everything else about color (paper, ink, highlighter
+tints for glosses) is in `DESIGN.md`.
 
 ## 5. Demo code
 
 - Python 3.10+, plain Anthropic Python SDK. Students write the agent loop
   themselves; later units move to the Claude Agent SDK. Claude Code is the tool
-  Brent uses to build and run the work.
+  the instructor uses to build and run the work.
 - The key comes from `ANTHROPIC_API_KEY`, read from the repo-root `.env`
   (`python-dotenv`). Ship `.env.example`, never a key. The class key's
   workspace has a spend limit in the Anthropic Console.
@@ -119,8 +129,21 @@ serif stack; body uses the system sans stack.
   prints a `VERDICT` line; the model's word is never the verdict.
 - Demos never edit `sample_project/`. They copy it to `workspace/` first, so a
   clean checkout always starts from the same state and the demo can be rerun.
-- Comments explain what each part does in plain words, and label the layer
-  (`PROMPT`, `CONTEXT`, `HARNESS`, `LOOP`, `CHECK`, `GRAPH`).
+- **All Python is thoroughly commented** (standing rule, 2026-12-07).
+  This covers demo scripts, `common.py`, sample projects, tests and student
+  starter code. Every file opens with a docstring that says what it shows and
+  how to run it. Every function has a docstring. Every meaningful line or
+  small block has a comment in plain words that says what it does *and why*,
+  including what each argument of a library call means (e.g. each
+  `subprocess.run` option). Write for a student who knows Python syntax but is
+  new to agents. Label the layer (`PROMPT`, `CONTEXT`, `HARNESS`, `LOOP`,
+  `CHECK`, `GRAPH`) and mark the split between `MODEL WORK` (the line that calls
+  the model) and `CODE WORK` (deterministic code: tools, walls, counting, the
+  verdict).
+- Model work vs code work: the model gets judgment over messy input; any job
+  with one right answer (running tests, arithmetic, path checks, stop rules,
+  the final verdict) is deterministic code. Every unit's page and demo keep
+  that split visible.
 - `tests/test_offline.py` must pass with no key (`python -m pytest tests`).
 - A unit's demo must run start to finish in one class sitting (about 25
   minutes) and cost cents, not dollars.
@@ -128,12 +151,13 @@ serif stack; body uses the system sans stack.
 ## 6. Ship checklist
 
 1. `python -m pytest tests` passes in `demo/` with no key set.
-2. Every script runs start to finish with the class key, and `DEMO.md` steps
+2. Every Python file meets the commenting rule in section 5.
+3. Every script runs start to finish with the class key, and `DEMO.md` steps
    match what it prints.
-3. The page has all four parts in order, the playground, Go Further, Did You
+4. The page has all four parts in order, the playground, Go Further, Did You
    Know, Key Takeaway and 3+ described links.
-4. Every image has `alt` and a credit; every SVG has `title` and `desc`.
-5. Tab through the whole page: every control is reachable and shows focus.
-6. Prices and model names were checked on the web this term; the date is on
+5. Every image has `alt` and a credit; every SVG has `title` and `desc`.
+6. Tab through the whole page: every control is reachable and shows focus.
+7. Prices and model names were checked on the web this term; the date is on
    the page.
-7. No key, no `.env`, no `workspace/` in the commit.
+8. No key, no `.env`, no `workspace/` in the commit.

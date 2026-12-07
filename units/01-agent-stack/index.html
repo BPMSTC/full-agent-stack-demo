@@ -4,221 +4,382 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Unit 1: The Agent Stack, and Why the Model Is Not the Agent</title>
-<script src="https://cdn.tailwindcss.com"></script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <style>
+  /* Fonts are imported here, inside <style>, so they still load if Blackboard strips <head> links. */
+  @import url('https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Atkinson+Hyperlegible+Next:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
   /* ------------------------------------------------------------------
-     Course page standard (see docs/UNIT-STANDARD.md).
+     Design system: DESIGN.md, "The Annotated Textbook".
+     Page mechanics: docs/UNIT-STANDARD.md.
      Every rule is scoped under .bb-shell so the page also works when
-     Blackboard pastes it in as a fragment.
+     Blackboard inserts it as a fragment. No Tailwind, no external CSS.
      ------------------------------------------------------------------ */
   .bb-shell {
-    /* Five-layer palette: the same color means the same layer in every unit.
-       Color is never the only signal: every use also carries the layer's name. */
-    --prompt: #be123c;   /* rose   */
-    --context: #c2410c;  /* orange */
-    --harness: #15803d;  /* green  */
-    --loop: #0369a1;     /* sky    */
-    --graph: #6d28d9;    /* violet */
-    --model: #1e293b;    /* slate core */
-    --paper: #fbf7f0;
-    --ink: #1b2333;
-    --muted: #4b5563;
+    /* Paper and ink */
+    --paper: #fbf8f1; --raised: #ffffff; --deep: #f2ede1;
+    --ink: #1f1d1a; --text: #2b2925; --muted: #57534b; --mink: #4a463f;
+    --rule: #ddd5c4; --focus: #1d4ed8; --link: #1d4ed8;
+    /* Five layers + the model: the same color means the same layer in every unit. */
+    --prompt: #be123c; --context: #c2410c; --harness: #15803d;
+    --loop: #0369a1; --graph: #6d28d9; --model: #1e293b;
+    /* Highlighter tints for glossed terms */
+    --g-prompt: #ffe4e6; --g-context: #ffedd5; --g-harness: #dcfce7;
+    --g-loop: #e0f2fe; --g-graph: #ede9fe; --g-model: #e2e8f0; --g-plain: #fde68a;
+    /* Type */
+    --serif: "Literata", "Iowan Old Style", Georgia, serif;
+    --sans: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    /* The working margin */
+    --margin: 16rem; --gutter: 3rem;
+
     position: relative; isolation: isolate; overflow: hidden;
-    background: var(--paper); color: var(--ink);
-    font-family: ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    line-height: 1.65; border-radius: 1.25rem;
+    max-width: 66rem; margin: 0 auto;
+    background: var(--paper); color: var(--text);
+    border: 1px solid var(--rule); border-radius: 6px;
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.65;
+    caret-color: var(--ink); accent-color: var(--ink);
+    -webkit-font-smoothing: antialiased;
   }
-  .bb-shell .serif { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; }
-  .bb-shell h2 { font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif; font-size: 2rem; line-height: 1.2; font-weight: 700; margin: 0 0 1rem; }
-  .bb-shell h3 { font-size: 1.3rem; font-weight: 700; margin: 2rem 0 .6rem; }
-  .bb-shell p { margin: 0 0 1rem; max-width: 72ch; }
-  .bb-shell a { color: #1d4ed8; text-decoration: underline; text-underline-offset: 3px; }
-  .bb-shell :focus-visible { outline: 3px solid #f59e0b; outline-offset: 3px; border-radius: 6px; }
-  .bb-shell .skip { position: absolute; left: 1rem; top: -4rem; background: #111827; color: #fff; padding: .6rem 1rem; border-radius: .5rem; z-index: 5; }
+  .bb-shell *, .bb-shell *::before, .bb-shell *::after { box-sizing: border-box; }
+  .bb-shell ::selection { background: var(--g-plain); color: var(--ink); }
+  .bb-shell [hidden], .bb-shell .hidden { display: none !important; }
+  .bb-shell .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* Page column: on wide screens the right padding becomes the working margin. */
+  .bb-shell .page { padding: 2rem 1.25rem 3rem; }
+  @media (min-width: 700px) { .bb-shell .page { padding: 3rem 3rem 4rem; } }
+  @media (min-width: 1100px) { .bb-shell .page { padding-right: calc(3rem + var(--margin) + var(--gutter)); } }
+
+  /* Running text */
+  .bb-shell p, .bb-shell li { max-width: 66ch; }
+  .bb-shell p { margin: 0 0 1.1rem; }
+  .bb-shell a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .bb-shell a:hover { text-decoration-thickness: 2px; }
+  .bb-shell :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+  .bb-shell strong { font-weight: 700; color: var(--ink); }
+  .bb-shell q { font-style: italic; }
+  .bb-shell .skip { position: absolute; left: 1rem; top: -4rem; z-index: 5; background: var(--ink); color: var(--paper); padding: .6rem 1rem; border-radius: 4px; font: 700 .9rem/1.2 var(--sans); }
   .bb-shell .skip:focus { top: 1rem; }
-  .bb-shell code:not(.hljs) { background: #efe7da; padding: .05rem .35rem; border-radius: .3rem; font-size: .92em; }
-  .bb-shell pre { border-radius: .8rem; margin: 0 0 1rem; font-size: .88rem; }
 
-  /* Part markers: every unit has the same four parts in the same order. */
-  .bb-shell .part-tag { display: inline-flex; gap: .5rem; align-items: center; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .78rem; padding: .3rem .7rem; border-radius: 999px; background: var(--ink); color: #fff; }
-  .bb-shell .part { padding: 3.5rem 0; border-top: 2px dashed #d6cbb8; }
+  /* Headings */
+  .bb-shell h1, .bb-shell h2, .bb-shell h3 { color: var(--ink); font-family: var(--serif); text-wrap: balance; }
+  .bb-shell h1 { font-size: clamp(2.1rem, 1.6rem + 2vw, 3.1rem); line-height: 1.1; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+  .bb-shell h2 { font-size: clamp(1.6rem, 1.35rem + 1vw, 2rem); line-height: 1.2; font-weight: 700; margin: 0 0 1.1rem; }
+  .bb-shell h2 .secno { font-weight: 400; color: var(--muted); margin-right: .45em; font-variant-numeric: lining-nums; }
+  .bb-shell h3 { font-size: 1.3rem; line-height: 1.3; font-weight: 700; margin: 3rem 0 .8rem; clear: both; }
+  .bb-shell h4.sub { font: italic 400 1.15rem/1.4 var(--serif); color: var(--ink); margin: 2rem 0 .5rem; }
+  .bb-shell .part { margin-top: 4.5rem; padding-top: 3rem; border-top: 1px solid var(--rule); clear: both; }
 
-  /* Layer chips */
-  .bb-shell .chip { display: inline-block; font-weight: 700; font-size: .8rem; padding: .1rem .55rem; border-radius: .4rem; color: #fff; }
+  /* Chapter opener */
+  .bb-shell .opener { display: flex; flex-direction: column; padding-bottom: 2.25rem; margin-bottom: 2.5rem; border-bottom: 3px double var(--ink); }
+  .bb-shell .opener-title { display: flex; gap: 1.25rem; align-items: flex-start; }
+  .bb-shell .numeral { font: 400 clamp(4rem, 3rem + 4vw, 6rem)/.85 var(--serif); color: var(--ink); font-variant-numeric: lining-nums; padding-right: 1.25rem; border-right: 1px solid var(--rule); }
+  .bb-shell .meta { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin: .8rem 0 0; }
+  .bb-shell .standfirst { font: italic 400 1.25rem/1.55 var(--serif); color: var(--text); margin: 1.5rem 0 0; }
+  .bb-shell .contents { font-family: var(--sans); margin-top: 1.5rem; order: 4; }
+  @media (min-width: 1100px) { .bb-shell .opener { display: block; } }
+  .bb-shell .contents-h { font: 700 .875rem/1.3 var(--sans); color: var(--ink); margin: 0 0 .4rem; }
+  .bb-shell .contents ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+  .bb-shell .contents li { border-bottom: 1px solid var(--rule); }
+  .bb-shell .contents a { display: flex; gap: .6rem; padding: .35rem 0; color: var(--ink); text-decoration: none; font-size: .9375rem; }
+  .bb-shell .contents a:hover span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .contents .tocno { color: var(--muted); min-width: 2rem; font-variant-numeric: tabular-nums; }
+
+  /* Glosses: a defined term gets a highlighter band in its layer's tint. */
+  .bb-shell dfn { font-style: normal; font-weight: 600; color: var(--ink); background: linear-gradient(transparent 42%, var(--gl, var(--g-plain)) 42%); padding: 0 .12em; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .bb-shell .g-prompt { --gl: var(--g-prompt); } .bb-shell .g-context { --gl: var(--g-context); }
+  .bb-shell .g-harness { --gl: var(--g-harness); } .bb-shell .g-loop { --gl: var(--g-loop); }
+  .bb-shell .g-graph { --gl: var(--g-graph); } .bb-shell .g-model { --gl: var(--g-model); }
+
+  /* Side notes: in the margin on wide screens, a small note under the paragraph on narrow ones. */
+  .bb-shell .sidenote, .bb-shell .marginfig {
+    display: block; font: 400 .9375rem/1.5 var(--sans); color: var(--mink);
+    margin: .6rem 0 1.1rem; padding: .65rem .85rem;
+    background: var(--deep); border: 1px solid var(--rule); border-radius: 4px; max-width: 66ch;
+  }
+  .bb-shell .sidenote b { color: var(--ink); }
+  .bb-shell .sidenote .t-prompt { color: var(--prompt); } .bb-shell .sidenote .t-context { color: var(--context); }
+  .bb-shell .sidenote .t-harness { color: var(--harness); } .bb-shell .sidenote .t-loop { color: var(--loop); }
+  .bb-shell .sidenote .t-graph { color: var(--graph); }
+  .bb-shell .marginfig { background: none; border: 0; padding: 0; margin: 0 0 1.5rem; }
+  .bb-shell .marginfig img { display: block; width: 100%; max-width: 26rem; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--raised); }
+  .bb-shell .marginfig figcaption { margin-top: .5rem; color: var(--muted); }
+  @media (min-width: 1100px) {
+    .bb-shell .sidenote, .bb-shell .marginfig, .bb-shell .contents.in-margin {
+      float: right; clear: right; width: var(--margin);
+      margin: .2rem calc(-1 * (var(--margin) + var(--gutter))) 1.25rem 0;
+      padding: 0; background: none; border: 0; position: relative;
+    }
+    .bb-shell .contents.in-margin { margin-top: 0; }
+    .bb-shell .page .wide { margin-right: calc(-1 * (var(--margin) + var(--gutter))); clear: both; }
+  }
+
+  /* Figures */
+  .bb-shell .fig { margin: 2.25rem 0; }
+  .bb-shell .fig svg:not(.ic) { display: block; width: 100%; height: auto; }
+  .bb-shell .fig svg text { font-family: var(--sans); }
+  .bb-shell figcaption { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin-top: .7rem; max-width: 66ch; }
+  .bb-shell .fignum { font-weight: 700; color: var(--ink); margin-right: .35em; }
+
+  /* Interactive panels */
+  .bb-shell .panel { background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 1.5rem; margin: 2.25rem 0; }
+  .bb-shell .panel-h { font: 700 1.05rem/1.35 var(--sans); color: var(--ink); margin: 0 0 .5rem; }
+  .bb-shell .panel-h .num { font-weight: 400; color: var(--muted); margin-right: .5em; }
+  .bb-shell .help { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); }
+  .bb-shell .cols { display: grid; gap: 1.5rem; }
+  @media (min-width: 760px) { .bb-shell .cols-2 { grid-template-columns: 1fr 1fr; } .bb-shell .cols-3-2 { grid-template-columns: 3fr 2fr; } }
+  .bb-shell .row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+
+  /* Buttons and fields */
+  .bb-shell .btn { display: inline-flex; align-items: center; gap: .45rem; font: 700 .875rem/1.2 var(--sans); padding: 9px 16px; border: 1.5px solid var(--ink); background: var(--raised); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  .bb-shell .btn:hover { background: var(--deep); text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .btn[aria-pressed="true"], .bb-shell .btn-primary { background: var(--ink); color: var(--paper); }
+  .bb-shell .btn[aria-pressed="true"]:hover, .bb-shell .btn-primary:hover { background: #3a3631; }
+  .bb-shell .btn:disabled { opacity: .5; cursor: not-allowed; text-decoration: none; }
+  .bb-shell .btn .chk { display: none; } .bb-shell .btn[aria-pressed="true"] .chk { display: inline; }
+  .bb-shell .ic { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bb-shell .lbl { display: block; font: 700 .9rem/1.4 var(--sans); color: var(--ink); margin: 0 0 .35rem; }
+  .bb-shell .field { display: block; width: 100%; font: 400 .9rem/1.5 var(--mono); color: var(--ink); background: var(--raised); padding: .6rem .7rem; border: 1.5px solid var(--rule); border-radius: 4px; }
+  .bb-shell .field:hover { border-color: var(--ink); }
+  .bb-shell select.field, .bb-shell input.field { font-family: var(--sans); font-size: .95rem; }
+  .bb-shell input[type="range"] { width: 100%; }
+  .bb-shell output { font-variant-numeric: tabular-nums; }
+  .bb-shell .form-row { margin-bottom: 1.1rem; }
+
+  /* Layer chips: the layer's name is always written inside. */
+  .bb-shell .chip { display: inline-block; font: 700 .8rem/1.45 var(--sans); padding: 1px 7px; border-radius: 3px; color: #fff; white-space: nowrap; vertical-align: .08em; }
   .bb-shell .c-prompt { background: var(--prompt); } .bb-shell .c-context { background: var(--context); }
   .bb-shell .c-harness { background: var(--harness); } .bb-shell .c-loop { background: var(--loop); }
   .bb-shell .c-graph { background: var(--graph); } .bb-shell .c-model { background: var(--model); }
 
-  /* Callouts (WD1 colors): amber = best practice, purple = Did You Know, indigo/teal = Go Further */
-  .bb-shell .callout { border-left: 6px solid; border-radius: .8rem; padding: 1.1rem 1.3rem; margin: 1.5rem 0; }
-  .bb-shell .callout-tip { background: #fff7e6; border-color: #d97706; }
-  .bb-shell .callout-dyk { background: #f5f0ff; border-color: #7c3aed; }
-  .bb-shell .callout-further { background: linear-gradient(135deg, #eef2ff, #e6fffb); border-color: #0f766e; }
-  .bb-shell .callout-label { font-weight: 800; text-transform: uppercase; letter-spacing: .07em; font-size: .78rem; display: block; margin-bottom: .35rem; }
+  /* Callouts: WD1 meanings, a full edge (never a side stripe) and an SVG icon. */
+  .bb-shell .callout { display: grid; grid-template-columns: 1.4rem 1fr; column-gap: .8rem; padding: 18px 22px; margin: 2.25rem 0; background: var(--cbg); border: 1.5px solid var(--cedge); border-radius: 6px; clear: both; }
+  .bb-shell .callout > .ic { grid-row: 1 / span 9; width: 1.35rem; height: 1.35rem; color: var(--cedge); margin-top: .15rem; }
+  .bb-shell .callout > :not(.ic) { grid-column: 2; }
+  .bb-shell .callout-label { font: 700 .9rem/1.35 var(--sans); color: var(--cink); margin: 0 0 .35rem; }
+  .bb-shell .callout p:last-child { margin-bottom: 0; }
+  .bb-shell .callout-tip { --cbg: #fff4dc; --cedge: #b45309; --cink: #7c2d12; }
+  .bb-shell .callout-dyk { --cbg: #f3eefe; --cedge: #7c3aed; --cink: #4c1d95; }
+  .bb-shell .callout-info { --cbg: #e9f8f0; --cedge: #047857; --cink: #064e3b; }
+  .bb-shell .callout-further { --cbg: #e6f4f3; --cedge: #0f766e; --cink: #134e4a; }
+  .bb-shell .principle { font-size: 1.2rem; line-height: 1.55; }
 
-  /* Buttons */
-  .bb-shell .btn { display: inline-flex; align-items: center; gap: .4rem; border: 2px solid var(--ink); background: #fff; color: var(--ink); font-weight: 700; padding: .45rem .9rem; border-radius: .6rem; cursor: pointer; transition: transform .12s; }
-  .bb-shell .btn:hover { transform: translateY(-1px); }
-  .bb-shell .btn[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  /* Tables, set like a book: strong rules top and bottom, hairlines between rows. */
+  .bb-shell .tbl-wrap { overflow-x: auto; margin: 2.25rem 0; }
+  .bb-shell .tbl { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.5; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+  .bb-shell .tbl caption { caption-side: top; text-align: left; font: 400 .9375rem/1.45 var(--sans); color: var(--muted); padding-bottom: .55rem; }
+  .bb-shell .tbl caption b { color: var(--ink); margin-right: .35em; }
+  .bb-shell .tbl th { font: 700 .875rem/1.35 var(--sans); color: var(--ink); text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
+  .bb-shell .tbl tbody th { font-weight: 700; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell .tbl td { padding: .6rem .75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell .tbl tbody tr:last-child td, .bb-shell .tbl tbody tr:last-child th { border-bottom: 0; }
+  .bb-shell .tbl .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; font-family: var(--sans); }
+  .bb-shell .tbl-tight td, .bb-shell .tbl-tight th { padding: .45rem .5rem; }
 
-  /* Token playground */
-  .bb-shell .tok { display: inline-block; padding: .1rem .2rem; margin: .1rem .08rem; border-radius: .3rem; font-family: ui-monospace, Consolas, monospace; font-size: .95rem; white-space: pre; border-bottom: 3px solid rgba(0,0,0,.25); }
+  /* Code */
+  .bb-shell pre { margin: 1.4rem 0 1.6rem; background: var(--deep); border: 1px solid var(--rule); border-radius: 6px; overflow-x: auto; clear: both; }
+  .bb-shell pre code { display: block; padding: 16px 20px; font: 400 .875rem/1.6 var(--mono); color: var(--ink); background: transparent; }
+  .bb-shell :not(pre) > code { font-family: var(--mono); font-size: .84em; background: var(--deep); border: 1px solid var(--rule); padding: .02em .32em; border-radius: 3px; }
+  .bb-shell .hljs-comment { color: #57534b; font-style: italic; }
+  .bb-shell .hljs-keyword, .bb-shell .hljs-literal { color: #7a1f3d; font-weight: 600; }
+  .bb-shell .hljs-string { color: #7a4a00; }
+  .bb-shell .hljs-number { color: #0d5c63; }
+  .bb-shell .hljs-title, .bb-shell .hljs-title.function_ { color: #1e3a8a; }
+  .bb-shell .hljs-built_in { color: #5b2e86; }
+  .bb-shell .terminal { background: #1f1d1a; color: #ede8dc; font: 400 .85rem/1.55 var(--mono); border-radius: 6px; padding: 16px 20px; white-space: pre-wrap; min-height: 16rem; margin: 0; }
+  .bb-shell .terminal .ok { color: #86efac; } .bb-shell .terminal .bad { color: #fca5a5; } .bb-shell .terminal .dim { color: #a8a29e; }
 
-  /* Next-token picker bars */
-  .bb-shell .cand { display: grid; grid-template-columns: 9rem 1fr 3.5rem; align-items: center; gap: .6rem; width: 100%; text-align: left; background: #fff; border: 2px solid #e5dccb; border-radius: .6rem; padding: .35rem .6rem; margin-bottom: .4rem; cursor: pointer; }
-  .bb-shell .cand:hover { border-color: var(--loop); }
-  .bb-shell .bar { height: .8rem; border-radius: 999px; background: linear-gradient(90deg, var(--loop), #38bdf8); }
+  /* Numbered procedures */
+  .bb-shell ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 1.5rem; }
+  .bb-shell ol.steps > li { counter-increment: s; position: relative; padding: .3rem 0 .3rem 2.6rem; }
+  .bb-shell ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .5rem; width: 1.7rem; height: 1.7rem; border: 1.5px solid var(--ink); border-radius: 50%; font: 700 .8rem/1.55rem var(--sans); text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
 
-  /* Layer diagram */
+  /* Interactive 1.1: tokens */
+  .bb-shell .tok-out { margin-top: .8rem; padding: .75rem; min-height: 3rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; }
+  .bb-shell .tok { display: inline-block; padding: .08rem .2rem; margin: .12rem .06rem; border-radius: 3px; font: 400 .92rem/1.4 var(--mono); color: var(--ink); white-space: pre; }
+  .bb-shell .tok-count { font: 700 .95rem/1.5 var(--sans); color: var(--ink); margin: .6rem 0 0; }
+
+  /* Interactive 1.2: next token */
+  .bb-shell .nt-text { font: 400 1.5rem/1.4 var(--serif); color: var(--ink); padding: .9rem 1rem; background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; margin: .75rem 0; }
+  .bb-shell .cand { display: grid; grid-template-columns: 8.5rem 1fr 3rem; align-items: center; gap: .6rem; width: 100%; text-align: left; font-family: var(--sans); background: var(--raised); color: var(--ink); border: 1.5px solid var(--rule); border-radius: 4px; padding: .4rem .6rem; margin-bottom: .4rem; cursor: pointer; }
+  .bb-shell .cand:hover { border-color: var(--ink); }
+  .bb-shell .cand .w { font: 600 .9rem/1.3 var(--mono); }
+  .bb-shell .cand .p { text-align: right; font-size: .85rem; font-variant-numeric: tabular-nums; }
+  .bb-shell .bar { height: .7rem; border-radius: 2px; background: var(--model); }
+  .bb-shell .nt-done { font: 700 .95rem/1.5 var(--sans); color: #064e3b; }
+
+  /* Interactive 1.3: the same question three times */
+  .bb-shell .res-list { list-style: none; padding: 0; margin: 0; }
+  .bb-shell .res { font: 400 .85rem/1.5 var(--mono); padding: .5rem .65rem; border-radius: 4px; margin-bottom: .5rem; border: 1px solid; max-width: none; }
+  .bb-shell .res-code { background: #fdecef; border-color: #f2b8c4; color: #6b1026; }
+  .bb-shell .res-model { background: var(--g-model); border-color: #cbd5e1; color: var(--model); }
+  .bb-shell .col-h { font: 700 .95rem/1.5 var(--sans); color: var(--ink); margin: 0 0 .5rem; }
+
+  /* Figure 1.6: layer explorer */
   .bb-shell .layer-hit { cursor: pointer; }
-  .bb-shell .layer-hit:focus-visible rect, .bb-shell .layer-hit:hover rect { stroke-width: 6; }
+  .bb-shell .layer-hit:hover rect, .bb-shell .layer-hit:focus-visible rect { stroke-width: 6; }
+  .bb-shell .layer-panel { font-family: var(--sans); font-size: 1rem; }
+  .bb-shell .layer-q { font: italic 400 1.25rem/1.4 var(--serif); color: var(--ink); }
+  .bb-shell details { background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: .6rem .8rem; margin-bottom: .8rem; }
+  .bb-shell summary { font-weight: 700; cursor: pointer; color: var(--ink); }
 
-  /* Practice chart bars */
-  .bb-shell .turnbar { background: var(--context); border-radius: .25rem .25rem 0 0; min-height: 2px; flex: 1; }
+  /* Interactive 1.5: cost playground chart */
+  .bb-shell .chart { display: flex; align-items: flex-end; gap: 3px; height: 12rem; padding: 4px; border-left: 1.5px solid var(--ink); border-bottom: 1.5px solid var(--ink); }
+  .bb-shell .turnbar { flex: 1; min-height: 2px; background: var(--context); border-radius: 2px 2px 0 0; }
 
-  .bb-shell .terminal { background: #0f172a; color: #e2e8f0; font-family: ui-monospace, Consolas, monospace; font-size: .85rem; border-radius: .8rem; padding: 1rem 1.2rem; white-space: pre-wrap; line-height: 1.5; min-height: 16rem; }
-  .bb-shell .terminal .ok { color: #4ade80; } .bb-shell .terminal .bad { color: #f87171; } .bb-shell .terminal .dim { color: #94a3b8; }
+  /* End matter */
+  .bb-shell .takeaway { margin: 3rem 0; padding: 1.5rem 0; border-top: 3px double var(--ink); border-bottom: 3px double var(--ink); clear: both; }
+  .bb-shell .takeaway h2 { font-size: 1.35rem; margin-bottom: .6rem; }
+  .bb-shell .takeaway p { font-size: 1.2rem; line-height: 1.6; margin: 0; }
+  .bb-shell .reading { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+  .bb-shell .reading li { padding: .9rem 0; border-bottom: 1px solid var(--rule); max-width: 70ch; }
+  .bb-shell .reading a { font-weight: 700; }
+  .bb-shell .reading .desc { display: block; font: 400 .98rem/1.55 var(--sans); color: var(--text); margin-top: .25rem; }
+  .bb-shell footer { padding: 1.5rem 1.25rem 2rem; border-top: 1px solid var(--rule); font: 400 .875rem/1.55 var(--sans); color: var(--muted); }
+  @media (min-width: 700px) { .bb-shell footer { padding: 1.5rem 3rem 2rem; } }
 
-  .bb-shell ol.steps { counter-reset: s; list-style: none; padding: 0; margin: 0 0 1rem; }
-  .bb-shell ol.steps > li { counter-increment: s; position: relative; padding: .35rem 0 .35rem 2.6rem; max-width: 75ch; }
-  .bb-shell ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .3rem; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: .85rem; display: grid; place-items: center; }
-
-  .bb-shell .hero-deco { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+  /* The one authored motion: data flowing along the loop figure's arrows. */
   @media (prefers-reduced-motion: no-preference) {
-    .bb-shell .pulse { animation: pulse 3s ease-in-out infinite; }
-    @keyframes pulse { 50% { opacity: .55; } }
     .bb-shell .flow { stroke-dasharray: 8 8; animation: flow 1.2s linear infinite; }
     @keyframes flow { to { stroke-dashoffset: -16; } }
   }
 </style>
 </head>
-<body class="bg-stone-200 p-2 sm:p-6">
-<div class="bb-shell max-w-6xl mx-auto shadow-xl">
+<body style="margin:0;padding:12px;background:#e8e2d4">
+<div class="bb-shell">
 <a class="skip" href="#main">Skip to main content</a>
 
-<!-- ============================ HERO ============================ -->
-<header class="relative px-6 sm:px-12 pt-12 pb-14 text-white" style="background:#141b2b">
-  <svg class="hero-deco" viewBox="0 0 1200 420" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-    <rect x="640" y="30" width="520" height="360" rx="28" fill="none" stroke="#15803d" stroke-width="3" opacity=".7"/>
-    <rect x="680" y="70" width="440" height="280" rx="24" fill="none" stroke="#6d28d9" stroke-width="3" opacity=".7"/>
-    <rect x="720" y="110" width="360" height="200" rx="20" fill="none" stroke="#0369a1" stroke-width="3" opacity=".8"/>
-    <rect x="760" y="150" width="280" height="120" rx="16" fill="none" stroke="#c2410c" stroke-width="3" opacity=".9"/>
-    <rect x="800" y="185" width="200" height="50" rx="12" fill="#be123c" opacity=".9"/>
-    <circle class="pulse" cx="900" cy="210" r="12" fill="#fff"/>
-  </svg>
-  <div class="relative z-10 max-w-2xl">
-    <p class="uppercase tracking-widest text-sm font-bold text-amber-300 mb-3">Unit 1 · Week 1 · The Full Agent Stack</p>
-    <h1 class="serif text-4xl sm:text-5xl font-bold leading-tight mb-5">The Agent Stack: Why the Model Is Not the Agent</h1>
-    <p class="text-lg text-slate-200 mb-6" style="max-width:60ch">This week you'll learn what a large language model actually does, one token at a time, and why it is only one part of an AI agent. By Friday you'll be able to name the five layers that wrap around the model, and you'll have watched the same model fail on its own and succeed inside an agent.</p>
-    <nav aria-label="Parts of this unit" class="flex flex-wrap gap-2">
-      <a href="#theory" class="no-underline bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 rounded-lg font-semibold" style="color:#fff;text-decoration:none">1 · Theory</a>
-      <a href="#connection" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg font-semibold" style="color:#fff;text-decoration:none">2 · Connection</a>
-      <a href="#demo" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg font-semibold" style="color:#fff;text-decoration:none">3 · Live demo</a>
-      <a href="#practice" class="bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-lg font-semibold" style="color:#fff;text-decoration:none">Try it</a>
-      <a href="#assignment" class="bg-amber-400 hover:bg-amber-300 px-3 py-1.5 rounded-lg font-bold" style="color:#141b2b;text-decoration:none">4 · Assignment</a>
-    </nav>
+<!-- Icon sprite: one stroke width, drawn in the color of its context. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01M16 16h.01M12 12h.01M16 8h.01M8 16h.01"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+</svg>
+
+<div class="page">
+
+<!-- ============================ CHAPTER OPENER ============================ -->
+<header class="opener">
+  <nav class="contents in-margin" aria-labelledby="toc-h">
+    <p class="contents-h" id="toc-h">In this unit</p>
+    <ol>
+      <li><a href="#theory"><span class="tocno">1.1</span><span>Theory</span></a></li>
+      <li><a href="#connection"><span class="tocno">1.2</span><span>Connection</span></a></li>
+      <li><a href="#demo"><span class="tocno">1.3</span><span>Live demo</span></a></li>
+      <li><a href="#practice"><span class="tocno">1.4</span><span>Try it</span></a></li>
+      <li><a href="#assignment"><span class="tocno">1.5</span><span>Assignment</span></a></li>
+      <li><a href="#more-h"><span class="tocno"></span><span>For more information</span></a></li>
+    </ol>
+  </nav>
+  <div class="opener-title">
+    <span class="numeral" aria-hidden="true">1</span>
+    <div>
+      <h1>The Agent Stack: Why the Model Is Not the Agent</h1>
+      <p class="meta">Unit 1 of 9 · Week 1 · The Full Agent Stack</p>
+    </div>
   </div>
+  <p class="standfirst">This week you'll learn what a large language model actually does, one token at a time, and why it is only one part of an AI agent. By Friday you'll be able to name the five layers that wrap around the model, and you'll have watched the same model fail on its own and succeed inside an agent.</p>
 </header>
 
-<main id="main" class="px-6 sm:px-12">
+<main id="main">
 
-<!-- ============================ HOOK ============================ -->
-<section aria-labelledby="hook-h" class="py-12 grid md:grid-cols-5 gap-8 items-center">
-  <figure class="md:col-span-2 m-0">
+<!-- ============================ OPENING ============================ -->
+<section aria-labelledby="hook-h">
+  <h2 id="hook-h">Are You the Person in the Box?</h2>
+  <figure class="marginfig">
     <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Racknitz_-_The_Turk_3.jpg/960px-Racknitz_-_The_Turk_3.jpg"
          alt="An 18th-century engraving of the chess-playing machine called the Turk, drawn as a cutaway. A mechanical figure sits on top of a wooden cabinet, and a hidden human operator sits inside the cabinet, working the figure's moves."
-         class="w-full rounded-xl shadow-lg border-4 border-white" loading="lazy" width="960" height="874"
-         onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'p-6 rounded-xl bg-stone-100 text-sm',textContent:'[Image: an engraving of the Turk, a fake chess-playing machine with a person hidden inside.]'}))">
-    <figcaption class="text-sm text-stone-600 mt-2">The Turk, a "chess-playing machine" from 1770, drawn with its secret showing. Engraving by Joseph Racknitz (1789). Public domain, via <a href="https://commons.wikimedia.org/wiki/File:Racknitz_-_The_Turk_3.jpg">Wikimedia Commons</a>.</figcaption>
+         loading="lazy" width="960" height="874"
+         onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'help',textContent:'[Image: an engraving of the Turk, a fake chess-playing machine with a person hidden inside.]'}))">
+    <figcaption><span class="fignum">Figure 1.1</span>The Turk, a "chess-playing machine" from 1770, drawn with its secret showing. Engraving by Joseph Racknitz (1789). Public domain, via <a href="https://commons.wikimedia.org/wiki/File:Racknitz_-_The_Turk_3.jpg">Wikimedia Commons</a>.</figcaption>
   </figure>
-  <div class="md:col-span-3">
-    <h2 id="hook-h">Are You the Person in the Box?</h2>
-    <p>In 1770 a machine called the Turk toured Europe and beat almost everyone it played at chess. Crowds believed the machine was thinking. It wasn't. A human chess master sat folded up inside the cabinet, making every move.</p>
-    <p>Most "AI agents" people use today work the same way, and the hidden person is <strong>you</strong>. The model writes some code. You read it, paste it into your project, run the tests, see what broke, and type back an explanation. Then it tries again. The model looks smart, but you are doing three jobs it was never given: giving it a place to work, telling it whether it was right, and deciding what happens next.</p>
-    <p class="font-semibold">This course is about building the rest of the machine, so the person can climb out of the box.</p>
-  </div>
+  <p>In 1770 a machine called the Turk toured Europe and beat almost everyone it played at chess. Crowds believed the machine was thinking. It wasn't. A human chess master sat folded up inside the cabinet, making every move (Figure 1.1).</p>
+  <p>Most "AI agents" people use today work the same way, and the hidden person is <strong>you</strong>. The model writes some code. You read it, paste it into your project, run the tests, see what broke, and type back an explanation. Then it tries again. The model looks smart, but you are doing three jobs it was never given: giving it a place to work, telling it whether it was right, and deciding what happens next.</p>
+  <p><strong>This course is about building the rest of the machine, so the person can climb out of the box.</strong></p>
 </section>
 
-<!-- ============================ PART 1: THEORY ============================ -->
+<!-- ============================ 1.1 THEORY ============================ -->
 <section id="theory" class="part" aria-labelledby="theory-h">
-  <span class="part-tag">Part 1 · Theory</span>
-  <h2 id="theory-h" class="mt-4">What a Large Language Model Really Does</h2>
-  <p>Let's start with a quick refresher, because everything else in this course sits on top of it. A <strong>large language model (LLM)</strong> is a program trained on a huge amount of text to do one job: given some text, predict what text comes next. Claude, GPT and Gemini are all large language models. When people say "the model," this is what they mean.</p>
-  <p>Here's the key idea: the model never sees letters or words the way you do. It sees <strong>tokens</strong>. A token is a small chunk of text, often a whole short word, sometimes part of a long word, sometimes a single symbol. "Hello" might be one token, while "antidisestablishmentarianism" gets split into several. Tokens matter to you as a developer for two practical reasons. You pay for every token that goes in and every token that comes out, and every model has a <strong>context window</strong>, which is the maximum number of tokens it can read in one request.</p>
+  <h2 id="theory-h"><span class="secno">1.1</span>Theory: What a Model Does, and What It Can't</h2>
+  <p>Let's start with a quick refresher, because everything else in this course sits on top of it. A <dfn class="g-model">large language model (LLM)</dfn> is a program trained on a huge amount of text to do one job: given some text, predict what text comes next.<span class="sidenote" role="note"><b>Large language model (LLM).</b> Claude, GPT and Gemini are all LLMs. When people say "the model," this is what they mean.</span> Claude, GPT and Gemini are all large language models.</p>
+  <p>Here's the key idea: the model never sees letters or words the way you do. It sees <dfn class="g-model">tokens</dfn>.<span class="sidenote" role="note"><b>Token.</b> A small chunk of text: often a short word, sometimes part of a long word, sometimes one symbol. You pay for every token in and out.</span> A token is a small chunk of text, often a whole short word, sometimes part of a long word, sometimes a single symbol. "Hello" might be one token, while "antidisestablishmentarianism" gets split into several. Tokens matter to you as a developer for two practical reasons. You pay for every token that goes in and every token that comes out, and every model has a <dfn class="g-context">context window</dfn>, which is the maximum number of tokens it can read in one request.<span class="sidenote" role="note"><b class="t-context">Context window.</b> The most tokens one request can hold. Unit 2 is about choosing what goes into it.</span> Interactive 1.1 lets you see this for yourself.</p>
 
-  <!-- Engagement: token playground -->
-  <div class="bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
-    <h3 class="mt-0" id="tok-h">See text the way a model sees it</h3>
-    <p class="text-stone-600">Type anything below. Each colored block is one token. This page uses a simple estimate, because each model family has its own tokenizer. In the live demo you'll get the real count from Claude.</p>
-    <label for="tok-input" class="font-semibold block mb-1">Your text</label>
-    <textarea id="tok-input" rows="3" class="w-full border-2 border-stone-300 rounded-lg p-3 font-mono text-sm">The coupon took 10% off a $50.00 order. Supercalifragilisticexpialidocious! 🎉</textarea>
-    <div id="tok-out" class="mt-3 p-3 bg-stone-50 rounded-lg min-h-[3rem]" aria-hidden="true"></div>
-    <p id="tok-count" class="mt-2 font-semibold" aria-live="polite"></p>
+  <div class="panel" role="group" aria-labelledby="tok-h">
+    <h4 class="panel-h" id="tok-h"><span class="num">Interactive 1.1</span>See text the way a model sees it</h4>
+    <p class="help">Type anything below. Each colored block is one token. This page uses a simple estimate, because each model family has its own tokenizer. In the live demo you'll get the real count from Claude.</p>
+    <label for="tok-input" class="lbl">Your text</label>
+    <textarea id="tok-input" rows="3" class="field">The coupon took 10% off a $50.00 order. Supercalifragilisticexpialidocious! 🎉</textarea>
+    <div id="tok-out" class="tok-out" aria-hidden="true"></div>
+    <p id="tok-count" class="tok-count" aria-live="polite"></p>
   </div>
 
-  <h3>How the model writes: one token at a time</h3>
-  <p>When a model "writes" an answer, it doesn't plan out a paragraph and then type it. It looks at all the text so far, scores every possible next token by how likely it is, picks one, adds it to the text, and does the whole thing again. Think of it like your phone's autocomplete, if autocomplete had read most of the internet and you let it keep tapping the middle suggestion until it decided to stop. The model stops when it predicts a special "end" token, or when it hits the maximum number of tokens you allowed.</p>
+  <h3>How the Model Writes: One Token at a Time</h3>
+  <p>When a model "writes" an answer, it doesn't plan out a paragraph and then type it. It looks at all the text so far, scores every possible next token by how likely it is, picks one, adds it to the text, and does the whole thing again. Think of it like your phone's autocomplete, if autocomplete had read most of the internet and you let it keep tapping the middle suggestion until it decided to stop. The model stops when it predicts a special "end" token, or when it hits the maximum number of tokens you allowed. Try it in Interactive 1.2.</p>
 
-  <!-- Engagement: next-token builder -->
-  <div class="grid md:grid-cols-2 gap-6 bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
-    <div>
-      <h3 class="mt-0">Be the model for a minute</h3>
-      <p class="text-stone-600">The bars show made-up scores for the next word. Pick one yourself, or let the page pick at random using the scores, the way a model samples. Low-scoring picks are allowed. They just don't happen often.</p>
-      <p class="serif text-2xl p-4 bg-sky-50 rounded-lg border-2 border-sky-200" aria-live="polite" id="nt-text">The tests are</p>
-      <div class="flex gap-2 flex-wrap">
-        <button type="button" class="btn" id="nt-auto">🎲 Let the model pick</button>
-        <button type="button" class="btn" id="nt-reset">↺ Start over</button>
+  <div class="panel wide" role="group" aria-labelledby="nt-h">
+    <div class="cols cols-2">
+      <div>
+        <h4 class="panel-h" id="nt-h"><span class="num">Interactive 1.2</span>Be the model for a minute</h4>
+        <p class="help">The bars show made-up scores for the next word. Pick one yourself, or let the page pick at random using the scores, the way a model samples. Low-scoring picks are allowed. They just don't happen often.</p>
+        <p class="nt-text" aria-live="polite" id="nt-text">The tests are</p>
+        <div class="row">
+          <button type="button" class="btn btn-primary" id="nt-auto"><svg class="ic" aria-hidden="true"><use href="#i-dice"/></svg>Let the model pick</button>
+          <button type="button" class="btn" id="nt-reset"><svg class="ic" aria-hidden="true"><use href="#i-reset"/></svg>Start over</button>
+        </div>
       </div>
-    </div>
-    <div>
-      <p class="font-semibold mb-2" id="nt-label">Next-token scores</p>
-      <div id="nt-cands" role="group" aria-labelledby="nt-label"></div>
-      <p id="nt-done" class="text-emerald-800 font-semibold hidden">The model predicted an end token, so it stops. Notice that nothing here checked whether the sentence is <em>true</em>.</p>
+      <div>
+        <p class="col-h" id="nt-label">Next-token scores</p>
+        <div id="nt-cands" role="group" aria-labelledby="nt-label"></div>
+        <p id="nt-done" class="nt-done hidden">The model predicted an end token, so it stops. Notice that nothing here checked whether the sentence is <em>true</em>.</p>
+      </div>
     </div>
   </div>
 
   <p>That last point is the whole reason this course exists. A model produces likely text. It does not run your code, open your files, or check whether its answer works. Being likely and being right are different things.</p>
 
-  <h2 class="mt-12">Why the Model Is Not the Agent</h2>
-  <p>Think of it like a car. The model is the engine: powerful, impressive, and completely useless on its own. Nobody drives an engine to work. You need a steering wheel, brakes, a fuel tank, a dashboard that tells you how fast you are going, and a road. An <strong>AI agent</strong> is the whole car: the model plus everything built around it so it can actually do a job.</p>
-  <p>Anthropic, the company that makes Claude, has a short definition of an agent that we'll use all semester: <q>LLMs autonomously using tools in a loop</q> (<a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic, "Building effective agents"</a>). Look at what that sentence adds to the model. <strong>Tools</strong> let it do things, like read a file or run the tests. <strong>A loop</strong> lets it try, look at the result, and try again. <strong>Autonomously</strong> means it does this without a person in the middle of every step.</p>
-  <p>Toggle the diagram below to see the difference. In the first picture, you are the loop. In the second, the program is.</p>
+  <h3>Why the Model Is Not the Agent</h3>
+  <p>A model, on its own, does one thing: it reads text and predicts more text. It can't open a file, run a program, or check whether its answer is right. An <dfn>AI agent</dfn> is the model plus the code built around it: code that runs tools, feeds back real results, enforces rules, and decides when the work is done.<span class="sidenote" role="note"><b>AI agent.</b> The model plus the code around it. The model makes the judgment calls; the code does the actions and the checking.</span></p>
+  <p>Anthropic, the company that makes Claude, has a short definition of an agent that we'll use all semester: <q>LLMs autonomously using tools in a loop</q>.<span class="sidenote" role="note"><b>Source.</b> Anthropic, <a href="https://www.anthropic.com/engineering/building-effective-agents">"Building effective agents"</a>. It is the first link in For More Information.</span> Look at what that sentence adds to the model. <strong>Tools</strong> let it do things, like read a file or run the tests. <strong>A loop</strong> lets it try, look at the result, and try again. <strong>Autonomously</strong> means it does this without a person in the middle of every step.</p>
+  <p>Toggle Figure 1.2 to see the difference. In the first picture, you are the loop. In the second, the program is.</p>
 
-  <!-- Engagement: before/after comparison -->
-  <div class="bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
-    <div class="flex gap-2 flex-wrap mb-4" role="group" aria-label="Choose a diagram">
-      <button type="button" class="btn" aria-pressed="true" data-loop="you">Before: you are the loop</button>
-      <button type="button" class="btn" aria-pressed="false" data-loop="agent">After: the agent is the loop</button>
+  <figure class="fig panel wide">
+    <div class="row" role="group" aria-label="Choose a diagram" style="margin-top:0">
+      <button type="button" class="btn" aria-pressed="true" data-loop="you"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Before: you are the loop</button>
+      <button type="button" class="btn" aria-pressed="false" data-loop="agent"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>After: the agent is the loop</button>
     </div>
     <div id="loop-you">
-      <svg viewBox="0 0 760 300" class="w-full h-auto" role="img" aria-labelledby="ly-t ly-d">
+      <svg viewBox="0 0 760 300" role="img" aria-labelledby="ly-t ly-d">
         <title id="ly-t">You are the loop</title>
         <desc id="ly-d">The model sends text to you. You read it, paste the code, run the tests, and type an explanation of what broke back to the model. Every arrow goes through you.</desc>
-        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1b2333"/></marker></defs>
-        <circle cx="150" cy="150" r="70" fill="#1e293b"/><text x="150" y="146" text-anchor="middle" fill="#fff" font-weight="700" font-size="20">MODEL</text><text x="150" y="170" text-anchor="middle" fill="#cbd5e1" font-size="13">writes text</text>
-        <rect x="470" y="60" width="240" height="180" rx="18" fill="#fde68a" stroke="#b45309" stroke-width="3"/>
-        <text x="590" y="95" text-anchor="middle" font-weight="800" font-size="20" fill="#78350f">YOU 😓</text>
-        <text x="590" y="125" text-anchor="middle" font-size="14" fill="#78350f">1. read the answer</text>
-        <text x="590" y="150" text-anchor="middle" font-size="14" fill="#78350f">2. paste the code</text>
-        <text x="590" y="175" text-anchor="middle" font-size="14" fill="#78350f">3. run the tests</text>
-        <text x="590" y="200" text-anchor="middle" font-size="14" fill="#78350f">4. explain what broke</text>
-        <path class="flow" d="M225 120 C 320 70, 380 70, 465 110" stroke="#1b2333" stroke-width="3" fill="none" marker-end="url(#ah)"/>
-        <text x="345" y="72" text-anchor="middle" font-size="14">"Here's the fix!"</text>
-        <path class="flow" d="M465 200 C 380 240, 320 240, 225 185" stroke="#1b2333" stroke-width="3" fill="none" marker-end="url(#ah)"/>
-        <text x="345" y="258" text-anchor="middle" font-size="14">"Still broken, here's the error…"</text>
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f1d1a"/></marker></defs>
+        <circle cx="150" cy="150" r="70" fill="#1e293b"/><text x="150" y="146" text-anchor="middle" fill="#fff" font-weight="700" font-size="20">Model</text><text x="150" y="170" text-anchor="middle" fill="#cbd5e1" font-size="13">writes text</text>
+        <rect x="470" y="60" width="240" height="180" rx="8" fill="#fff4dc" stroke="#b45309" stroke-width="3"/>
+        <text x="590" y="95" text-anchor="middle" font-weight="700" font-size="20" fill="#7c2d12">You</text>
+        <text x="590" y="125" text-anchor="middle" font-size="14" fill="#7c2d12">1. read the answer</text>
+        <text x="590" y="150" text-anchor="middle" font-size="14" fill="#7c2d12">2. paste the code</text>
+        <text x="590" y="175" text-anchor="middle" font-size="14" fill="#7c2d12">3. run the tests</text>
+        <text x="590" y="200" text-anchor="middle" font-size="14" fill="#7c2d12">4. explain what broke</text>
+        <path class="flow" d="M225 120 C 320 70, 380 70, 465 110" stroke="#1f1d1a" stroke-width="3" fill="none" marker-end="url(#ah)"/>
+        <text x="345" y="72" text-anchor="middle" font-size="14" fill="#1f1d1a">"Here's the fix!"</text>
+        <path class="flow" d="M465 200 C 380 240, 320 240, 225 185" stroke="#1f1d1a" stroke-width="3" fill="none" marker-end="url(#ah)"/>
+        <text x="345" y="258" text-anchor="middle" font-size="14" fill="#1f1d1a">"Still broken, here's the error..."</text>
       </svg>
-      <p class="text-stone-700">Every step goes through a person. The model never sees the real files or the real test results unless you copy them in, and "done" means whatever the model says.</p>
+      <figcaption><span class="fignum">Figure 1.2a</span>Every step goes through a person. The model never sees the real files or the real test results unless you copy them in, and "done" means whatever the model says.</figcaption>
     </div>
     <div id="loop-agent" hidden>
-      <svg viewBox="0 0 760 300" class="w-full h-auto" role="img" aria-labelledby="la-t la-d">
+      <svg viewBox="0 0 760 300" role="img" aria-labelledby="la-t la-d">
         <title id="la-t">The agent is the loop</title>
         <desc id="la-d">The model asks for a tool. The harness runs the tool on the real files and sends the result back to the model. This repeats until a check, the test suite, says the work is done. A person only reviews the finished result.</desc>
         <defs><marker id="ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#0369a1"/></marker></defs>
-        <circle cx="150" cy="150" r="70" fill="#1e293b"/><text x="150" y="146" text-anchor="middle" fill="#fff" font-weight="700" font-size="20">MODEL</text><text x="150" y="170" text-anchor="middle" fill="#cbd5e1" font-size="13">same model</text>
-        <rect x="400" y="50" width="200" height="200" rx="18" fill="#dcfce7" stroke="#15803d" stroke-width="3"/>
-        <text x="500" y="85" text-anchor="middle" font-weight="800" font-size="17" fill="#14532d">HARNESS</text>
+        <circle cx="150" cy="150" r="70" fill="#1e293b"/><text x="150" y="146" text-anchor="middle" fill="#fff" font-weight="700" font-size="20">Model</text><text x="150" y="170" text-anchor="middle" fill="#cbd5e1" font-size="13">same model</text>
+        <rect x="400" y="50" width="200" height="200" rx="8" fill="#dcfce7" stroke="#15803d" stroke-width="3"/>
+        <text x="500" y="85" text-anchor="middle" font-weight="700" font-size="18" fill="#14532d">Harness</text>
         <text x="500" y="115" text-anchor="middle" font-size="14" fill="#14532d">read_file</text>
         <text x="500" y="140" text-anchor="middle" font-size="14" fill="#14532d">write_file</text>
         <text x="500" y="165" text-anchor="middle" font-size="14" fill="#14532d">run_tests</text>
@@ -227,80 +388,241 @@
         <text x="305" y="76" text-anchor="middle" font-size="13" fill="#0369a1">"run read_file"</text>
         <path class="flow" d="M395 200 C 330 225, 290 225, 225 185" stroke="#0369a1" stroke-width="3" fill="none" marker-end="url(#ah2)"/>
         <text x="305" y="240" text-anchor="middle" font-size="13" fill="#0369a1">real result</text>
-        <polygon points="680,110 730,150 680,190 630,150" fill="#fff" stroke="#1b2333" stroke-width="3"/>
-        <text x="680" y="155" text-anchor="middle" font-size="13" font-weight="700">tests</text>
-        <text x="680" y="172" text-anchor="middle" font-size="11">pass?</text>
-        <line x1="600" y1="150" x2="628" y2="150" stroke="#1b2333" stroke-width="3" marker-end="url(#ah)"/>
-        <text x="680" y="225" text-anchor="middle" font-size="14" font-weight="700" fill="#14532d">✓ human reviews</text>
+        <polygon points="680,110 730,150 680,190 630,150" fill="#fff" stroke="#1f1d1a" stroke-width="3"/>
+        <text x="680" y="155" text-anchor="middle" font-size="13" font-weight="700" fill="#1f1d1a">tests</text>
+        <text x="680" y="172" text-anchor="middle" font-size="11" fill="#1f1d1a">pass?</text>
+        <line x1="600" y1="150" x2="628" y2="150" stroke="#1f1d1a" stroke-width="3" marker-end="url(#ah)"/>
+        <text x="680" y="225" text-anchor="middle" font-size="14" font-weight="700" fill="#14532d">then a human reviews</text>
       </svg>
-      <p class="text-stone-700">The same model, but now a program runs the tools, feeds back real results, and a check decides when the work is done. You review the finished pull request instead of babysitting every step.</p>
+      <figcaption><span class="fignum">Figure 1.2b</span>The same model, but now a program runs the tools, feeds back real results, and a check decides when the work is done. You review the finished pull request instead of babysitting every step.</figcaption>
     </div>
-  </div>
+  </figure>
 
-  <h2 class="mt-12">Five Layers, One Inside Another</h2>
-  <p>The course's source article, by seeco, gives names to everything around the model: <strong>prompt, context, harness, loop and graph</strong> (<a href="https://x.com/seeconvm/status/2120230075496853684">seeco, "The Full Agent Stack in One Course"</a>). The important thing is that they are not five tools on a shelf that you pick from. They nest, like boxes inside boxes. The harness holds the graph. Each step of the graph runs a loop. Each turn of the loop builds the context for one model call. And the context contains the prompt.</p>
-  <p>Each layer also answers a different question, and each one fails in its own predictable way when it's missing. Click a layer in the diagram (or use the buttons under it) to explore it. We'll spend a week on each one.</p>
+  <h3 id="deterministic">Deterministic vs. Non-Deterministic AI</h3>
+  <p>The distinction between deterministic and non-deterministic systems is fundamental to understanding how to use artificial intelligence effectively and how to build reliable applications that incorporate AI.</p>
 
-  <!-- Engagement: clickable nested diagram + progressive disclosure -->
-  <div class="grid lg:grid-cols-5 gap-6 bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
-    <div class="lg:col-span-3">
-      <svg viewBox="0 0 600 420" class="w-full h-auto" role="group" aria-labelledby="st-t st-d">
-        <title id="st-t">The five layers of the agent stack</title>
-        <desc id="st-d">Five nested boxes. The outermost box is the harness. Inside it is the graph, inside that the loop, inside that the context, and inside that the prompt. The model sits inside the loop and reads the context.</desc>
-        <g class="layer-hit" tabindex="0" role="button" aria-label="Harness layer" data-layer="harness"><rect x="10" y="10" width="580" height="400" rx="26" fill="#f0fdf4" stroke="#15803d" stroke-width="3"/><text x="34" y="44" font-weight="800" font-size="18" fill="#15803d">HARNESS</text><text x="34" y="64" font-size="12" fill="#14532d">the space</text></g>
-        <g class="layer-hit" tabindex="0" role="button" aria-label="Graph layer" data-layer="graph"><rect x="40" y="78" width="520" height="310" rx="22" fill="#f5f3ff" stroke="#6d28d9" stroke-width="3"/><text x="62" y="108" font-weight="800" font-size="17" fill="#6d28d9">GRAPH</text><text x="62" y="126" font-size="12" fill="#4c1d95">the route</text></g>
-        <g class="layer-hit" tabindex="0" role="button" aria-label="Loop layer" data-layer="loop"><rect x="70" y="140" width="460" height="226" rx="20" fill="#f0f9ff" stroke="#0369a1" stroke-width="3"/><text x="92" y="168" font-weight="800" font-size="16" fill="#0369a1">LOOP</text><text x="92" y="185" font-size="12" fill="#0c4a6e">the time</text></g>
-        <g class="layer-hit" tabindex="0" role="button" aria-label="Context layer" data-layer="context"><rect x="100" y="200" width="250" height="146" rx="16" fill="#fff7ed" stroke="#c2410c" stroke-width="3"/><text x="120" y="226" font-weight="800" font-size="15" fill="#c2410c">CONTEXT</text><text x="120" y="242" font-size="12" fill="#7c2d12">one call's package</text></g>
-        <g class="layer-hit" tabindex="0" role="button" aria-label="Prompt layer" data-layer="prompt"><rect x="128" y="262" width="194" height="64" rx="12" fill="#ffe4e6" stroke="#be123c" stroke-width="3"/><text x="225" y="290" text-anchor="middle" font-weight="800" font-size="15" fill="#be123c">PROMPT</text><text x="225" y="309" text-anchor="middle" font-size="12" fill="#881337">the words</text></g>
-        <g class="layer-hit" tabindex="0" role="button" aria-label="The model" data-layer="model"><circle cx="440" cy="272" r="54" fill="#1e293b"/><text x="440" y="270" text-anchor="middle" fill="#fff" font-weight="800" font-size="15">MODEL</text><text x="440" y="288" text-anchor="middle" fill="#cbd5e1" font-size="11">predicts tokens</text></g>
-        <line x1="352" y1="272" x2="382" y2="272" stroke="#c2410c" stroke-width="3" marker-end="url(#ah)"/>
-      </svg>
-      <div class="flex flex-wrap gap-2 mt-3" role="group" aria-label="Choose a layer">
-        <button type="button" class="btn" data-layer="prompt"><span class="chip c-prompt">Prompt</span></button>
-        <button type="button" class="btn" data-layer="context"><span class="chip c-context">Context</span></button>
-        <button type="button" class="btn" data-layer="harness"><span class="chip c-harness">Harness</span></button>
-        <button type="button" class="btn" data-layer="loop"><span class="chip c-loop">Loop</span></button>
-        <button type="button" class="btn" data-layer="graph"><span class="chip c-graph">Graph</span></button>
-        <button type="button" class="btn" data-layer="model"><span class="chip c-model">Model</span></button>
+  <h4 class="sub">Deterministic systems</h4>
+  <p>A <dfn class="g-harness">deterministic</dfn> system produces the <strong>same output every time it receives the same input under the same conditions.</strong><span class="sidenote" role="note"><b class="t-harness">Deterministic.</b> Same input, same output, every time. Most ordinary code works this way, which is why you can unit test it.</span></p>
+  <p>Traditional programming is frequently deterministic. When you write a function to calculate sales tax, the calculation follows a fixed set of rules. For example, Wisconsin's state sales tax is 5%, so a $300.00 purchase always comes out the same:</p>
+<pre><code class="language-python">def sales_tax(amount, rate):
+    return round(amount * rate, 2)   # multiply, then round to cents
+
+sales_tax(300.00, 0.05)   # 15.0, every single time</code></pre>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 70" role="img" aria-labelledby="det-t">
+      <title id="det-t">Same input, then same process, then same output</title>
+      <defs><marker id="dah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f1d1a"/></marker></defs>
+      <rect x="2" y="12" width="170" height="46" rx="4" fill="#15803d"/><text x="87" y="41" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">Same input</text>
+      <line x1="176" y1="35" x2="228" y2="35" stroke="#1f1d1a" stroke-width="2.5" marker-end="url(#dah)"/>
+      <rect x="234" y="12" width="170" height="46" rx="4" fill="#15803d"/><text x="319" y="41" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">Same process</text>
+      <line x1="408" y1="35" x2="460" y2="35" stroke="#1f1d1a" stroke-width="2.5" marker-end="url(#dah)"/>
+      <rect x="466" y="12" width="170" height="46" rx="4" fill="#15803d"/><text x="551" y="41" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">Same output</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 1.3</span>A deterministic system: one input always takes the same path to the same output.</figcaption>
+  </figure>
+  <p>You could execute this calculation a million times, and the result would remain 15. The behavior is predictable, repeatable, and testable.</p>
+
+  <h4 class="sub">Non-deterministic systems</h4>
+  <p>A <dfn class="g-model">non-deterministic</dfn> system can produce <strong>different outputs from the same input.</strong><span class="sidenote" role="note"><b>Non-deterministic.</b> The same input can give different outputs. A model picks each token by chance, weighted by the scores, just like Interactive 1.2.</span></p>
+  <p>Large language models (LLMs), such as those powering ChatGPT and Claude, typically generate responses by predicting and selecting tokens based on probabilities, the same way you picked words in "Be the model for a minute" above. Multiple responses may be statistically reasonable, so the model may generate a different response each time.</p>
+
+  <figure class="fig">
+    <svg viewBox="0 0 640 150" role="img" aria-labelledby="ndet-t">
+      <title id="ndet-t">Same input, then a probabilistic process, then potentially different outputs</title>
+      <defs><marker id="nah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f1d1a"/></marker></defs>
+      <rect x="2" y="52" width="170" height="46" rx="4" fill="#1e293b"/><text x="87" y="81" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">Same input</text>
+      <line x1="176" y1="75" x2="228" y2="75" stroke="#1f1d1a" stroke-width="2.5" marker-end="url(#nah)"/>
+      <rect x="234" y="52" width="190" height="46" rx="4" fill="#1e293b"/><text x="329" y="81" text-anchor="middle" fill="#fff" font-size="16" font-weight="700">Probabilistic process</text>
+      <path d="M428 75 C 450 75, 455 25, 486 25" stroke="#1f1d1a" stroke-width="2.5" fill="none" marker-end="url(#nah)"/>
+      <line x1="428" y1="75" x2="486" y2="75" stroke="#1f1d1a" stroke-width="2.5" marker-end="url(#nah)"/>
+      <path d="M428 75 C 450 75, 455 125, 486 125" stroke="#1f1d1a" stroke-width="2.5" fill="none" marker-end="url(#nah)"/>
+      <rect x="492" y="6" width="146" height="38" rx="4" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.5"/><text x="565" y="31" text-anchor="middle" fill="#1e293b" font-size="15" font-weight="700">Output A</text>
+      <rect x="492" y="56" width="146" height="38" rx="4" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.5"/><text x="565" y="81" text-anchor="middle" fill="#1e293b" font-size="15" font-weight="700">Output B</text>
+      <rect x="492" y="106" width="146" height="38" rx="4" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.5"/><text x="565" y="131" text-anchor="middle" fill="#1e293b" font-size="15" font-weight="700">Output C</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 1.4</span>A non-deterministic system: the same input can end in different outputs.</figcaption>
+  </figure>
+  <p>This variability is valuable for writing, brainstorming, summarizing, and interpreting information. However, it introduces risk when a task requires an exact, consistently correct result. Try it in Interactive 1.3 with a real question from this week's demo.</p>
+
+  <div class="panel wide" role="group" aria-labelledby="det-h">
+    <h4 class="panel-h" id="det-h"><span class="num">Interactive 1.3</span>Ask the same question three times</h4>
+    <p class="help">This is the moment right after step 2: the model has suggested a fix, but nobody applied it, so the cart is still broken. On the left, code runs the tests. On the right, someone asks the model "Did the tests pass?" instead of running them. Press the button and compare. (The model's answers here are realistic samples, not a live call.)</p>
+    <div class="row"><button type="button" class="btn btn-primary" id="det-run"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>Run both three times</button></div>
+    <div class="cols cols-2" aria-live="polite">
+      <div>
+        <p class="col-h"><span class="chip c-harness">Code</span> <code>run_tests(folder)</code></p>
+        <ol id="det-code" class="res-list"></ol>
+      </div>
+      <div>
+        <p class="col-h"><span class="chip c-model">Model</span> "Did the tests pass?"</p>
+        <ol id="det-model" class="res-list"></ol>
       </div>
     </div>
-    <div class="lg:col-span-2" id="layer-panel" aria-live="polite">
-      <p class="text-stone-600">Pick a layer to see the question it answers, how it shows up in our running example, and what breaks without it.</p>
-    </div>
+    <p id="det-note" class="hidden" style="font-family:var(--sans);font-weight:700;color:var(--ink);margin:1rem 0 0">The code gave the same, correct answer three times: the tests still fail. The model gave three different answers, mostly confident and all wrong, because none of them came from actually running anything.</p>
   </div>
 
-  <p>Our running example all semester is <strong>IssueBot</strong>: an agent that takes a bug report, fixes the bug, and opens a pull request that a human can merge. This week's demo is IssueBot at its very smallest. Each unit adds one layer to it, and in Week 6 you'll put the whole thing together.</p>
+  <h3>When to Use Code Versus an LLM</h3>
+  <p>Some tasks require absolute precision. Others benefit from interpretation and flexibility. Table 1.1 sorts some common tasks.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 1.1</b>Preferred approach for common tasks</caption>
+      <thead><tr><th scope="col">Task</th><th scope="col">Preferred approach</th></tr></thead>
+      <tbody>
+        <tr><td>Calculating payroll</td><td><span class="chip c-harness">Deterministic code</span></td></tr>
+        <tr><td>Counting records in a database</td><td><span class="chip c-harness">Deterministic code</span></td></tr>
+        <tr><td>Checking access permissions</td><td><span class="chip c-harness">Deterministic code</span></td></tr>
+        <tr><td>Sorting a list of names</td><td><span class="chip c-harness">Deterministic code</span></td></tr>
+        <tr><td>Applying a grading formula</td><td><span class="chip c-harness">Deterministic code</span></td></tr>
+        <tr><td>Summarizing a document</td><td><span class="chip c-model">LLM</span></td></tr>
+        <tr><td>Writing an email</td><td><span class="chip c-model">LLM</span></td></tr>
+        <tr><td>Interpreting customer feedback</td><td><span class="chip c-model">LLM</span></td></tr>
+        <tr><td>Brainstorming product ideas</td><td><span class="chip c-model">LLM</span></td></tr>
+        <tr><td>Explaining a technical concept</td><td><span class="chip c-model">LLM</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>A deterministic algorithm can still contain programming errors. Its advantage is that its behavior can be systematically tested and verified against known expected results.</p>
+
+  <h3>Combining AI with Deterministic Code</h3>
+  <p>Well-designed AI applications frequently use both approaches. Consider an AI assistant that analyzes a company's sales records and produces a management report (Figure 1.5).</p>
+
+  <figure class="fig wide">
+    <svg viewBox="0 0 1000 230" role="img" aria-labelledby="pipe-t pipe-d">
+      <title id="pipe-t">A sales report pipeline that combines deterministic code and an LLM</title>
+      <desc id="pipe-d">Four stages from left to right. Sales records, the raw business data, go into deterministic code, which calculates the results: revenue, averages, percentages and totals. Those results go to a non-deterministic LLM, which interprets them: it identifies trends, explains findings and drafts recommendations. The output is a management report with verified calculations combined with AI-generated analysis.</desc>
+      <defs><marker id="pah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1f1d1a"/></marker></defs>
+      <rect x="10" y="50" width="200" height="140" rx="6" fill="#fff" stroke="#1f1d1a" stroke-width="2.5"/>
+      <text x="110" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#57534b">Input</text>
+      <text x="110" y="105" text-anchor="middle" font-size="19" font-weight="700" fill="#1f1d1a">Sales records</text>
+      <text x="110" y="135" text-anchor="middle" font-size="14" fill="#2b2925">Raw business data</text>
+      <line x1="212" y1="120" x2="252" y2="120" stroke="#1f1d1a" stroke-width="2.5" marker-end="url(#pah)"/>
+      <rect x="258" y="50" width="220" height="140" rx="6" fill="#dcfce7" stroke="#15803d" stroke-width="2.5"/>
+      <text x="368" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#15803d">Deterministic code</text>
+      <text x="368" y="100" text-anchor="middle" font-size="19" font-weight="700" fill="#14532d">Calculate the results</text>
+      <text x="368" y="130" text-anchor="middle" font-size="14" fill="#14532d">Revenue, averages,</text>
+      <text x="368" y="150" text-anchor="middle" font-size="14" fill="#14532d">percentages and totals</text>
+      <line x1="480" y1="120" x2="520" y2="120" stroke="#1f1d1a" stroke-width="2.5" marker-end="url(#pah)"/>
+      <rect x="526" y="50" width="230" height="140" rx="6" fill="#1e293b"/>
+      <text x="641" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#1e293b">Non-deterministic LLM</text>
+      <text x="641" y="100" text-anchor="middle" font-size="19" font-weight="700" fill="#fff">Interpret the results</text>
+      <text x="641" y="130" text-anchor="middle" font-size="14" fill="#cbd5e1">Identify trends, explain findings</text>
+      <text x="641" y="150" text-anchor="middle" font-size="14" fill="#cbd5e1">and draft recommendations</text>
+      <line x1="758" y1="120" x2="798" y2="120" stroke="#1f1d1a" stroke-width="2.5" marker-end="url(#pah)"/>
+      <rect x="804" y="50" width="186" height="140" rx="6" fill="#fff4dc" stroke="#b45309" stroke-width="2.5"/>
+      <text x="897" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="#57534b">Output</text>
+      <text x="897" y="100" text-anchor="middle" font-size="16" font-weight="700" fill="#7c2d12">Management report</text>
+      <text x="897" y="130" text-anchor="middle" font-size="13" fill="#7c2d12">Verified calculations</text>
+      <text x="897" y="148" text-anchor="middle" font-size="13" fill="#7c2d12">+ AI-generated analysis</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 1.5</span>Code calculates the numbers; the model interprets them. The report gets both precision and judgment.</figcaption>
+  </figure>
+  <p>The LLM can even write and execute the code necessary to perform the calculations. The distinction is that the <strong>code performs the calculation</strong>, while the model determines how to use and communicate the results.</p>
+
+  <h4 class="sub">The same split in this week's demo</h4>
+  <p>IssueBot works the same way. In <code>step3_tiny_agent.py</code>, the model is called on exactly one line. It decides where the bug is, writes the fix and chooses the next tool. Everything else is ordinary, deterministic Python that you could unit test (Table 1.2).</p>
+  <div class="tbl-wrap wide">
+    <table class="tbl">
+      <caption><b>Table 1.2</b>Who does each job in step 3</caption>
+      <thead><tr><th scope="col">Job</th><th scope="col">Who does it</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+        <tr><td>Read the bug report and guess where the bug is</td><td><span class="chip c-model">Model</span></td><td>Human language is messy. This takes judgment.</td></tr>
+        <tr><td>Write the new version of <code>cart.py</code></td><td><span class="chip c-model">Model</span></td><td>There are many correct ways to write a fix.</td></tr>
+        <tr><td>Decide when it's time to run the tests</td><td><span class="chip c-model">Model</span> asks</td><td>Choosing the next step is a judgment call. The model only asks; it can't run anything.</td></tr>
+        <tr><td>Actually run <code>pytest</code></td><td><span class="chip c-harness">Code</span> <code>run_tests</code></td><td>There is one right answer, and we need to trust it.</td></tr>
+        <tr><td>Read and write the files</td><td><span class="chip c-harness">Code</span> <code>run_tool</code></td><td>Opening and saving a file is an exact computer operation.</td></tr>
+        <tr><td>Refuse paths outside the project and edits to the tests</td><td><span class="chip c-harness">Code</span> <code>safe_path</code></td><td>A rule has to hold every time. A model can be talked out of a rule; an <code>if</code> statement can't.</td></tr>
+        <tr><td>Stop after 10 turns</td><td><span class="chip c-harness">Code</span> <code>MAX_TURNS</code></td><td>Counting is arithmetic. It should never be a guess.</td></tr>
+        <tr><td>Count tokens and add up the cost</td><td><span class="chip c-harness">Code</span> <code>print_usage</code></td><td>Arithmetic again, using the exact numbers the API sends back.</td></tr>
+        <tr><td>Say FIXED or NOT FIXED at the end</td><td><span class="chip c-harness">Code</span> <code>run_tests</code></td><td>The model's opinion of its own work is not proof. The test result is.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Here is <code>run_tests</code>, trimmed to its core (the full, commented version is in <code>demo/common.py</code>). It starts <code>pytest</code> as a separate program and reads its <dfn class="g-harness">exit code</dfn>, which is the number every program hands back when it finishes. No model is involved anywhere.<span class="sidenote" role="note"><b class="t-harness">Exit code.</b> By convention, 0 means success and anything else means something went wrong. CI servers use the same rule.</span></p>
+<pre><code class="language-python">def run_tests(folder):
+    result = subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=folder)  # start pytest
+    return result.returncode == 0   # pytest returns 0 only when every test passed</code></pre>
+
+  <h3>Why This Matters</h3>
+  <p>When developing AI-powered applications, choosing where to use deterministic code and where to use an LLM is an architectural decision that directly affects accuracy, reliability, security, and testability.</p>
+  <aside class="callout callout-tip" aria-label="Guiding principle">
+    <svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>
+    <p class="callout-label">A simple guiding principle</p>
+    <p class="principle"><strong>Use code when the result must be correct and repeatable. Use an LLM when the task benefits from interpretation, creativity, or reasoning. Use both when the application requires precision and intelligence.</strong></p>
+  </aside>
+
+  <h3>Five Layers, One Inside Another</h3>
+  <p>The course's source article, by seeco, gives names to everything around the model: <strong>prompt, context, harness, loop and graph</strong> (<a href="https://x.com/seeconvm/status/2120230075496853684">seeco, "The Full Agent Stack in One Course"</a>).<span class="sidenote" role="note"><b>One week each.</b> <b class="t-prompt">Prompt</b> and <b class="t-context">context</b> in Unit 2, the <b class="t-harness">harness</b> in Unit 3, the <b class="t-loop">loop</b> in Unit 4, the <b class="t-graph">graph</b> in Unit 5.</span> The important thing is that they are not five tools on a shelf that you pick from. They nest, like boxes inside boxes. The harness holds the graph. Each step of the graph runs a loop. Each turn of the loop builds the context for one model call. And the context contains the prompt.</p>
+  <p>Each layer also answers a different question, and each one fails in its own predictable way when it's missing. Click a layer in Figure 1.6 (or use the buttons under it) to explore it.</p>
+
+  <figure class="fig panel wide">
+    <div class="cols cols-3-2">
+      <div>
+        <svg viewBox="0 0 600 420" role="group" aria-labelledby="st-t st-d">
+          <title id="st-t">The five layers of the agent stack</title>
+          <desc id="st-d">Five nested boxes. The outermost box is the harness. Inside it is the graph, inside that the loop, inside that the context, and inside that the prompt. The model sits inside the loop and reads the context.</desc>
+          <g class="layer-hit" tabindex="0" role="button" aria-label="Harness layer" data-layer="harness"><rect x="10" y="10" width="580" height="400" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="3"/><text x="34" y="44" font-weight="700" font-size="18" fill="#15803d">Harness</text><text x="34" y="64" font-size="12" fill="#14532d">the space</text></g>
+          <g class="layer-hit" tabindex="0" role="button" aria-label="Graph layer" data-layer="graph"><rect x="40" y="78" width="520" height="310" rx="9" fill="#f5f3ff" stroke="#6d28d9" stroke-width="3"/><text x="62" y="108" font-weight="700" font-size="17" fill="#6d28d9">Graph</text><text x="62" y="126" font-size="12" fill="#4c1d95">the route</text></g>
+          <g class="layer-hit" tabindex="0" role="button" aria-label="Loop layer" data-layer="loop"><rect x="70" y="140" width="460" height="226" rx="8" fill="#f0f9ff" stroke="#0369a1" stroke-width="3"/><text x="92" y="168" font-weight="700" font-size="16" fill="#0369a1">Loop</text><text x="92" y="185" font-size="12" fill="#0c4a6e">the time</text></g>
+          <g class="layer-hit" tabindex="0" role="button" aria-label="Context layer" data-layer="context"><rect x="100" y="200" width="250" height="146" rx="7" fill="#fff7ed" stroke="#c2410c" stroke-width="3"/><text x="120" y="226" font-weight="700" font-size="15" fill="#c2410c">Context</text><text x="120" y="242" font-size="12" fill="#7c2d12">one call's package</text></g>
+          <g class="layer-hit" tabindex="0" role="button" aria-label="Prompt layer" data-layer="prompt"><rect x="128" y="262" width="194" height="64" rx="6" fill="#ffe4e6" stroke="#be123c" stroke-width="3"/><text x="225" y="290" text-anchor="middle" font-weight="700" font-size="15" fill="#be123c">Prompt</text><text x="225" y="309" text-anchor="middle" font-size="12" fill="#881337">the words</text></g>
+          <g class="layer-hit" tabindex="0" role="button" aria-label="The model" data-layer="model"><circle cx="440" cy="272" r="54" fill="#1e293b"/><text x="440" y="270" text-anchor="middle" fill="#fff" font-weight="700" font-size="15">Model</text><text x="440" y="288" text-anchor="middle" fill="#cbd5e1" font-size="11">predicts tokens</text></g>
+          <line x1="352" y1="272" x2="382" y2="272" stroke="#c2410c" stroke-width="3" marker-end="url(#ah)"/>
+        </svg>
+        <div class="row" role="group" aria-label="Choose a layer">
+          <button type="button" class="btn" data-layer="prompt"><span class="chip c-prompt">Prompt</span></button>
+          <button type="button" class="btn" data-layer="context"><span class="chip c-context">Context</span></button>
+          <button type="button" class="btn" data-layer="harness"><span class="chip c-harness">Harness</span></button>
+          <button type="button" class="btn" data-layer="loop"><span class="chip c-loop">Loop</span></button>
+          <button type="button" class="btn" data-layer="graph"><span class="chip c-graph">Graph</span></button>
+          <button type="button" class="btn" data-layer="model"><span class="chip c-model">Model</span></button>
+        </div>
+      </div>
+      <div class="layer-panel" id="layer-panel" aria-live="polite">
+        <p class="help">Pick a layer to see the question it answers, how it shows up in our running example, and what breaks without it.</p>
+      </div>
+    </div>
+    <figcaption><span class="fignum">Figure 1.6</span>The five layers nest inside one another. The model is the part they all wrap around.</figcaption>
+  </figure>
+
+  <p>Our running example all semester is <dfn>IssueBot</dfn>: an agent that takes a bug report, fixes the bug, and opens a pull request that a human can merge.<span class="sidenote" role="note"><b>IssueBot.</b> It grows by one layer each week. Week 6 puts the whole thing together.</span> This week's demo is IssueBot at its very smallest. Each unit adds one layer to it, and in Week 6 you'll put the whole thing together.</p>
 
   <aside class="callout callout-tip" aria-label="Best practice">
-    <span class="callout-label" style="color:#92400e">💡 Best practice: debug the layer, not the model</span>
-    <p class="mb-0">When an agent fails, the tempting move is to reword the prompt, then switch to a newer model, then buy a bigger context window. Sometimes that works, but usually it just moves the failure somewhere else. Before you change the model, ask which layer is actually broken. If nothing ever checks the work, no prompt in the world will fix that. By Week 7 you'll do this on purpose with a symptom map.</p>
+    <svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>
+    <p class="callout-label">Best practice: debug the layer, not the model</p>
+    <p>When an agent fails, the tempting move is to reword the prompt, then switch to a newer model, then buy a bigger context window. Sometimes that works, but usually it just moves the failure somewhere else. Before you change the model, ask which layer is actually broken. If nothing ever checks the work, no prompt in the world will fix that. By Week 7 you'll do this on purpose with a symptom map.</p>
   </aside>
 </section>
 
-<!-- ============================ PART 2: CONNECTION ============================ -->
+<!-- ============================ 1.2 CONNECTION ============================ -->
 <section id="connection" class="part" aria-labelledby="conn-h">
-  <span class="part-tag">Part 2 · Connection</span>
-  <h2 id="conn-h" class="mt-4">You Already Know More of This Than You Think</h2>
-  <p>This is the first unit, so instead of building on an earlier week, it builds on what you learned in your earlier programming courses and on the tools you already use every day. Almost every layer in the stack has a cousin you've met before.</p>
-  <div class="grid md:grid-cols-2 gap-4 my-6">
-    <div class="bg-white rounded-xl p-5 border-l-8" style="border-color:var(--prompt)"><p class="font-bold mb-1">Autocomplete → the model</p><p class="mb-0 text-stone-700">Your phone keyboard and your editor's code completion already predict the next word or line. An LLM is the same idea scaled up enormously. Tokens are just the pieces it predicts.</p></div>
-    <div class="bg-white rounded-xl p-5 border-l-8" style="border-color:var(--context)"><p class="font-bold mb-1">Function calls → one model call</p><p class="mb-0 text-stone-700">Calling a model is a function call: you pass arguments in (the context) and get a return value out (the text). Like a pure function, it remembers nothing between calls. If you want it to "remember," you pass the history back in.</p></div>
-    <div class="bg-white rounded-xl p-5 border-l-8" style="border-color:var(--loop)"><p class="font-bold mb-1">Unit tests and CI → the loop's check</p><p class="mb-0 text-stone-700">You already trust a green test suite more than a teammate saying "it works on my machine." An agent's loop is built on the same habit: the tests decide when the work is done, not the model's opinion of itself.</p></div>
-    <div class="bg-white rounded-xl p-5 border-l-8" style="border-color:var(--graph)"><p class="font-bold mb-1">Git and pull requests → the goal and the gate</p><p class="mb-0 text-stone-700">A pull request is a gate: work happens on a branch, and a human approves the merge. IssueBot's finish line is exactly that, a pull request a person can review and merge.</p></div>
+  <h2 id="conn-h"><span class="secno">1.2</span>Connection: You Already Know More of This Than You Think</h2>
+  <p>This is the first unit, so instead of building on an earlier week, it builds on what you learned in your earlier programming courses and on the tools you already use every day. Almost every layer in the stack has a cousin you've met before (Table 1.3).</p>
+  <div class="tbl-wrap wide">
+    <table class="tbl">
+      <caption><b>Table 1.3</b>Ideas you already use, and what they become in the agent stack</caption>
+      <thead><tr><th scope="col">You already know</th><th scope="col">It becomes</th><th scope="col">Why it's the same idea</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Autocomplete</th><td><span class="chip c-model">Model</span></td><td>Your phone keyboard and your editor's code completion already predict the next word or line. An LLM is the same idea scaled up enormously. Tokens are just the pieces it predicts.</td></tr>
+        <tr><th scope="row">Function calls</th><td><span class="chip c-context">Context</span> one model call</td><td>Calling a model is a function call: you pass arguments in (the context) and get a return value out (the text). Like a pure function, it remembers nothing between calls. If you want it to "remember," you pass the history back in.</td></tr>
+        <tr><th scope="row">Unit tests and CI</th><td><span class="chip c-loop">Loop</span> the check</td><td>You already trust a green test suite more than a teammate saying "it works on my machine." An agent's loop is built on the same habit: the tests decide when the work is done, not the model's opinion of itself.</td></tr>
+        <tr><th scope="row">Git and pull requests</th><td><span class="chip c-graph">Graph</span> the goal and the gate</td><td>A pull request is a gate: work happens on a branch, and a human approves the merge. IssueBot's finish line is exactly that, a pull request a person can review and merge.</td></tr>
+      </tbody>
+    </table>
   </div>
   <p>Next week, in <strong>Unit 2: Prompt and Context</strong>, we zoom into the two innermost layers and look closely at exactly what the model reads on a single call, and why "more" isn't always better.</p>
 </section>
 
-<!-- ============================ PART 3: LIVE DEMO ============================ -->
+<!-- ============================ 1.3 LIVE DEMO ============================ -->
 <section id="demo" class="part" aria-labelledby="demo-h">
-  <span class="part-tag">Part 3 · Live demo</span>
-  <h2 id="demo-h" class="mt-4">Same Model, Different Surroundings</h2>
-  <p>In class, Brent runs three short Python scripts. All three use the same Claude model and the same tiny project, a shopping cart with one bug: a 10% coupon on a $50.00 order charges the customer $5.00 instead of $45.00. The goal here is to see the result change while the model stays exactly the same.</p>
+  <h2 id="demo-h"><span class="secno">1.3</span>Live Demo: Same Model, Different Surroundings</h2>
+  <p>In class, we will run three short Python scripts together. All three use the same Claude model and the same tiny project, a shopping cart with one bug: a 10% coupon on a $50.00 order charges the customer $5.00 instead of $45.00. The goal here is to see the result change while the model stays exactly the same.<span class="sidenote" role="note"><b>Run sheet.</b> Every command for the demo, in order, is in <code>demo/DEMO.md</code>. The whole demo takes about 30 minutes.</span></p>
 
   <ol class="steps">
     <li><strong>Tokens.</strong> <code>step1_tokens.py</code> asks Claude to count the tokens in a few strings, then streams a short answer so you can watch it arrive a few tokens at a time.</li>
     <li><strong>The model alone.</strong> <code>step2_model_only.py</code> sends the bug report and says "please fix this bug." The model answers with a guess about code it has never seen. The tests fail before and after, because nothing changed on disk. A second call shows it has no memory of the first.</li>
-    <li><strong>The same model inside a tiny agent.</strong> <code>step3_tiny_agent.py</code> adds a prompt that says what "done" means, four tools, a wall that keeps the tools inside the project folder, a loop with a stop rule, and a final check where the script runs the tests itself.</li>
+    <li><strong>The same model inside a tiny agent.</strong> <code>step3_tiny_agent.py</code> adds a prompt that says what "done" means, four tools, a wall that keeps the tools inside the project folder, a loop with a stop rule, and a final check where the script runs the tests itself. The model makes the decisions; plain Python code does every action and the final check.</li>
   </ol>
 
   <p>Here's the heart of step 3. You don't need to understand every line yet; you'll build each piece yourself in later units. Just notice that the loop is ordinary Python.</p>
@@ -313,74 +635,79 @@
     messages.append({"role": "user", "content": results})          # feedback for the next try
 
 passed, output = run_tests(workspace)            # CHECK: we decide, not the model</code></pre>
-  <p class="text-sm text-stone-600">Simplified for the page. The full, commented version is <code>units/01-agent-stack/demo/step3_tiny_agent.py</code>, and the step-by-step run sheet is <code>demo/DEMO.md</code>.</p>
+  <p class="help">Simplified for the page. The full, commented version is <code>units/01-agent-stack/demo/step3_tiny_agent.py</code>.</p>
 
-  <!-- Engagement: before/after terminal transcripts -->
-  <div class="bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
-    <h3 class="mt-0">What you'll see in the terminal</h3>
-    <p class="text-stone-600">A typical run. The model's exact words change every time, which is a good reminder that the model samples its answer.</p>
-    <div class="flex gap-2 flex-wrap mb-3" role="group" aria-label="Choose a transcript">
-      <button type="button" class="btn" aria-pressed="true" data-term="alone">Step 2: model alone</button>
-      <button type="button" class="btn" aria-pressed="false" data-term="agent">Step 3: tiny agent</button>
+  <div class="panel wide" role="group" aria-labelledby="term-h">
+    <h4 class="panel-h" id="term-h"><span class="num">Interactive 1.4</span>What you'll see in the terminal</h4>
+    <p class="help">A typical run. The model's exact words change every time, which is a good reminder that the model samples its answer.</p>
+    <div class="row" role="group" aria-label="Choose a transcript">
+      <button type="button" class="btn" aria-pressed="true" data-term="alone"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 2: model alone</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="agent"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 3: tiny agent</button>
     </div>
     <div class="terminal" id="term" aria-live="polite"></div>
   </div>
 </section>
 
-<!-- ============================ PRACTICE PLAYGROUND ============================ -->
+<!-- ============================ 1.4 TRY IT ============================ -->
 <section id="practice" class="part" aria-labelledby="prac-h">
-  <span class="part-tag" style="background:var(--context)">Try it · Practice playground</span>
-  <h2 id="prac-h" class="mt-4">Build a Model Call and Watch the Tokens Pile Up</h2>
-  <p>Remember that the model has no memory, so an agent sends the whole conversation again on every turn of its loop. Every turn's reply and tool results get added to the history, and that history is sent again on the next call. Change the inputs below and watch what happens to the token count and the cost. Nothing here calls a real model, and nothing is graded. Play with it.</p>
+  <h2 id="prac-h"><span class="secno">1.4</span>Try It: Build a Model Call and Watch the Tokens Pile Up</h2>
+  <p>Remember that the model has no memory, so an agent sends the whole conversation again on every turn of its loop. Every turn's reply and tool results get added to the history, and that history is sent again on the next call. Change the inputs in Interactive 1.5 and watch what happens to the token count and the cost. Nothing here calls a real model, and nothing is graded. Play with it.<span class="sidenote" role="note"><b>Prices.</b> Per million tokens, from Anthropic's pricing page, checked Dec 7, 2026. They change; check the page before you budget real money.</span></p>
 
-  <div class="grid lg:grid-cols-2 gap-6 bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
-    <form id="calc" class="space-y-4" onsubmit="return false">
-      <div><label for="c-system" class="font-semibold block"><span class="chip c-prompt">Prompt</span> System prompt (the standing instructions)</label>
-        <textarea id="c-system" rows="3" class="w-full border-2 border-stone-300 rounded-lg p-2 text-sm font-mono">You are a careful developer fixing one bug in a small Python project. Make the smallest change that fixes the bug. You are done when every test passes.</textarea></div>
-      <div><label for="c-user" class="font-semibold block"><span class="chip c-context">Context</span> The message and anything pasted in</label>
-        <textarea id="c-user" rows="4" class="w-full border-2 border-stone-300 rounded-lg p-2 text-sm font-mono">Issue #1: Coupon charges the discount instead of taking it off. I used a 10% coupon on a $50.00 order and the total was $5.00. It should have been $45.00.</textarea></div>
-      <div><label for="c-turns" class="font-semibold block"><span class="chip c-loop">Loop</span> Turns in the loop: <output id="o-turns">6</output></label>
-        <input id="c-turns" type="range" min="1" max="20" value="6" class="w-full"></div>
-      <div><label for="c-step" class="font-semibold block">Tokens added per turn (reply + tool results): <output id="o-step">900</output></label>
-        <input id="c-step" type="range" min="100" max="5000" step="100" value="900" class="w-full"></div>
-      <div class="grid grid-cols-2 gap-3">
-        <div><label for="c-model" class="font-semibold block"><span class="chip c-model">Model</span> Model</label>
-          <select id="c-model" class="w-full border-2 border-stone-300 rounded-lg p-2">
-            <option value="4,20">Claude Opus 5.5 ($4 in / $20 out)</option>
-            <option value="2,10">Claude Sonnet 5.5 ($2 / $10)</option>
-            <option value="0.1,0.5">Claude Haiku 5.5 ($0.10 / $0.50)</option>
-          </select></div>
-        <div><label for="c-runs" class="font-semibold block">Runs (whole class)</label>
-          <input id="c-runs" type="number" min="1" max="10000" value="250" class="w-full border-2 border-stone-300 rounded-lg p-2"></div>
+  <div class="panel wide" role="group" aria-labelledby="calc-h">
+    <h4 class="panel-h" id="calc-h"><span class="num">Interactive 1.5</span>Tokens and cost across one agent run</h4>
+    <div class="cols cols-2">
+      <form id="calc" onsubmit="return false">
+        <div class="form-row"><label for="c-system" class="lbl"><span class="chip c-prompt">Prompt</span> System prompt (the standing instructions)</label>
+          <textarea id="c-system" rows="3" class="field">You are a careful developer fixing one bug in a small Python project. Make the smallest change that fixes the bug. You are done when every test passes.</textarea></div>
+        <div class="form-row"><label for="c-user" class="lbl"><span class="chip c-context">Context</span> The message and anything pasted in</label>
+          <textarea id="c-user" rows="4" class="field">Issue #1: Coupon charges the discount instead of taking it off. I used a 10% coupon on a $50.00 order and the total was $5.00. It should have been $45.00.</textarea></div>
+        <div class="form-row"><label for="c-turns" class="lbl"><span class="chip c-loop">Loop</span> Turns in the loop: <output id="o-turns">6</output></label>
+          <input id="c-turns" type="range" min="1" max="20" value="6"></div>
+        <div class="form-row"><label for="c-step" class="lbl">Tokens added per turn (reply + tool results): <output id="o-step">900</output></label>
+          <input id="c-step" type="range" min="100" max="5000" step="100" value="900"></div>
+        <div class="cols cols-2" style="gap:1rem">
+          <div><label for="c-model" class="lbl"><span class="chip c-model">Model</span> Model</label>
+            <select id="c-model" class="field">
+              <option value="4,20">Claude Opus 5.5 ($4 in / $20 out)</option>
+              <option value="2,10">Claude Sonnet 5.5 ($2 / $10)</option>
+              <option value="0.1,0.5">Claude Haiku 5.5 ($0.10 / $0.50)</option>
+            </select></div>
+          <div><label for="c-runs" class="lbl">Runs (whole class)</label>
+            <input id="c-runs" type="number" min="1" max="10000" value="250" class="field"></div>
+        </div>
+        <p class="help" style="margin-top:.8rem">Token counts here are estimates (about 4 characters per token).</p>
+      </form>
+      <div>
+        <p class="col-h" id="chart-label">Input tokens sent on each turn</p>
+        <div class="chart" id="chart" role="img" aria-labelledby="chart-label"></div>
+        <div aria-live="polite" id="calc-out"></div>
       </div>
-      <p class="text-xs text-stone-500">Prices are per million tokens, from Anthropic's pricing page, checked Dec 7, 2026. They change; check the page before you budget real money. Token counts here are estimates.</p>
-    </form>
-    <div>
-      <p class="font-semibold mb-1" id="chart-label">Input tokens sent on each turn</p>
-      <div class="flex items-end gap-1 h-48 border-b-2 border-l-2 border-stone-300 p-1" id="chart" role="img" aria-labelledby="chart-label"></div>
-      <div class="grid grid-cols-2 gap-3 mt-4" aria-live="polite" id="calc-out"></div>
     </div>
   </div>
   <p>Did you see the bars climb like a staircase? That's the price of a model with no memory. It's also why Unit 2 spends so much time on deciding what goes into the context and what stays out.</p>
 </section>
 
-<!-- ============================ PART 4: ASSIGNMENT ============================ -->
+<!-- ============================ 1.5 ASSIGNMENT ============================ -->
 <section id="assignment" class="part" aria-labelledby="asg-h">
-  <span class="part-tag" style="background:#b45309">Part 4 · Assignment</span>
-  <h2 id="asg-h" class="mt-4">Assignment 1: Be the Loop, Then Watch the Loop</h2>
+  <h2 id="asg-h"><span class="secno">1.5</span>Assignment 1: Be the Loop, Then Watch the Loop</h2>
   <p>In this assignment you run the Unit 1 demo yourself, write your own bug and bug report, and watch the tiny agent try to fix it. Then you map the five layers onto an AI tool you already use. You'll finish with a short report that you hand in on Blackboard.</p>
 
-  <div class="grid md:grid-cols-3 gap-4 my-6">
-    <div class="bg-white rounded-xl p-5 border border-stone-200"><p class="font-bold mb-1">⏱ Time</p><p class="mb-0">About 2 to 3 hours.</p></div>
-    <div class="bg-white rounded-xl p-5 border border-stone-200"><p class="font-bold mb-1">🔑 You need</p><p class="mb-0">Python 3.10+, Git, and the class API key from Brent.</p></div>
-    <div class="bg-white rounded-xl p-5 border border-stone-200"><p class="font-bold mb-1">💸 Cost</p><p class="mb-0">About 10 cents per run of step 3 on the default model. Do not run step 3 more than 10 times.</p></div>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 1.4</b>Assignment 1 at a glance</caption>
+      <tbody>
+        <tr><th scope="row">Time</th><td>About 2 to 3 hours.</td></tr>
+        <tr><th scope="row">You need</th><td>Python 3.10+, Git, and the class API key from your instructor.</td></tr>
+        <tr><th scope="row">Cost</th><td>About 10 cents per run of step 3 on the default model. Do not run step 3 more than 10 times.</td></tr>
+      </tbody>
+    </table>
   </div>
 
   <h3>Part A: Set up and run the demo</h3>
   <ol class="steps">
     <li>Clone the course repo: <code>git clone https://github.com/BPMSTC/full-agent-stack-demo.git</code></li>
     <li>Open <code>units/01-agent-stack/demo/DEMO.md</code>.</li>
-    <li>Do setup steps 3 to 10 in <code>DEMO.md</code>. Use the class key from Brent.</li>
+    <li>Do setup steps 3 to 10 in <code>DEMO.md</code>. Use the class key from your instructor.</li>
     <li>Copy <code>units/01-agent-stack/demo/assignment/REPORT-TEMPLATE.md</code> to a new file named <code>unit01-report.md</code>. Fill in this file as you work.</li>
     <li>Run <code>python step1_tokens.py</code>.</li>
     <li>Open <code>step1_tokens.py</code>. Add two strings of your own to the <code>samples</code> list: one that you think uses few tokens, and one that you think uses many.</li>
@@ -408,65 +735,66 @@ passed, output = run_tests(workspace)            # CHECK: we decide, not the mod
     <li>Write 150 to 250 words that answer this question: in step 2, which jobs would a person have to do to finish the fix, and which part of step 3 took over each job?</li>
   </ol>
 
-  <h3>What to hand in on Blackboard</h3>
+  <h3>What to Hand In on Blackboard</h3>
   <p>Submit these three files to the Unit 1 assignment in Blackboard:</p>
   <ol class="steps">
     <li><code>unit01-report.md</code>, with every section of the template filled in.</li>
     <li>Your changed <code>cart.py</code> (with your new bug, before the agent's fix) and your <code>ISSUE.md</code>.</li>
     <li><code>step3-output.txt</code>, the full terminal output of step 3.</li>
   </ol>
-  <p><strong>How it's graded:</strong> Brent grades in Blackboard. Your work is complete when every section of the report has your own results and answers, your bug makes a test fail, and your files match the list above. If the agent did <em>not</em> fix your bug, that's fine. Explain in the report what you think went wrong.</p>
-  <p class="text-sm text-stone-600"><strong>Key safety:</strong> never paste the class key into your report, your code, a screenshot, or a commit. If you think the key leaked, tell Brent right away.</p>
+  <p><strong>How it's graded:</strong> Your instructor grades this in Blackboard. Your work is complete when every section of the report has your own results and answers, your bug makes a test fail, and your files match the list above. If the agent did <em>not</em> fix your bug, that's fine. Explain in the report what you think went wrong.</p>
 
-  <!-- Go Further -->
+  <aside class="callout callout-info" aria-label="Key safety">
+    <svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>
+    <p class="callout-label">Key safety</p>
+    <p>Never paste the class key into your report, your code, a screenshot, or a commit. If you think the key leaked, tell your instructor right away.</p>
+  </aside>
+
   <aside class="callout callout-further" aria-label="Go further (optional)">
-    <span class="callout-label" style="color:#115e59">🚀 Go further (optional, not graded)</span>
+    <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
+    <p class="callout-label">Go further (optional, not graded)</p>
     <p>Want to poke at the machine? Try these in a copy of <code>step3_tiny_agent.py</code> and add a "Go further" section to your report with what you saw.</p>
     <p><strong>Take away the check.</strong> Delete the <code>run_tests</code> tool from <code>TOOLS</code>, so the model can no longer run the tests itself. Does it still say it's done? Does the final verdict agree? Predict the answer before you run it.</p>
     <p><strong>Squeeze the stop rule.</strong> Set <code>MAX_TURNS = 2</code>. What does the agent manage to do in two turns, and how does the script tell you it stopped early?</p>
-    <p class="mb-0"><strong>Write a sneaky bug.</strong> Make a bug that the existing tests don't catch, for example a rounding error on prices like $19.995. Does the agent find it? What does that tell you about who decides what "done" means?</p>
+    <p><strong>Write a sneaky bug.</strong> Make a bug that the existing tests don't catch, for example a rounding error on prices like $19.995. Does the agent find it? What does that tell you about who decides what "done" means?</p>
   </aside>
 </section>
 
-<!-- ============================ DID YOU KNOW ============================ -->
-<section aria-labelledby="dyk-h" class="pb-6">
-  <div class="callout callout-dyk">
-    <h2 id="dyk-h" class="callout-label" style="color:#5b21b6;font-family:inherit;font-size:.78rem">🔮 Did you know?</h2>
-    <p class="mb-0">The Turk fooled people for more than 80 years. It reportedly played Benjamin Franklin in Paris and Napoleon Bonaparte, and it was only destroyed by a fire at a Philadelphia museum in 1854. Its legacy lives on in tech: when Amazon launched a service in 2005 where hidden human workers do small tasks that computers can't, they named it Amazon Mechanical Turk.</p>
-  </div>
+<!-- ============================ END MATTER ============================ -->
+<aside class="callout callout-dyk" aria-labelledby="dyk-h">
+  <svg class="ic" aria-hidden="true"><use href="#i-question"/></svg>
+  <h2 id="dyk-h" class="callout-label">Did you know?</h2>
+  <p>The Turk fooled people for more than 80 years. It reportedly played Benjamin Franklin in Paris and Napoleon Bonaparte, and it was only destroyed by a fire at a Philadelphia museum in 1854. Its legacy lives on in tech: when Amazon launched a service in 2005 where hidden human workers do small tasks that computers can't, they named it Amazon Mechanical Turk.</p>
+</aside>
+
+<section class="takeaway" aria-labelledby="key-h">
+  <h2 id="key-h">The Key Takeaway</h2>
+  <p>The model only predicts the next token; an agent is the model plus the prompt, context, harness, loop and graph built around it. Let the model do the work that needs judgment, let deterministic code do every job that has one right answer, and when an agent fails, look for the broken layer before you blame the model.</p>
 </section>
 
-<!-- ============================ KEY TAKEAWAY ============================ -->
-<section aria-labelledby="key-h" class="pb-10">
-  <div class="rounded-2xl p-6 sm:p-8 text-white" style="background:#141b2b">
-    <h2 id="key-h" class="text-white" style="font-size:1.5rem">The Key Takeaway</h2>
-    <p class="text-lg mb-0 text-slate-100">The model only predicts the next token; an agent is the model plus the prompt, context, harness, loop and graph built around it, and when an agent fails, the fix is usually in one of those layers, not in the model.</p>
-  </div>
-</section>
-
-<!-- ============================ MORE INFO ============================ -->
-<section aria-labelledby="more-h" class="pb-14">
+<section aria-labelledby="more-h">
   <h2 id="more-h">For More Information</h2>
-  <ul class="space-y-4 list-none p-0">
-    <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://www.anthropic.com/engineering/building-effective-agents" class="font-bold">Anthropic: Building effective agents</a><br><span class="text-stone-700">The source of this unit's agent definition. Explains the difference between fixed workflows and agents, with diagrams. Worth reading because it shows how the company that makes Claude thinks about the loop.</span></li>
-    <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://platform.claude.com/docs/en/build-with-claude/token-counting" class="font-bold">Claude docs: Token counting</a><br><span class="text-stone-700">How to ask the API for the exact token count of a message before you send it, which is what <code>step1_tokens.py</code> does. Useful whenever you need to estimate cost.</span></li>
-    <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview" class="font-bold">Claude docs: Tool use overview</a><br><span class="text-stone-700">The official explanation of how a model asks for a tool and how your code sends the result back. This is the mechanism under step 3, and we'll use it heavily in Units 3 and 4.</span></li>
-    <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://www.youtube.com/watch?v=wjZofJX0v4M" class="font-bold">3Blue1Brown: But what is a GPT? (video, about 27 minutes)</a><br><span class="text-stone-700">A beautifully animated, captioned explanation of how a language model turns tokens into a prediction of the next token. Watch it if you want to see inside the engine.</span></li>
-    <li class="bg-white rounded-xl p-4 border border-stone-200"><a href="https://x.com/seeconvm/status/2120230075496853684" class="font-bold">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><br><span class="text-stone-700">The article this course is organized around. Dense and fast-moving, but a good map of where the whole semester is headed.</span></li>
+  <ul class="reading">
+    <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic: Building effective agents</a><span class="desc">The source of this unit's agent definition. Explains the difference between fixed workflows and agents, with diagrams. Worth reading because it shows how the company that makes Claude thinks about the loop.</span></li>
+    <li><a href="https://platform.claude.com/docs/en/build-with-claude/token-counting">Claude docs: Token counting</a><span class="desc">How to ask the API for the exact token count of a message before you send it, which is what <code>step1_tokens.py</code> does. Useful whenever you need to estimate cost.</span></li>
+    <li><a href="https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview">Claude docs: Tool use overview</a><span class="desc">The official explanation of how a model asks for a tool and how your code sends the result back. This is the mechanism under step 3, and we'll use it heavily in Units 3 and 4.</span></li>
+    <li><a href="https://www.youtube.com/watch?v=wjZofJX0v4M">3Blue1Brown: But what is a GPT? (video, about 27 minutes)</a><span class="desc">A beautifully animated, captioned explanation of how a language model turns tokens into a prediction of the next token. Watch it if you want to see inside the model.</span></li>
+    <li><a href="https://x.com/seeconvm/status/2120230075496853684">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><span class="desc">The article this course is organized around. Dense and fast-moving, but a good map of where the whole semester is headed.</span></li>
   </ul>
 </section>
 </main>
+</div>
 
-<footer class="px-6 sm:px-12 py-6 text-sm text-stone-600 border-t border-stone-300">
+<footer>
   Mid-State Technical College · The Full Agent Stack · Unit 1 of 9. Course structure based on seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack in One Course" (Nov 10, 2026). Explanations, examples and code are original to this course.
 </footer>
 </div>
 
 <script>
-hljs.highlightAll();
+if (window.hljs) hljs.highlightAll();
 
 /* ---------------------------------------------------------------
-   1. Token playground: a rough, explainable estimate.
+   Interactive 1.1 - Token playground: a rough, explainable estimate.
    Real tokenizers learn their pieces from data. This one splits on
    spaces and punctuation, then cuts long words into ~4-letter chunks,
    which is close enough to show the idea.
@@ -475,6 +803,7 @@ hljs.highlightAll();
   const input = document.getElementById('tok-input');
   const out = document.getElementById('tok-out');
   const count = document.getElementById('tok-count');
+  // Alternating tints only separate one token from the next; they carry no layer meaning.
   const colors = ['#fecdd3', '#fed7aa', '#bbf7d0', '#bae6fd', '#ddd6fe', '#fde68a'];
 
   function estimateTokens(text) {
@@ -512,7 +841,7 @@ hljs.highlightAll();
 })();
 
 /* ---------------------------------------------------------------
-   2. Next-token builder: a hand-made table of "next word" scores.
+   Interactive 1.2 - Next-token builder: a hand-made table of "next word" scores.
    A real model scores tens of thousands of tokens each time.
    --------------------------------------------------------------- */
 (function nextToken() {
@@ -556,7 +885,7 @@ hljs.highlightAll();
       b.type = 'button';
       b.className = 'cand';
       b.setAttribute('aria-label', `Pick "${word === '.' ? 'end of sentence' : word}", score ${Math.round(p * 100)} percent`);
-      b.innerHTML = `<span class="font-mono font-bold">${word === '.' ? '. (end)' : word}</span><span class="bar" style="width:${Math.max(p * 100, 4)}%"></span><span class="text-right text-sm">${Math.round(p * 100)}%</span>`;
+      b.innerHTML = `<span class="w">${word === '.' ? '. (end)' : word}</span><span class="bar" style="width:${Math.max(p * 100, 4)}%"></span><span class="p">${Math.round(p * 100)}%</span>`;
       b.addEventListener('click', () => { words.push(word); show(); });
       box.appendChild(b);
     }
@@ -571,7 +900,46 @@ hljs.highlightAll();
   show();
 })();
 
-/* 3. Before/after loop diagram toggle */
+/* ---------------------------------------------------------------
+   Interactive 1.3 - "Ask the same question three times".
+   The code column always shows the same result, because running pytest on
+   unchanged code always gives the same answer. The model column draws three
+   different answers from a pool of realistic replies, because a model samples.
+   --------------------------------------------------------------- */
+(function determinism() {
+  const codeList = document.getElementById('det-code');    // left column (code)
+  const modelList = document.getElementById('det-model');  // right column (model)
+  const note = document.getElementById('det-note');        // summary shown after a run
+  // Realistic things a model might say when asked "Did the tests pass?" without running them.
+  const modelPool = [
+    'Yes, all tests should pass now.',
+    'I believe the tests pass, but you may want to run them to confirm.',
+    'Most likely yes. The discount logic looks correct to me.',
+    'All 4 tests pass.',
+    'I can\'t run code, but based on the fix, they should pass.',
+    'Yes! The bug is fixed and the test suite is green.',
+  ];
+  // Build one line in a column; isCode picks the style (a real test result vs. model talk).
+  function line(text, isCode) {
+    const li = document.createElement('li');
+    li.className = 'res ' + (isCode ? 'res-code' : 'res-model');
+    li.textContent = text;
+    return li;
+  }
+  document.getElementById('det-run').addEventListener('click', () => {
+    codeList.innerHTML = '';
+    modelList.innerHTML = '';
+    // Shuffle a copy of the pool so each press shows a different mix of model answers.
+    const picks = [...modelPool].sort(() => Math.random() - 0.5).slice(0, 3);
+    for (let run = 1; run <= 3; run++) {
+      codeList.appendChild(line(`Run ${run}: FAIL, 2 failed, 2 passed -> False`, true));  // same every time
+      modelList.appendChild(line(`Run ${run}: "${picks[run - 1]}"`, false));             // different every time
+    }
+    note.classList.remove('hidden');
+  });
+})();
+
+/* Figure 1.2 - before/after loop diagram toggle */
 document.querySelectorAll('[data-loop]').forEach(btn => btn.addEventListener('click', () => {
   document.querySelectorAll('[data-loop]').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
   document.getElementById('loop-you').hidden = btn.dataset.loop !== 'you';
@@ -579,7 +947,7 @@ document.querySelectorAll('[data-loop]').forEach(btn => btn.addEventListener('cl
 }));
 
 /* ---------------------------------------------------------------
-   4. Five-layer explorer: click a box or a button to fill the panel.
+   Figure 1.6 - Five-layer explorer: click a box or a button to fill the panel.
    --------------------------------------------------------------- */
 (function layers() {
   const info = {
@@ -588,17 +956,17 @@ document.querySelectorAll('[data-loop]').forEach(btn => btn.addEventListener('cl
     harness: { name: 'Harness', cls: 'c-harness', q: 'What can the agent see, touch, remember and prove?', ex: 'The tools (read a file, write a file, run the tests), the wall that keeps them inside the project, and the logs.', miss: 'The model can only talk. Either a person does every action by hand, or the agent can touch things it never should.', unit: 'Unit 3' },
     loop: { name: 'Loop', cls: 'c-loop', q: 'How does it try, check, retry and stop?', ex: 'Call the model, run its tool, send back the real result, repeat; stop when the tests pass or after 10 turns.', miss: '"Done" means whatever the model says. It declares victory on broken code, or it never stops and burns money.', unit: 'Unit 4' },
     graph: { name: 'Graph', cls: 'c-graph', q: 'Which steps exist, and who picks the next one?', ex: 'Plan, then implement, then verify, then review, then a human gate before the pull request merges.', miss: 'One giant step does everything at once, and nothing stops bad work from reaching the next stage.', unit: 'Unit 5' },
-    model: { name: 'Model', cls: 'c-model', q: 'What token comes next?', ex: 'Claude, reading the context and writing either text or a request to use a tool.', miss: 'It is not a layer you design; it is the engine the layers wrap around. Swapping it rarely fixes a broken layer.', unit: 'Unit 1 (this week)' },
+    model: { name: 'Model', cls: 'c-model', q: 'What token comes next?', ex: 'Claude, reading the context and writing either text or a request to use a tool.', miss: 'It is not a layer you design; it is the part the layers wrap around. Swapping it rarely fixes a broken layer.', unit: 'Unit 1 (this week)' },
   };
   const panel = document.getElementById('layer-panel');
   function select(key) {
     const L = info[key];
     panel.innerHTML = `
-      <p><span class="chip ${L.cls}" style="font-size:1rem">${L.name}</span></p>
-      <p class="serif text-xl font-bold">“${L.q}”</p>
+      <p><span class="chip ${L.cls}" style="font-size:.95rem">${L.name}</span></p>
+      <p class="layer-q">“${L.q}”</p>
       <p><strong>In IssueBot:</strong> ${L.ex}</p>
-      <details class="bg-stone-50 rounded-lg p-3 mb-3"><summary class="font-semibold cursor-pointer">What breaks when it's missing?</summary><p class="mt-2 mb-0">${L.miss}</p></details>
-      <p class="text-sm text-stone-600 mb-0">Covered in: <strong>${L.unit}</strong></p>`;
+      <details><summary>What breaks when it's missing?</summary><p style="margin:.5rem 0 0">${L.miss}</p></details>
+      <p class="help" style="margin:0">Covered in: <strong>${L.unit}</strong></p>`;
   }
   document.querySelectorAll('[data-layer]').forEach(el => {
     el.addEventListener('click', e => { e.stopPropagation(); select(el.dataset.layer); });
@@ -608,25 +976,25 @@ document.querySelectorAll('[data-loop]').forEach(btn => btn.addEventListener('cl
   });
 })();
 
-/* 5. Terminal transcripts (sample runs; the model's words vary run to run) */
+/* Interactive 1.4 - Terminal transcripts (sample runs; the model's words vary run to run) */
 (function terminal() {
   const runs = {
     alone: `<span class="dim">$ python step2_model_only.py</span>
 == Before: run the tests ==
-<span class="bad">2 failed, 2 passed</span>
+<span class="bad">FAIL  2 failed, 2 passed</span>
 == One model call: 'Please fix this bug.' ==
 The bug is likely in your discount calculation. You're probably
 returning the discount amount instead of subtracting it. Try:
     return total - (total * percent_off / 100)
 == After: run the tests again ==
-<span class="bad">2 failed, 2 passed</span>
+<span class="bad">FAIL  2 failed, 2 passed</span>
 Nothing changed on disk. The model wrote words.
 == A second, separate call: 'What bug did I just ask you about?' ==
 I don't have any record of a previous message...
 <span class="dim">Model calls: 2   tokens in: 310   tokens out: 240</span>`,
     agent: `<span class="dim">$ python step3_tiny_agent.py</span>
 == Before: run the tests in a fresh copy of the project ==
-<span class="bad">2 failed, 2 passed</span>
+<span class="bad">FAIL  2 failed, 2 passed</span>
 == The agent loop ==
 [turn 1] model asks for list_files()
 [turn 2] model asks for read_file(path='cart.py')
@@ -637,7 +1005,7 @@ The model's last words:
 apply_discount returned the discount instead of the discounted
 total. It now returns total - discount. All 4 tests pass.
 == The check: we run the tests ourselves ==
-<span class="ok">4 passed</span>
+<span class="ok">PASS  4 passed</span>
 <span class="ok">VERDICT: FIXED - tests pass</span>
 <span class="dim">Model calls: 5   tokens in: 9,800   tokens out: 1,150</span>`,
   };
@@ -650,9 +1018,10 @@ total. It now returns total - discount. All 4 tests pass.
 })();
 
 /* ---------------------------------------------------------------
-   6. Practice playground: tokens and cost across a loop.
+   Interactive 1.5 - Tokens and cost across a loop.
    Turn k sends: system + message + (k - 1) turns of history.
    Rough estimate: 1 token is about 4 characters of English.
+   Results go in a ruled table, not big-number tiles (DESIGN.md).
    --------------------------------------------------------------- */
 (function calculator() {
   const $ = id => document.getElementById(id);
@@ -672,10 +1041,16 @@ total. It now returns total - discount. All 4 tests pass.
     $('chart').innerHTML = perTurn.map((t, i) => `<div class="turnbar" style="height:${(t / max) * 100}%" title="Turn ${i + 1}: ${fmt(t)} tokens"></div>`).join('');
     $('chart').setAttribute('aria-label', `Bar chart: input tokens grow from ${fmt(perTurn[0])} on turn 1 to ${fmt(max)} on turn ${turns}.`);
     $('calc-out').innerHTML = `
-      <div class="bg-orange-50 rounded-lg p-3"><p class="text-xs uppercase font-bold text-orange-800 mb-0">First call</p><p class="text-2xl font-bold mb-0">${fmt(base)}</p><p class="text-xs mb-0">input tokens</p></div>
-      <div class="bg-orange-50 rounded-lg p-3"><p class="text-xs uppercase font-bold text-orange-800 mb-0">Whole run</p><p class="text-2xl font-bold mb-0">${fmt(totalIn)}</p><p class="text-xs mb-0">input tokens</p></div>
-      <div class="bg-sky-50 rounded-lg p-3"><p class="text-xs uppercase font-bold text-sky-800 mb-0">Cost per run</p><p class="text-2xl font-bold mb-0">${money(cost)}</p></div>
-      <div class="bg-sky-50 rounded-lg p-3"><p class="text-xs uppercase font-bold text-sky-800 mb-0">${fmt(runs)} runs</p><p class="text-2xl font-bold mb-0">${money(cost * runs)}</p></div>`;
+      <table class="tbl tbl-tight" style="margin-top:1.25rem">
+        <caption>Estimated results</caption>
+        <tbody>
+          <tr><th scope="row">Input tokens, first call</th><td class="num">${fmt(base)}</td></tr>
+          <tr><th scope="row">Input tokens, whole run</th><td class="num">${fmt(totalIn)}</td></tr>
+          <tr><th scope="row">Output tokens, whole run</th><td class="num">${fmt(totalOut)}</td></tr>
+          <tr><th scope="row">Cost per run</th><td class="num">${money(cost)}</td></tr>
+          <tr><th scope="row">Cost for ${fmt(runs)} runs</th><td class="num">${money(cost * runs)}</td></tr>
+        </tbody>
+      </table>`;
   }
   document.getElementById('calc').addEventListener('input', update);
   update();
