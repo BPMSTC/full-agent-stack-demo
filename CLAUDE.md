@@ -38,30 +38,26 @@ Every unit has exactly four parts, in this order:
 4. **Assignment** — something the students build or change themselves. Include
    instructions, what they hand in, and how it is graded.
 
-## Unit map (article section → unit)
+## Unit plan (one unit = one week)
 
-| Unit | Article section | Topic |
-|---|---|---|
-| 00 | 00 Intro, 01 TL;DR | Course overview: five layers on one screen |
-| 01 | 02 | The model is not the agent |
-| 02 | 03 | Prompt: the words |
-| 03 | 04 | Context: what the model sees |
-| 04 | 05 | Harness: the space (the eight jobs) |
-| 05 | 06 | Loop: the time (checks, feedback, stop rules) |
-| 06 | 07 | Graph: the route |
-| 07 | 08 | The 7-level ladder |
-| 08 | 09 | Build-along: IssueBot in 5 stages |
-| 09 | 10 | Which layer is broken? (debugging by layer) |
-| 10 | 11 | Security: the lethal trifecta |
-| 11 | 12 | Money: cost per finished task |
-| 12 | 13 | Evals for the harness |
-| 13 | 14 | Ship-first checklist (capstone) |
+Each unit is one week of class. Units should be roughly equal in size, so short
+article sections are merged. This plan is a proposal waiting for Brent's OK.
 
-This mapping is a draft. Brent may merge or split units.
+| Week | Unit | Article sections | Topic |
+|---|---|---|---|
+| 1 | 01 | 00, 01, 02 | The agent stack and why the model is not the agent (plus a short refresher: tokens, how an LLM produces text) |
+| 2 | 02 | 03, 04 | Prompt and context: what the model reads on one call |
+| 3 | 03 | 05 | Harness: the space the agent works in (the eight jobs) |
+| 4 | 04 | 06 | Loop: checks, feedback and stop rules |
+| 5 | 05 | 07, 08 | Graph: the route, and the 7-level ladder |
+| 6 | 06 | 09 | Build-along: IssueBot from start to finish |
+| 7 | 07 | 10 | Which layer is broken? Debugging by layer |
+| 8 | 08 | 11, 12 | Security (the lethal trifecta) and money (cost per finished task) |
+| 9 | 09 | 13, 14 | Evals for the harness and the ship-first checklist (capstone) |
 
-The article's running example (IssueBot: an agent that takes a bug report, fixes
-it and opens a pull request a human can merge) should run through the demos, so
-each unit adds one layer to the same project.
+The article's running example, IssueBot (an agent that takes a bug report, fixes
+it and opens a pull request a human can merge), runs through the demos. Each
+unit adds one layer to the same project, and week 6 puts the stages together.
 
 ## Writing for students
 
@@ -73,10 +69,32 @@ each unit adds one layer to the same project.
 - Write in plain, direct language. Define every new term the first time it shows up.
 - Procedures (setup steps, demo steps, assignment directions) are numbered steps,
   one action per step.
+- Students know Git, pull requests and unit tests, and have a foundational
+  knowledge of AI. This is their first course that digs into how agents work.
 - Brent has skills for this work. Use them when they fit: `tutorial-writer` for
   lesson content, `ste-writer` for procedures and assignment directions,
   `brent-voice` for anything written as Brent, `interactive-lesson-page` for
   HTML lesson pages.
+
+## Delivery format
+
+- Each unit's lesson is one **standalone HTML page** (single file, no build step).
+  Pages must be interactive, colorful and visual. Follow the
+  `interactive-lesson-page` skill (the WD1 page standard): real imagery, a
+  hands-on practice area, and optional challenge content.
+- Supporting files (demo steps, notes) can be Markdown in the repo.
+- Students hand in assignments through **Blackboard**.
+- **No rubrics** in any unit. Brent grades elsewhere. Assignments still say what
+  to build and what to hand in.
+
+## Demo stack
+
+- Demos are in **Python**.
+- Students use a **class API key** with a spending budget. The budget mechanism
+  is not decided yet (OpenRouter is one option). Never put a key in the repo:
+  read it from an environment variable, and ship a `.env.example` instead.
+- Not decided yet: plain Anthropic SDK, the Claude Agent SDK, or Claude Code.
+  Do not lock demos to one of these until Brent picks.
 
 ## Repo layout
 
@@ -84,23 +102,18 @@ each unit adds one layer to the same project.
 CLAUDE.md
 README.md
 source/article/        reference article (read-only)
-units/                 one folder per unit (planned, layout to be confirmed)
+units/
   NN-topic/
-    theory.md
-    connection.md
-    demo/              live-demo code + DEMO.md run steps
-    assignment.md
+    index.html         standalone lesson page: theory, connection, demo walkthrough, assignment
+    demo/              Python live-demo code + DEMO.md run steps
 ```
 
 ## Open decisions
 
-These are not settled yet. Ask Brent before assuming:
+Ask Brent before assuming:
 
-- Programming language and agent framework or SDK for demos
-- Which model provider and API keys students use, and the budget
-- Student prerequisites
-- Length of each unit (class sessions or weeks)
-- Format of the delivered material (Markdown, HTML pages, LMS import)
-- Assignment hand-in method and grading rubric format
+- Agent SDK choice for demos: Anthropic SDK, Claude Agent SDK, or Claude Code
+- How the class key's budget is enforced (OpenRouter or another way)
+- Final OK on the weekly unit plan above
 
 When one of these is decided, update this file.
