@@ -89,7 +89,13 @@ unit adds one layer to the same project, and week 6 puts the stages together.
 
 ## Demo stack
 
-- Demos are in **Python**.
+- Demos are in **Python**, and **all Python is thoroughly commented** as a rule:
+  a docstring on every file and function, and a plain-words comment on every
+  meaningful line or block that says what it does and why. See
+  `docs/UNIT-STANDARD.md`, section 5.
+- Teach the split between **model work** (judgment over messy input) and
+  **code work** (deterministic jobs with one right answer, such as running
+  tests, arithmetic, path checks, stop rules and the final verdict).
 - Students use a **class Anthropic API key**. Its spend is capped with an
   Anthropic Console workspace spend limit (not OpenRouter). Never put a key in
   the repo: read `ANTHROPIC_API_KEY` from the environment (repo-root `.env`),
@@ -130,6 +136,7 @@ reference build.
 - 2026-12-07: Class key budget enforced with an Anthropic Console workspace
   spend limit.
 - 2026-12-07: Nine-unit weekly plan approved.
+- 2026-12-07: All Python code is thoroughly commented (standing rule).
 
 ## Open decisions
 

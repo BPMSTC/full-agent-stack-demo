@@ -1,6 +1,6 @@
 # Unit 1 live demo: the model is not the agent
 
-**Time:** about 25 minutes. **Cost:** about 10 to 25 cents per full run (all three steps) on the default model.
+**Time:** about 30 minutes. **Cost:** about 10 to 25 cents per full run (all three steps) on the default model.
 
 You run three short scripts. All three use the **same model**. Step 2 gives the
 model a bug report by itself. Step 3 puts the same model inside a tiny agent:
@@ -69,9 +69,14 @@ model stays the same.
    script runs it, and the result goes back to the model.
 4. Point at the `VERDICT` line. The script ran the tests itself. It did not take the
    model's word.
-5. Open `workspace/cart.py` and show the fix. The original in `sample_project/` is
+5. Open `common.py` and show `run_tests`. Say: "This is plain, deterministic code.
+   The model can only ask for it. Same files in, same answer out, every time."
+6. Ask the class: "Which jobs in step 3 did the model do, and which did code do?"
+   (Answer: the model decided where the bug was, wrote the fix and chose the next
+   tool. Code ran every tool, enforced the walls, counted turns and gave the verdict.)
+7. Open `workspace/cart.py` and show the fix. The original in `sample_project/` is
    still broken, so you can run the demo again.
-6. Say: "The model did not get smarter between step 2 and step 3. Its
+8. Say: "The model did not get smarter between step 2 and step 3. Its
    surroundings did. That is what this course is about."
 
 ### Step 4: wrap up (about 3 minutes)

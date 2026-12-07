@@ -119,8 +119,21 @@ serif stack; body uses the system sans stack.
   prints a `VERDICT` line; the model's word is never the verdict.
 - Demos never edit `sample_project/`. They copy it to `workspace/` first, so a
   clean checkout always starts from the same state and the demo can be rerun.
-- Comments explain what each part does in plain words, and label the layer
-  (`PROMPT`, `CONTEXT`, `HARNESS`, `LOOP`, `CHECK`, `GRAPH`).
+- **All Python is thoroughly commented** (Brent's standing rule, 2026-12-07).
+  This covers demo scripts, `common.py`, sample projects, tests and student
+  starter code. Every file opens with a docstring that says what it shows and
+  how to run it. Every function has a docstring. Every meaningful line or
+  small block has a comment in plain words that says what it does *and why*,
+  including what each argument of a library call means (e.g. each
+  `subprocess.run` option). Write for a student who knows Python syntax but is
+  new to agents. Label the layer (`PROMPT`, `CONTEXT`, `HARNESS`, `LOOP`,
+  `CHECK`, `GRAPH`) and mark the split between `MODEL WORK` (the line that calls
+  the model) and `CODE WORK` (deterministic code: tools, walls, counting, the
+  verdict).
+- Model work vs code work: the model gets judgment over messy input; any job
+  with one right answer (running tests, arithmetic, path checks, stop rules,
+  the final verdict) is deterministic code. Every unit's page and demo keep
+  that split visible.
 - `tests/test_offline.py` must pass with no key (`python -m pytest tests`).
 - A unit's demo must run start to finish in one class sitting (about 25
   minutes) and cost cents, not dollars.
@@ -128,12 +141,13 @@ serif stack; body uses the system sans stack.
 ## 6. Ship checklist
 
 1. `python -m pytest tests` passes in `demo/` with no key set.
-2. Every script runs start to finish with the class key, and `DEMO.md` steps
+2. Every Python file meets the commenting rule in section 5.
+3. Every script runs start to finish with the class key, and `DEMO.md` steps
    match what it prints.
-3. The page has all four parts in order, the playground, Go Further, Did You
+4. The page has all four parts in order, the playground, Go Further, Did You
    Know, Key Takeaway and 3+ described links.
-4. Every image has `alt` and a credit; every SVG has `title` and `desc`.
-5. Tab through the whole page: every control is reachable and shows focus.
-6. Prices and model names were checked on the web this term; the date is on
+5. Every image has `alt` and a credit; every SVG has `title` and `desc`.
+6. Tab through the whole page: every control is reachable and shows focus.
+7. Prices and model names were checked on the web this term; the date is on
    the page.
-7. No key, no `.env`, no `workspace/` in the commit.
+8. No key, no `.env`, no `workspace/` in the commit.

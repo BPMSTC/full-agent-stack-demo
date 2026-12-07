@@ -237,6 +237,63 @@
     </div>
   </div>
 
+  <h2 class="mt-12" id="model-vs-code">Model Work vs. Code Work: Who Does Which Job?</h2>
+  <p>Look at the agent diagram again. The model never runs the tests. It <em>asks</em> for <code>run_tests</code>, and then ordinary Python code runs them. That split, between the jobs the model does and the jobs plain code does, is one of the most important design decisions in any agent. Get it wrong and you'll build something that works in the demo and fails in real life.</p>
+  <p>Here's the key idea. Plain code is <strong>deterministic</strong>, which means the same input gives the same output every single time. A calculator is deterministic. A sort function is deterministic. Running <code>pytest</code> on the same code is deterministic: if two tests fail now, the same two tests fail on the next run, and the next. A model is <strong>probabilistic</strong>, which means it picks each token by chance, weighted by the scores you saw in "Be the model for a minute." Send it the same prompt twice and you can get two different answers.</p>
+  <p>Think of it like a restaurant kitchen. The chef is the model: creative, quick, and great at handling an order nobody has seen before. The meat thermometer is code: boring, exact, and the same every time. You want the chef to cook. But you'd never let the chef decide whether the chicken is safe by looking at it, when there is a thermometer in the drawer.</p>
+
+  <!-- Engagement: deterministic vs probabilistic, side by side -->
+  <div class="bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-stone-200 my-6">
+    <h3 class="mt-0">Ask the same question three times</h3>
+    <p class="text-stone-600">This is the moment right after step 2: the model has suggested a fix, but nobody applied it, so the cart is still broken. On the left, code runs the tests. On the right, someone asks the model "Did the tests pass?" instead of running them. Press the button and compare. (The model's answers here are realistic samples, not a live call.)</p>
+    <button type="button" class="btn mb-4" id="det-run">▶ Run both three times</button>
+    <div class="grid md:grid-cols-2 gap-4" aria-live="polite">
+      <div>
+        <p class="font-bold mb-2"><span class="chip c-harness">Code</span> <code>run_tests(folder)</code></p>
+        <ol id="det-code" class="list-none p-0 m-0 space-y-2"></ol>
+      </div>
+      <div>
+        <p class="font-bold mb-2"><span class="chip c-model">Model</span> "Did the tests pass?"</p>
+        <ol id="det-model" class="list-none p-0 m-0 space-y-2"></ol>
+      </div>
+    </div>
+    <p id="det-note" class="mt-4 mb-0 font-semibold hidden">The code gave the same, correct answer three times: the tests still fail. The model gave three different answers, mostly confident and all wrong, because none of them came from actually running anything.</p>
+  </div>
+
+  <p>So how do you decide? Give the model the jobs that need <strong>judgment over messy, open-ended input</strong>: reading a customer's bug report, guessing which file probably holds the bug, writing the new code, and explaining what it changed. These jobs have many acceptable answers, and that's exactly what a model is good at. Give code the jobs that have <strong>one right answer, must come out the same every time, or must be trusted</strong>: running the tests, adding up prices, counting tokens, checking that a file path stays inside the project, counting turns, and deciding the final verdict.</p>
+  <p>Here is how that split looks in this week's tiny agent. Notice how short the model's list is. In <code>step3_tiny_agent.py</code>, the model is called on exactly one line, and everything else is ordinary Python that you could unit test.</p>
+
+  <div class="overflow-x-auto my-6">
+    <table class="w-full text-left bg-white rounded-xl overflow-hidden border border-stone-200">
+      <caption class="text-left font-semibold pb-2">Who does each job in step 3</caption>
+      <thead class="bg-stone-100"><tr><th scope="col" class="p-3">Job</th><th scope="col" class="p-3">Who does it</th><th scope="col" class="p-3">Why</th></tr></thead>
+      <tbody class="divide-y divide-stone-200">
+        <tr><td class="p-3">Read the bug report and guess where the bug is</td><td class="p-3"><span class="chip c-model">Model</span></td><td class="p-3">Human language is messy. This takes judgment.</td></tr>
+        <tr><td class="p-3">Write the new version of <code>cart.py</code></td><td class="p-3"><span class="chip c-model">Model</span></td><td class="p-3">There are many correct ways to write a fix.</td></tr>
+        <tr><td class="p-3">Decide when it's time to run the tests</td><td class="p-3"><span class="chip c-model">Model</span> asks</td><td class="p-3">Choosing the next step is a judgment call. The model only asks; it can't run anything.</td></tr>
+        <tr><td class="p-3">Actually run <code>pytest</code></td><td class="p-3"><span class="chip c-harness">Code</span> <code>run_tests</code></td><td class="p-3">There is one right answer, and we need to trust it.</td></tr>
+        <tr><td class="p-3">Read and write the files</td><td class="p-3"><span class="chip c-harness">Code</span> <code>run_tool</code></td><td class="p-3">Opening and saving a file is an exact computer operation.</td></tr>
+        <tr><td class="p-3">Refuse paths outside the project and edits to the tests</td><td class="p-3"><span class="chip c-harness">Code</span> <code>safe_path</code></td><td class="p-3">A rule has to hold every time. A model can be talked out of a rule; an <code>if</code> statement can't.</td></tr>
+        <tr><td class="p-3">Stop after 10 turns</td><td class="p-3"><span class="chip c-harness">Code</span> <code>MAX_TURNS</code></td><td class="p-3">Counting is arithmetic. It should never be a guess.</td></tr>
+        <tr><td class="p-3">Count tokens and add up the cost</td><td class="p-3"><span class="chip c-harness">Code</span> <code>print_usage</code></td><td class="p-3">Arithmetic again, using the exact numbers the API sends back.</td></tr>
+        <tr><td class="p-3">Say FIXED or NOT FIXED at the end</td><td class="p-3"><span class="chip c-harness">Code</span> <code>run_tests</code></td><td class="p-3">Letting the model grade its own work is like letting students grade their own exams.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <p>Here is <code>run_tests</code>, trimmed to its core (the full, commented version is in <code>demo/common.py</code>). It starts <code>pytest</code> as a separate program and reads its exit code, which is the number every program hands back when it finishes. No model is involved anywhere.</p>
+<pre><code class="language-python">def run_tests(folder):
+    result = subprocess.run([sys.executable, "-m", "pytest", "-q"], cwd=folder)  # start pytest
+    return result.returncode == 0   # pytest returns 0 only when every test passed</code></pre>
+
+  <p>This is where a lot of learners get stuck. It is tempting to hand code work to the model because the model is right there and it sounds confident: "Did all the tests pass?", "What is 17.5% of $243.18?", or a line in the prompt that says "Never write outside the project folder." The model will usually give a good answer, and that's the trap. A tool that is right 95% of the time and sounds exactly as sure the other 5% is more dangerous than one that is obviously unreliable. The course's source article puts it well: a rule in the prompt is a <em>wish</em>, and a rule in code is a <em>wall</em> (seeco). You'll build walls in Unit 3.</p>
+  <p>One honest footnote: a test suite is only deterministic if the code it tests is. A test that depends on the current time, a random number, or a website being up can pass on one run and fail on the next. Programmers call that a <strong>flaky test</strong>, and it is a bug in the test, which you fix in code. Good tests avoid those things so that their verdict can be trusted.</p>
+
+  <aside class="callout callout-tip" aria-label="Best practice">
+    <span class="callout-label" style="color:#92400e">💡 Best practice: if a job has one right answer, write code for it</span>
+    <p class="mb-0">Before you hand a job to the model, ask: "Could I write a function that always gets this right?" If the answer is yes, write the function, and let the model call it as a tool. Save the model for the parts that really need judgment. Your agent will be cheaper, faster, and much easier to trust.</p>
+  </aside>
+
   <h2 class="mt-12">Five Layers, One Inside Another</h2>
   <p>The course's source article, by seeco, gives names to everything around the model: <strong>prompt, context, harness, loop and graph</strong> (<a href="https://x.com/seeconvm/status/2120230075496853684">seeco, "The Full Agent Stack in One Course"</a>). The important thing is that they are not five tools on a shelf that you pick from. They nest, like boxes inside boxes. The harness holds the graph. Each step of the graph runs a loop. Each turn of the loop builds the context for one model call. And the context contains the prompt.</p>
   <p>Each layer also answers a different question, and each one fails in its own predictable way when it's missing. Click a layer in the diagram (or use the buttons under it) to explore it. We'll spend a week on each one.</p>
@@ -300,7 +357,7 @@
   <ol class="steps">
     <li><strong>Tokens.</strong> <code>step1_tokens.py</code> asks Claude to count the tokens in a few strings, then streams a short answer so you can watch it arrive a few tokens at a time.</li>
     <li><strong>The model alone.</strong> <code>step2_model_only.py</code> sends the bug report and says "please fix this bug." The model answers with a guess about code it has never seen. The tests fail before and after, because nothing changed on disk. A second call shows it has no memory of the first.</li>
-    <li><strong>The same model inside a tiny agent.</strong> <code>step3_tiny_agent.py</code> adds a prompt that says what "done" means, four tools, a wall that keeps the tools inside the project folder, a loop with a stop rule, and a final check where the script runs the tests itself.</li>
+    <li><strong>The same model inside a tiny agent.</strong> <code>step3_tiny_agent.py</code> adds a prompt that says what "done" means, four tools, a wall that keeps the tools inside the project folder, a loop with a stop rule, and a final check where the script runs the tests itself. The model makes the decisions; plain Python code does every action and the final check.</li>
   </ol>
 
   <p>Here's the heart of step 3. You don't need to understand every line yet; you'll build each piece yourself in later units. Just notice that the loop is ordinary Python.</p>
@@ -440,7 +497,7 @@ passed, output = run_tests(workspace)            # CHECK: we decide, not the mod
 <section aria-labelledby="key-h" class="pb-10">
   <div class="rounded-2xl p-6 sm:p-8 text-white" style="background:#141b2b">
     <h2 id="key-h" class="text-white" style="font-size:1.5rem">The Key Takeaway</h2>
-    <p class="text-lg mb-0 text-slate-100">The model only predicts the next token; an agent is the model plus the prompt, context, harness, loop and graph built around it, and when an agent fails, the fix is usually in one of those layers, not in the model.</p>
+    <p class="text-lg mb-0 text-slate-100">The model only predicts the next token; an agent is the model plus the prompt, context, harness, loop and graph built around it. Let the model do the work that needs judgment, let deterministic code do every job that has one right answer, and when an agent fails, look for the broken layer before you blame the model.</p>
   </div>
 </section>
 
@@ -569,6 +626,45 @@ hljs.highlightAll();
   });
   document.getElementById('nt-reset').addEventListener('click', () => { words = ['The', 'tests', 'are']; show(); });
   show();
+})();
+
+/* ---------------------------------------------------------------
+   3a. Deterministic vs probabilistic: "ask the same question three times".
+   The code column always shows the same result, because running pytest on
+   unchanged code always gives the same answer. The model column draws three
+   different answers from a pool of realistic replies, because a model samples.
+   --------------------------------------------------------------- */
+(function determinism() {
+  const codeList = document.getElementById('det-code');    // left column (code)
+  const modelList = document.getElementById('det-model');  // right column (model)
+  const note = document.getElementById('det-note');        // summary shown after a run
+  // Realistic things a model might say when asked "Did the tests pass?" without running them.
+  const modelPool = [
+    'Yes, all tests should pass now. ✅',
+    'I believe the tests pass, but you may want to run them to confirm.',
+    'Most likely yes. The discount logic looks correct to me.',
+    'All 4 tests pass.',
+    'I can\'t run code, but based on the fix, they should pass.',
+    'Yes! The bug is fixed and the test suite is green.',
+  ];
+  // Build one line in a column; isCode picks the colors (rose = a real test result, slate = model talk).
+  function line(text, isCode) {
+    const li = document.createElement('li');
+    li.className = 'rounded-lg p-2 font-mono text-sm ' + (isCode ? 'bg-rose-50 border border-rose-200' : 'bg-slate-50 border border-slate-200');
+    li.textContent = text;
+    return li;
+  }
+  document.getElementById('det-run').addEventListener('click', () => {
+    codeList.innerHTML = '';
+    modelList.innerHTML = '';
+    // Shuffle a copy of the pool so each press shows a different mix of model answers.
+    const picks = [...modelPool].sort(() => Math.random() - 0.5).slice(0, 3);
+    for (let run = 1; run <= 3; run++) {
+      codeList.appendChild(line(`Run ${run}: 2 failed, 2 passed  → False`, true));   // same every time
+      modelList.appendChild(line(`Run ${run}: "${picks[run - 1]}"`, false));        // different every time
+    }
+    note.classList.remove('hidden');
+  });
 })();
 
 /* 3. Before/after loop diagram toggle */
