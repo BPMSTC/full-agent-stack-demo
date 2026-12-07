@@ -55,6 +55,13 @@ chosen:
 3. **The Patent Plate (not chosen).** Engraved technical plates and patent
    drawings. Monochrome by nature, so it fights the "colorful" requirement.
 
+**Design trials (Dec 7, 2026).** To compare the directions on real pages, Unit 3
+was built in the Line Map and Unit 4 in the Patent Plate (hand-tinted, to answer
+the color concern). Their records are in `docs/design-trials/`. Each page's CSS
+is scoped (`.bb-shell.lm`, `.bb-shell.pp`), so the trials do not change
+`DESIGN.md` or any other page. If a trial direction is not chosen, the unit
+gets rebuilt in the chosen design.
+
 ## Rules that conflicted with the old pages
 
 Impeccable's floor and the WD1 standard mostly agree. Where they differ, the WD1

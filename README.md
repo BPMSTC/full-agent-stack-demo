@@ -7,11 +7,14 @@ prompt, context, harness, loop and graph. One unit per week, nine weeks.
 |---|---|---|
 | 1 | [01 The agent stack, and why the model is not the agent](units/01-agent-stack/) | Approved |
 | 2 | [02 Prompt and context: what the model reads on one call](units/02-prompt-context/) | Draft for review |
-| 3–9 | Harness · Loop · Graph · IssueBot build-along · Debugging by layer · Security and money · Evals and capstone | Not started |
+| 3 | [03 Harness: the space the agent works in](units/03-harness/) | Draft for review (design trial: The Line Map) |
+| 4 | [04 Loop: checks, feedback and stop rules](units/04-loop/) | Draft for review (design trial: The Patent Plate) |
+| 5–9 | Graph · IssueBot build-along · Debugging by layer · Security and money · Evals and capstone | Not started |
 
 - `units/NN-topic/index.html` is the lesson page. Open it in a browser.
 - `units/NN-topic/demo/DEMO.md` is the live-demo run sheet.
 - `docs/UNIT-STANDARD.md` is the standard every unit follows.
+- `DESIGN.md` is the chosen page design. `docs/design-trials/` holds two alternates, tried on Units 3 and 4 for comparison.
 - `source/article/` is the source article the course is based on (reference only).
 
 To run a demo, copy `.env.example` to `.env`, add the class key, and follow the
