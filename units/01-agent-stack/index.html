@@ -586,6 +586,30 @@ sales_tax(300.00, 0.05)   # 15.0, every single time</code></pre>
     <figcaption><span class="fignum">Figure 1.6</span>The five layers nest inside one another. The model is the part they all wrap around.</figcaption>
   </figure>
 
+  <h3>A Map, Not a Law</h3>
+  <p>One honest warning before we go on. The five-layer stack is one author's way to organize these ideas, and this course uses it because it is a clear way to learn. It is not an industry standard. Think of the OSI model from networking: nobody builds a network in seven neat layers, but the model is still a very good way to learn how networks work and to find what is broken. The agent stack is the same kind of map.<span class="sidenote" role="note"><b>The word "harness" is new.</b> OpenAI, LangChain and Anthropic all started using it in early 2026, so expect the names to keep moving for a while. The ideas underneath are settled.</span></p>
+  <p>The big AI companies agree on the parts. They draw the lines between them in different places and give them different names. Figure 1.7 puts four descriptions side by side. Read across a row and you will see the same idea under different words.</p>
+  <figure class="fig wide">
+    <div class="tbl-wrap" style="margin:0">
+      <table class="tbl">
+        <thead><tr><th scope="col">This course (the article)</th><th scope="col">Anthropic</th><th scope="col">OpenAI</th><th scope="col">LangChain</th></tr></thead>
+        <tbody>
+          <tr><td><strong>Model</strong>: predicts the next token</td><td>Claude, the "brain" that decides the next action</td><td>Model</td><td>Model</td></tr>
+          <tr><td><strong>Prompt</strong> and <strong>context</strong>: what the model reads on one call</td><td>Context engineering: everything that goes into the window</td><td>Instructions</td><td>Part of the harness</td></tr>
+          <tr><td><strong>Harness</strong>: tools, files, walls, memory</td><td>The harness, with tools and sandboxes as the "hands" and an append-only session log</td><td>Tools, plus "harness engineering" for the environment around the agent</td><td>"Agent = Model + Harness": everything that is not the model</td></tr>
+          <tr><td><strong>Loop</strong>: its own layer</td><td>Inside the harness: the loop that calls Claude and runs its tool calls</td><td>Inside the runtime: the Agents SDK runner owns the loop</td><td>Inside the harness: the while-loop</td></tr>
+          <tr><td><strong>Graph</strong>: the route through several steps</td><td>Workflow patterns: prompt chaining, routing, parallelization, orchestrator-workers, evaluator-optimizer</td><td>Orchestration: one agent, a manager agent, or handoffs between agents</td><td>LangGraph: work drawn as a graph of steps</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <figcaption><span class="fignum">Figure 1.7</span>The same parts, four vocabularies. The biggest difference: the article makes the loop its own layer, while Anthropic, OpenAI and LangChain count the loop as part of the harness. This course keeps them apart only so you can learn one idea per week. Sources: Anthropic, <a href="https://www.anthropic.com/research/building-effective-agents">"Building effective agents"</a> and <a href="https://www.anthropic.com/engineering/managed-agents">"Scaling Managed Agents"</a>; OpenAI, <a href="https://cdn.openai.com/business-guides-and-resources/a-practical-guide-to-building-agents.pdf">"A practical guide to building agents"</a>; LangChain, <a href="https://www.langchain.com/blog/the-anatomy-of-an-agent-harness">"The anatomy of an agent harness"</a>. Checked December 8, 2026.</figcaption>
+  </figure>
+  <aside class="callout callout-info" aria-label="What everyone agrees on">
+    <svg class="ic" aria-hidden="true"><use href="#i-check"/></svg>
+    <p class="callout-label">What everyone agrees on</p>
+    <p>Under all the different names, the big ideas are the same: an agent is a model using tools in a loop; what the model reads matters more than clever wording; the code around the model decides most of the result; a loop needs a real check and a stop rule; and jobs with one right answer belong to code. Those ideas are what this course teaches. The five boxes are just the map we use to get there. When you read a vendor's guide later, you will be able to place each of its parts on this map.</p>
+  </aside>
+
   <p>Our running example all semester is <dfn>IssueBot</dfn>: an agent that takes a bug report, fixes the bug, and opens a pull request that a human can merge.<span class="sidenote" role="note"><b>IssueBot.</b> It grows by one layer each week. Week 6 puts the whole thing together.</span> This week's demo is IssueBot at its very smallest. Each unit adds one layer to it, and in Week 6 you'll put the whole thing together.</p>
 
   <aside class="callout callout-tip" aria-label="Best practice">
