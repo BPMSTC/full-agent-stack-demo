@@ -23,7 +23,7 @@ listed on the lesson page.
 
 2. `PROGRESS.md` after run 2 (paste it):
 
-3. Output of `python step4_read_trace.py` after run 2 (paste the five-minute summary):
+3. Output of `python step5_read_trace.py` after run 2 (paste the five-minute summary):
 
 4. In two or three sentences: did run 2 behave differently from run 1? Point to a line in the trace.
 
@@ -33,5 +33,5 @@ listed on the lesson page.
 |---|---|
 | The part I removed (for example the summary tool, the map, the ASK rule) | |
 | The weakness it was added for | |
-| What happened when I ran step 3 without it (turns, tokens, verdict) | |
+| What happened when I ran step 4 without it (turns, tokens, verdict) | |
 | Keep or delete, and why | |

@@ -9,7 +9,7 @@ finish line a program can check; the contract adds one. Page: Figure 3.5.
               test, nothing off limits (one right answer, so code decides)
 
 The contract is saved to workspace/contract.json, OUTSIDE the project folder
-the agent's tools can reach. The agent in step 3 reads the contract, but it
+the agent's tools can reach. The agent in step 4 reads the contract, but it
 cannot rewrite it to make the job easier.
 
 Run:  python step1_contract.py

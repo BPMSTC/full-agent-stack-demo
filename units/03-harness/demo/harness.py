@@ -10,7 +10,7 @@ one job at a time, as small plain functions the step scripts use:
   Job 3  TOOLS     functions the model can ask the harness to run; each one
                    returns short, clear text. run_pytest(), summarize_tests()
   Job 4  CONTEXT   the request the model reads on each call. Built in
-                   step3_harness_agent.py, run_agent(), not in this file.
+                   step4_harness_agent.py, build_request(), not in this file.
   Job 5  MEMORY    a file code writes at the end of one run and reads at the
                    start of the next. write_progress()
   Job 6  SENSORS   checks code runs to measure whether the work is right.
@@ -141,8 +141,8 @@ def parse_contract(text):
     return data if isinstance(data, dict) else None
 
 
-# A contract written by hand. Step 3 uses it if step 1 has not been run, so
-# the agent demo still works on its own. It also shows students a good one.
+# A contract written by hand. Steps 3 and 4 use it if step 1 has not been run,
+# so those demos still work on their own. It also shows students a good one.
 SAMPLE_CONTRACT = {
     "goal": "A percent-off coupon takes the discount off the total: 10% off $50.00 gives $45.00.",
     "constraints": [
@@ -158,6 +158,20 @@ SAMPLE_CONTRACT = {
         "only files in files_to_change were changed",
     ],
 }
+
+
+def load_contract(workspace):
+    """Return the contract from workspace/contract.json, or SAMPLE_CONTRACT.
+
+    Step 1 writes contract.json. If it has not been run (or its check
+    failed), steps 3 and 4 fall back to the hand-written sample and say so.
+    """
+    contract_file = Path(workspace) / "contract.json"
+    if contract_file.exists():
+        # json.loads turns the file's text back into a Python dict.
+        return json.loads(contract_file.read_text())
+    print("(No workspace/contract.json yet, so using the sample contract. Run step 1 to make one.)")
+    return SAMPLE_CONTRACT
 
 
 # =============================================================================
@@ -274,8 +288,8 @@ def write_progress(path, contract, events, verdict):
     """Job 5 memory: write PROGRESS.md from the run's trace: goal, tried, rejected, verdict, next.
 
     Where: workspace/PROGRESS.md, outside the project folder, so the agent's
-    tools cannot edit it. When: at the end of every run. Read: by step 3 at the
-    start of the next run, into the first message.
+    tools cannot edit it. When: at the end of every run. Read: by step 4 at the
+    start of the next run, into the first message (step 4).
 
     CODE WORK: every line comes from the trace, not from the model's memory
     of what it did. The "rejected" lines are the most valuable: they stop the
@@ -417,7 +431,7 @@ class Trace:
 
     JSON Lines means one complete JSON object per line. It is easy to append
     to while the run is going, and easy to read back line by line afterward
-    (step 4 does that). The file is append-only: we never rewrite old lines,
+    (step 5 does that). The file is append-only: we never rewrite old lines,
     so a crash halfway through still leaves everything up to the crash.
     """
 

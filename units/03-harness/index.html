@@ -906,7 +906,7 @@
   <figure class="fig wide">
     <svg viewBox="0 0 760 270" role="img" aria-labelledby="tr-t tr-d">
       <title id="tr-t">What writes the trace and what reads it</title>
-      <desc id="tr-d">Left: the seven kinds of event and when each is written. start, when the run begins. model, after each model call, with token counts. tool, for each tool call, with the wall's decision. check, after each run_tests, with the pass and fail counts. tool_error, when a tool fails. stop, with the reason the loop ended. verdict, with the contract check. All go into trace.jsonl, one line each. Two things read the file: step4_read_trace.py, so a person can read the run in five minutes, and write_progress, which turns it into PROGRESS.md for job 5.</desc>
+      <desc id="tr-d">Left: the seven kinds of event and when each is written. start, when the run begins. model, after each model call, with token counts. tool, for each tool call, with the wall's decision. check, after each run_tests, with the pass and fail counts. tool_error, when a tool fails. stop, with the reason the loop ended. verdict, with the contract check. All go into trace.jsonl, one line each. Two things read the file: step5_read_trace.py, so a person can read the run in five minutes, and write_progress, which turns it into PROGRESS.md for job 5.</desc>
       <defs><marker id="tr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#16191f"/></marker></defs>
       <g font-family="Overpass, sans-serif" font-weight="800" font-size="13.5" fill="#4a5160" letter-spacing="1">
         <text x="20" y="22">EVENT KINDS: WHEN EACH LINE IS WRITTEN</text><text x="560" y="22">READ BY</text>
@@ -925,7 +925,7 @@
       <text x="455" y="140" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="13.5" fill="#16191f">trace.jsonl</text>
       <text x="455" y="162" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12" fill="#4a5160">one line per event</text>
       <g fill="#ffffff" stroke="#15803d" stroke-width="2"><rect x="560" y="40" width="180" height="70" rx="8"/><rect x="560" y="180" width="180" height="70" rx="8"/></g>
-      <g font-family="IBM Plex Mono, monospace" font-weight="700" font-size="12.5" fill="#16191f"><text x="572" y="64">step4_read_trace.py</text><text x="572" y="204">write_progress()</text></g>
+      <g font-family="IBM Plex Mono, monospace" font-weight="700" font-size="12.5" fill="#16191f"><text x="572" y="64">step5_read_trace.py</text><text x="572" y="204">write_progress()</text></g>
       <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" fill="#4a5160">
         <text x="572" y="84">a person reads the run</text><text x="572" y="100">in five minutes</text>
         <text x="572" y="224">makes PROGRESS.md</text><text x="572" y="240">for the next run (Job 5)</text>
@@ -937,7 +937,7 @@
     </svg>
     <figcaption><span class="fignum">Figure 3.14</span>Code writes every line of the trace; the model never touches it. A person reads it to find which layer failed, and memory (Job 5) is built from it.</figcaption>
   </figure>
-  <p>When a run fails, the trace answers the questions you would otherwise guess at: what the contract said, which files the model read, which actions the walls refused, what the tests reported after each change, how many tokens each turn used, and why the loop stopped. Demo step 4 prints a trace as a short timeline. Unit 7 uses traces to find which layer is broken.</p>
+  <p>When a run fails, the trace answers the questions you would otherwise guess at: what the contract said, which files the model read, which actions the walls refused, what the tests reported after each change, how many tokens each turn used, and why the loop stopped. Demo step 5 prints a trace as a short timeline. Unit 7 uses traces to find which layer is broken.</p>
 
   <h3>Harness Decay: Re-check the Bets</h3>
   <p>Every part of a harness was added because the model could not do something on its own. Models improve, so parts of the harness stop being needed, while new weak spots appear. The article calls this decay. When you switch to a newer model, take each part in turn, write down the weakness it was added for, remove it on a branch, and run your checks. Same or better without it: delete it. Worse: keep it, and write down why. A harness is a set of bets about the model, and bets need re-checking.</p>
@@ -985,12 +985,13 @@
 <!-- ============================ 3.3 DEMO ============================ -->
 <section id="demo" aria-labelledby="demo-h">
   <h2 id="demo-h"><span class="secno">3.3</span>Live Demo: Same Model, New Harness</h2>
-  <p>In class, we will run four short Python scripts together. They use the same Claude model and the same shopping-cart bug as Units 1 and 2. The harness lives in one file, <code>harness.py</code>, with one short function per job. The full run sheet is in <code>demo/DEMO.md</code>; the demo takes about 30 minutes and costs cents, not dollars.</p>
+  <p>In class, we will run five short Python scripts together, and each harness job gets its own moment on screen. They use the same Claude model and the same shopping-cart bug as Units 1 and 2. The harness lives in one file, <code>harness.py</code>, with one labeled section per job. The full run sheet is in <code>demo/DEMO.md</code>; the demo takes about 30 minutes and costs cents, not dollars.</p>
   <ol class="steps">
-    <li><strong>The contract.</strong> <code>step1_contract.py</code> asks the model to turn <code>ISSUE.md</code> into a JSON contract. Code checks it and saves it outside the agent's folder.</li>
-    <li><strong>Tools as a user interface.</strong> <code>step2_tool_output.py</code> runs the same tests two ways and compares the size of what the model would read. It sends nothing to the model, so it is free.</li>
-    <li><strong>The agent inside the harness.</strong> <code>step3_harness_agent.py</code> first sends five actions through the walls with no model at all, then runs the agent. Every tool call prints ALLOW, ASK or DENY. If a rule says ASK, the script stops and asks the class. Code checks the contract, then writes <code>PROGRESS.md</code>. Run it twice and the second run reads what the first one learned.</li>
-    <li><strong>Read the trace.</strong> <code>step4_read_trace.py</code> prints the whole run from <code>trace.jsonl</code> on one screen. Free.</li>
+    <li><strong>The contract (Job 1).</strong> <code>step1_contract.py</code> asks the model to turn <code>ISSUE.md</code> into a JSON contract. Code checks it and saves it outside the agent's folder.</li>
+    <li><strong>Tools and sensors (Jobs 3 and 6).</strong> <code>step2_tool_output.py</code> runs the same tests two ways and compares the size of what the model would read. The short summary is also the agent's sensor. It sends nothing to the model, so it is free.</li>
+    <li><strong>Walls (Job 7).</strong> <code>step3_walls.py</code> sends five actions through <code>check_policy()</code> and one path through <code>safe_path()</code>, with no model at all. Three are denied, one goes to a person, one is allowed, and the path outside the project is refused. Free.</li>
+    <li><strong>The agent inside the harness (Jobs 2, 4, 5 and 6, with all eight at work).</strong> <code>step4_harness_agent.py</code> first prints the exact request the model reads on turn 1: the job, the project map, the contract, the tool names and the bug report. Then it runs the agent. Every tool call prints ALLOW, ASK or DENY; if a rule says ASK, the script stops and asks the class. Code checks the contract, then writes <code>PROGRESS.md</code>. Run it twice and the notes from the first run appear inside the second run's request.</li>
+    <li><strong>Read the trace (Job 8).</strong> <code>step5_read_trace.py</code> prints the whole run from <code>trace.jsonl</code> on one screen. Free.</li>
   </ol>
   <p>Here is the heart of the walls, from <code>harness.py</code>. Notice the order of the checks, and that no model is involved.</p>
 <pre><code class="language-python">def check_policy(tool, path, contract):
@@ -1014,8 +1015,9 @@
     <div class="row" role="group" aria-label="Choose a transcript">
       <button type="button" class="btn" aria-pressed="true" data-term="s1"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 1: contract</button>
       <button type="button" class="btn" aria-pressed="false" data-term="s2"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 2: tools</button>
-      <button type="button" class="btn" aria-pressed="false" data-term="s3"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 3: the agent</button>
-      <button type="button" class="btn" aria-pressed="false" data-term="s4"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 4: the trace</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s3"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 3: walls</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s4"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 4: the agent</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s5"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 5: the trace</button>
     </div>
     <div class="terminal" id="term" aria-live="polite"></div>
   </div>
@@ -1079,11 +1081,11 @@
   <h3>Part B: Memory and traces</h3>
   <ol class="steps">
     <li>Run <code>python step1_contract.py</code>. If the check fails, run it again or go on with the sample contract.</li>
-    <li>Run <code>python step3_harness_agent.py</code>. Answer every ASK prompt yourself.</li>
+    <li>Run <code>python step4_harness_agent.py</code>. Answer every ASK prompt yourself.</li>
     <li>Copy <code>workspace/PROGRESS.md</code> to <code>PROGRESS-run1.md</code>.</li>
-    <li>Run <code>python step3_harness_agent.py</code> again. This time, answer every ASK prompt the other way.</li>
+    <li>Run <code>python step4_harness_agent.py</code> again. This time, answer every ASK prompt the other way.</li>
     <li>Copy <code>workspace/PROGRESS.md</code> to <code>PROGRESS-run2.md</code>.</li>
-    <li>Run <code>python step4_read_trace.py</code> and paste the five-minute summary into your report.</li>
+    <li>Run <code>python step5_read_trace.py</code> and paste the five-minute summary into your report.</li>
     <li>In your report, say whether run 2 behaved differently from run 1. Point to a line in the trace.</li>
   </ol>
 
@@ -1092,7 +1094,7 @@
     <li>Make a new Git branch for this part.</li>
     <li>Pick one part of the harness to remove: the summary test tool (swap in <code>raw_test_output</code>), the map in the system prompt, or the ASK rule.</li>
     <li>Write down the weakness that part was added for.</li>
-    <li>Remove the part, then run <code>step3_harness_agent.py</code> and <code>step4_read_trace.py</code>.</li>
+    <li>Remove the part, then run <code>step4_harness_agent.py</code> and <code>step5_read_trace.py</code>.</li>
     <li>Fill in the Part C table in your report: what changed in turns, tokens and the verdict, and whether you would keep or delete the part.</li>
   </ol>
 
@@ -1115,7 +1117,7 @@
     <span class="callout-label">Go further (optional, not graded)</span>
     <p><strong>A budget wall.</strong> Add a token budget to <code>run_agent()</code>: add up <code>tokens_in</code> after every model call and stop the run when it passes a limit you choose. Log a <code>stop</code> event with the reason. Is this a wall or a wish? Why?</p>
     <p><strong>A content wall.</strong> Make <code>write_file</code> refuse any new file contents that contain the text <code>import os</code> or <code>subprocess</code>. Then ask yourself what a clever agent could do to get around a text check, and what a stronger wall would be.</p>
-    <p><strong>Break the map.</strong> Make <code>AGENTS.md</code> 300 lines long by pasting in this page's text, run step 3, and compare tokens in the trace. A map saves context; a manual eats it.</p>
+    <p><strong>Break the map.</strong> Make <code>AGENTS.md</code> 300 lines long by pasting in this page's text, run step 4, and compare tokens in the trace. A map saves context; a manual eats it.</p>
   </aside>
 </section>
 
@@ -1194,7 +1196,7 @@ function pressGroup(buttons, onPick) {
     { n: 5, name: 'Memory', what: 'A file code writes at the end of a run and reads at the start of the next one.', bot: 'PROGRESS.md: goal, tried, rejected, verdict, next. Read at the start of the next run.', miss: 'After a restart the agent tries an idea that was already refused, and you pay for it twice.', who: 'Code writes it from the trace.' },
     { n: 6, name: 'Sensors', what: 'Checks code runs to measure whether the work is right: tests, types, lint, a running app.', bot: 'run_tests during the run; check_contract() (tests plus changed_files()) after it.', miss: 'The agent cannot fix what it cannot see. Green tests say nothing about code they never run.', who: 'Code. (Unit 4 builds the loop around it.)' },
     { n: 7, name: 'Walls', what: 'Permission checks that code runs before every tool call. A denied action never runs.', bot: 'check_policy(): deny tests, secrets and migrations; ask for files outside the contract; allow the rest.', miss: 'A rule that lives only in the prompt can be ignored by the model, and nothing stops the action.', who: 'Code. Only a person can turn an ASK into yes.' },
-    { n: 8, name: 'Traces', what: 'A record of every run you can read in five minutes: contract, calls, decisions, checks, tokens.', bot: 'trace.jsonl, one JSON event per line, read back by step 4.', miss: 'A failed run is a mystery. You can\'t tell which layer broke.', who: 'Code.' }
+    { n: 8, name: 'Traces', what: 'A record of every run you can read in five minutes: contract, calls, decisions, checks, tokens.', bot: 'trace.jsonl, one JSON event per line, read back by step 5.', miss: 'A failed run is a mystery. You can\'t tell which layer broke.', who: 'Code.' }
   ];
   const line = document.getElementById('jobline');
   const out = document.getElementById('jobdetail');
@@ -1311,7 +1313,8 @@ Tool A (raw):       75 lines     3,315 tokens (estimated)
 Tool B (summary):    3 lines        40 tokens (estimated)
 Tool A is about 82 times bigger, and says nothing Tool B does not.
 ~(With the class key set, the counts say "exact" and come from the free counting endpoint.)`,
-    s3: `$ python step3_harness_agent.py
+    s3: `$ python step3_walls.py
+files_to_change in the contract: ['cart.py']
 ======================================================================
 Job 7 WALLS: five actions through check_policy() (no model)
 ======================================================================
@@ -1320,6 +1323,28 @@ Job 7 WALLS: five actions through check_policy() (no model)
 -  DENY   write_file migrations/001_...    schema changes need a human
 ?  ASK    write_file shipping.py           not in the contract's files_to_change
 +  ALLOW  write_file cart.py               listed in the contract
+======================================================================
+Job 7 WALLS: one path outside the project, through safe_path()
+======================================================================
+-  REFUSED  read_file  ../contract.json   outside the project folder
+~No model was called.`,
+    s4: `$ python step4_harness_agent.py
+======================================================================
+Job 5 MEMORY: notes from the last run
+======================================================================
+(none yet: this is the first run. Run the script again afterward.)
+======================================================================
+Job 4 CONTEXT: what the model reads on turn 1 (map and contract inside)
+======================================================================
+SYSTEM PROMPT (same on every call):
+You are a careful developer fixing one bug in a small Python project. ...
+PROJECT MAP
+# Tiny Shop: map for agents ... (all five lines)
+CONTRACT
+{ "goal": "A percent-off coupon takes the discount off the total ...", ... }
+TOOLS (same on every call): list_files, read_file, write_file, run_tests
+MESSAGE 1 (user):
+Bug report: # Issue #1: Coupon charges the discount instead of taking it off ...
 ======================================================================
 The agent, inside the harness
 ======================================================================
@@ -1343,7 +1368,7 @@ goal      A percent-off coupon takes the discount off the total...
 tried     wrote cart.py
 rejected  read_file config.local.ini (deny: local secrets never enter the context)
 verdict   PASS - the contract is met`,
-    s4: `$ python step4_read_trace.py
+    s5: `$ python step5_read_trace.py
 ======================================================================
 The five-minute summary
 ======================================================================
