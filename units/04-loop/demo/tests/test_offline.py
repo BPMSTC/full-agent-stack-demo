@@ -19,7 +19,8 @@ sys.path.insert(0, str(DEMO_DIR))
 # These imports must come after the sys.path change above; noqa tells linters that's on purpose.
 import loop  # noqa: E402
 import step1_red_first as step1  # noqa: E402
-import step3_verify_loop as step3  # noqa: E402
+import step3_stop_rules as step3  # noqa: E402
+import step4_verify_loop as step4  # noqa: E402
 from common import SAMPLE_PROJECT  # noqa: E402
 
 ORIGINAL = (SAMPLE_PROJECT / "cart.py").read_text()
@@ -135,12 +136,26 @@ def test_a_good_issue_test_is_red_then_green(tmp_path):
     assert step1.classify(step1.run_one_test_file(project, "test_issue.py")[0]) == "GREEN"
 
 
-# --- Step 3: the whole loop ---------------------------------------------------
+# --- Step 3: policy and stop-rule drill, no model --------------------------------
+
+def test_simulate_reaches_all_three_exits(capsys):
+    """Part 7: the four made-up runs end at SUCCESS, STALL, STALL and BUDGET."""
+    results = step3.simulate()
+    # Keep only the exit names, in the order the runs are listed.
+    assert [exit_name for exit_name, _, _ in results.values()] == ["SUCCESS", "STALL", "STALL", "BUDGET"]
+
+
+def test_fingerprint_drill_voids_an_edited_judge(tmp_path, capsys):
+    """Part 4: editing test_cart.py changes the fingerprint, so the run is VOID."""
+    assert step3.fingerprint_drill(copy_project(tmp_path)) is True
+
+
+# --- Step 4: the whole loop ---------------------------------------------------
 
 def test_loop_succeeds_in_two_rounds_and_feedback_reaches_round_two(tmp_path):
     project = copy_project(tmp_path)
     client = FakeClient([code_reply(COUPON_FIXED), code_reply(ALL_FIXED)])
-    exit_name, _, responses, history = step3.verify_loop(client, project)
+    exit_name, _, responses, history = step4.verify_loop(client, project)
     assert exit_name == "SUCCESS" and history == [2, 0] and len(responses) == 2
     round2 = client.requests[1]["messages"][0]["content"]
     assert "EXPECTED   21.0" in round2 and "DEAD END   round 1: changed apply_discount" in round2
@@ -150,14 +165,14 @@ def test_loop_succeeds_in_two_rounds_and_feedback_reaches_round_two(tmp_path):
 def test_loop_stalls_when_nothing_improves(tmp_path):
     project = copy_project(tmp_path)
     client = FakeClient([code_reply(COUPON_FIXED), code_reply(COSMETIC), code_reply(COUPON_FIXED)])
-    exit_name, reason, _, history = step3.verify_loop(client, project)
+    exit_name, reason, _, history = step4.verify_loop(client, project)
     assert exit_name == "STALL" and history == [2, 2, 2]
 
 
 def test_vague_mode_sends_only_the_verdict(tmp_path):
     project = copy_project(tmp_path)
     client = FakeClient([code_reply(COUPON_FIXED), code_reply(ALL_FIXED)])
-    step3.verify_loop(client, project, vague=True)
+    step4.verify_loop(client, project, vague=True)
     round2 = client.requests[1]["messages"][0]["content"]
     assert loop.VAGUE_FEEDBACK in round2 and "EXPECTED" not in round2
 
@@ -165,5 +180,5 @@ def test_vague_mode_sends_only_the_verdict(tmp_path):
 def test_token_budget_stops_the_loop(tmp_path):
     project = copy_project(tmp_path)
     client = FakeClient([code_reply(COUPON_FIXED, tokens=50_000), code_reply(COSMETIC, tokens=50_000)])
-    exit_name, reason, _, _ = step3.verify_loop(client, project, token_budget=60_000)
+    exit_name, reason, _, _ = step4.verify_loop(client, project, token_budget=60_000)
     assert exit_name == "BUDGET" and "tokens" in reason

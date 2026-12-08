@@ -194,7 +194,7 @@
 <header class="titleblock">
   <div>
     <h1>Loop: The Time the Agent Keeps Trying</h1>
-    <p class="standfirst">The harness made the agent capable. Nothing in it makes the agent correct. This week you add the part that does: a check that can fail, feedback that says what went wrong, and honest rules for when to stop.</p>
+    <p class="standfirst">The harness made the agent capable. Nothing in it makes the agent correct. This week you add the part that does: a check that can fail, feedback that says what went wrong, and rules, run by code, for when to stop.</p>
     <p class="docline"><span>UNIT 4 OF 9</span><span>WEEK 4</span><span>LOOP LAYER</span><span>ABOUT 2.5 HOURS</span></p>
   </div>
   <nav class="contents" aria-labelledby="toc-h">
@@ -225,12 +225,235 @@
 </section>
 
 <!-- ============================ 4.1 THEORY ============================ -->
-<section id="theory" aria-labelledby="theory-h">
-  <h2 id="theory-h"><span class="secno">4.1</span>Theory: Produce, Check, Correct, Repeat</h2>
-  <p>A capable agent with no check is a faster way to be confidently wrong. You have seen the message: "Fixed! All tests should pass now." <em>Should.</em> Everyone focuses on the "repeat" part of a loop. The part that matters is the <strong>check</strong>. Without a check that can actually fail, repeating just means repeating the mistake.</p>
+  <h2 id="theory-h"><span class="secno">4.1</span>Theory: What a Loop Is</h2>
+  <p>A <dfn>loop</dfn> is code that repeats three moves until a check the model does not control says stop. The model <strong>produces</strong> a change. Code <strong>checks</strong> it. Code builds <strong>feedback</strong> for the next try. One pass through the three moves is a <dfn>round</dfn>. You met a small loop in Unit 1: the tiny agent called the model, ran its tools and repeated. That loop stopped when the model stopped asking for tools, which means the model decided when it was done. In this unit's loop, code decides, from test results.</p>
+  <p>A working loop has seven parts. Fig. 4.2 shows all seven in this week's IssueBot loop, which fixes <code>cart.py</code> until the shop's tests pass. The sections after it take the parts one at a time, in the order of the key.</p>
+  <figure class="plate">
+    <svg viewBox="0 0 760 400" role="img" aria-labelledby="sv-t sv-d">
+      <title id="sv-t">The seven parts of IssueBot's loop</title>
+      <desc id="sv-d">Part 1, the trigger, starts the loop: you run step 4. The model produces a new cart.py. Part 4, policy, lets the loop write cart.py only. Part 5, evidence, runs the judge's five tests. Part 2, the goal, says all five must pass. Part 7, the stop rule, reads the numbers and either exits (success, stall or budget) or continues. If it continues, part 6 builds feedback, and the model produces again. Part 3, state, sits under the loop: the current cart.py and the dead-ends list, kept by code. The model reads the current cart.py from it, feedback reads the dead ends from it, and every round is recorded into it.</desc>
+      <defs><marker id="sv-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1b1a17"/></marker></defs>
+      <g stroke="#1b1a17" stroke-width="1.2">
+        <rect x="500" y="14" width="140" height="46" fill="#cdeed6"/>
+        <rect x="300" y="90" width="140" height="56" fill="#e2d9fb"/>
+        <rect x="500" y="90" width="140" height="56" fill="#cdeed6"/>
+        <rect x="500" y="220" width="140" height="56" fill="#fff4dc"/>
+        <rect x="300" y="220" width="140" height="56" fill="#cfe6f5"/>
+        <rect x="110" y="330" width="530" height="50" fill="#fffdf7"/>
+      </g>
+      <rect x="110" y="220" width="130" height="56" fill="#1e293b"/>
+      <g font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="15" fill="#1b1a17">
+        <text x="512" y="33">2 GOAL</text>
+        <text x="312" y="112">4 POLICY</text><text x="512" y="112">5 EVIDENCE</text>
+        <text x="512" y="242">7 STOP RULE</text><text x="312" y="242">6 FEEDBACK</text>
+        <text x="122" y="352">3 STATE</text>
+        <text x="20" y="243">1 TRIGGER</text>
+        <text x="175" y="244" text-anchor="middle" fill="#ffffff">PRODUCE</text>
+      </g>
+      <g font-family="Source Serif 4, serif" font-size="13.5" fill="#2a2723">
+        <text x="512" y="51">all 5 tests pass</text>
+        <text x="312" y="133">write cart.py only</text><text x="512" y="133">run the 5 tests</text>
+        <text x="512" y="263">exit, or go on</text><text x="312" y="263">facts for next round</text>
+        <text x="200" y="352">the current cart.py + the DEAD ENDS list, kept by code</text>
+        <text x="20" y="262">you run</text><text x="20" y="278">step 4</text>
+        <text x="175" y="264" text-anchor="middle" fill="#e2e8f0">model, new cart.py</text>
+      </g>
+      <g stroke="#1b1a17" stroke-width="1.5" fill="none">
+        <path d="M76 248 H106" marker-end="url(#sv-a)"/>
+        <path d="M175 218 V118 H296" marker-end="url(#sv-a)"/>
+        <path d="M440 118 H496" marker-end="url(#sv-a)"/>
+        <path d="M570 60 V86" stroke-dasharray="4 3" marker-end="url(#sv-a)"/>
+        <path d="M570 146 V216" marker-end="url(#sv-a)"/>
+        <path d="M500 248 H444" marker-end="url(#sv-a)"/>
+        <path d="M300 248 H244" marker-end="url(#sv-a)"/>
+        <path d="M175 328 V280" stroke-dasharray="4 3" marker-end="url(#sv-a)"/>
+        <path d="M370 328 V280" stroke-dasharray="4 3" marker-end="url(#sv-a)"/>
+        <path d="M570 278 V326" stroke-dasharray="4 3" marker-end="url(#sv-a)"/>
+        <path d="M640 236 L668 214 M640 248 H668 M640 260 L668 282"/>
+      </g>
+      <g font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="13" fill="#1b1a17">
+        <text x="672" y="218">SUCCESS</text><text x="672" y="253">STALL</text><text x="672" y="288">BUDGET</text>
+      </g>
+      <g font-family="Source Serif 4, serif" font-style="italic" font-size="12.5" fill="#2a2723">
+        <text x="472" y="295" text-anchor="middle">no exit yet</text>
+        <text x="182" y="308">cart.py</text><text x="377" y="308">dead ends</text><text x="577" y="308">round recorded</text>
+      </g>
+    </svg>
+    <dl class="key two">
+      <dt>1</dt><dd>Trigger: what starts the loop</dd>
+      <dt>2</dt><dd>Goal: what must be true at the end</dd>
+      <dt>3</dt><dd>State: what carries over between rounds</dd>
+      <dt>4</dt><dd>Policy: what each round may change</dd>
+      <dt>5</dt><dd>Evidence: how progress is measured</dd>
+      <dt>6</dt><dd>Feedback: what the next round reads</dd>
+      <dt>7</dt><dd>Stop rule: when the loop ends</dd>
+    </dl>
+    <figcaption><span class="figlabel">FIG. 4.2</span>IssueBot's verify loop. The dark box is the only model work. Every other box is code in <code>demo/loop.py</code> or <code>demo/step4_verify_loop.py</code>, labeled with the same part numbers.</figcaption>
+  </figure>
 
-  <h3>Not All Evidence Is Equal</h3>
-  <p>When the loop asks "are we done?", something has to answer. The source article ranks the possible answers by how hard they are to fake. Fig. 4.2 draws that ranking as a ladder.</p>
+  <aside class="callout callout-info" aria-label="Where does the loop go?">
+    <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
+    <span class="callout-label">Where does the loop go?</span>
+    <p>This course teaches the loop as its own layer, after the harness, so you can study it by itself. Anthropic, OpenAI and LangChain describe the loop as part of the harness: the code around the model includes the code that repeats the calls. Both views describe the same code. Unit 3's Figure 3.2 drew the loop as the dashed arrow inside the harness.</p>
+  </aside>
+
+  <h3>Part 1: Trigger</h3>
+  <p>The <dfn>trigger</dfn> is the event that starts the loop. In this week's demo the trigger is a person: you run <code>python step4_verify_loop.py</code>. Other loops start on a timer, such as every night, or on an event, such as a failed CI check on a pull request. The trigger decides who has to remember to start the work.</p>
+  <figure class="plate">
+    <svg viewBox="0 0 760 190" role="img" aria-labelledby="tg-t tg-d">
+      <title id="tg-t">Three kinds of trigger</title>
+      <desc id="tg-d">Three boxes on the left, each with an arrow into one box on the right labeled round 1 begins. Top: a person runs the script, the trigger this week, shaded. Middle: a timer, for example every night at 2 AM. Bottom: an event, for example CI fails on a pull request. The timer and the event start loops without a person, which is the L4 scheduled loop on the loop ladder.</desc>
+      <defs><marker id="tg-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1b1a17"/></marker></defs>
+      <g stroke="#1b1a17" stroke-width="1.2">
+        <rect x="20" y="14" width="330" height="46" fill="#cfe6f5" stroke-width="2"/>
+        <rect x="20" y="72" width="330" height="46" fill="#fffdf7"/>
+        <rect x="20" y="130" width="330" height="46" fill="#fffdf7"/>
+        <rect x="520" y="72" width="220" height="46" fill="#fffdf7"/>
+      </g>
+      <g font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="15" fill="#1b1a17">
+        <text x="32" y="34">A PERSON (this week)</text><text x="32" y="92">A TIMER</text><text x="32" y="150">AN EVENT</text>
+        <text x="532" y="100">ROUND 1 BEGINS</text>
+      </g>
+      <g font-family="Source Serif 4, serif" font-size="13.5" fill="#2a2723">
+        <text x="32" y="52">python step4_verify_loop.py</text><text x="32" y="110">every night at 2 AM</text><text x="32" y="168">CI fails on a pull request</text>
+      </g>
+      <g stroke="#1b1a17" stroke-width="1.5" fill="none">
+        <path d="M350 37 C440 37 440 90 516 92" marker-end="url(#tg-a)"/>
+        <path d="M350 95 H516" marker-end="url(#tg-a)"/>
+        <path d="M350 153 C440 153 440 100 516 98" marker-end="url(#tg-a)"/>
+      </g>
+    </svg>
+    <figcaption><span class="figlabel">FIG. 4.3</span>The trigger. A timer or an event starts the loop with no person at the keyboard; that is level L4 on the loop ladder (Table 4.2).</figcaption>
+  </figure>
+
+  <h3>Part 2: Goal</h3>
+  <p>The <dfn>goal</dfn> is what must be true when the loop ends, written so code can check it. IssueBot's goal is "every test in the judge's suite passes." The <dfn>judge</dfn> is the test file <code>test_cart.py</code>: five tests the model never sees. Fig. 4.4 shows why the goal comes from the tests and not from the bug report. The report describes one bug. The tests check three.</p>
+  <figure class="plate">
+    <svg viewBox="0 0 760 270" role="img" aria-labelledby="gl-t gl-d">
+      <title id="gl-t">The goal is bigger than the bug report</title>
+      <desc id="gl-d">Left: ISSUE.md, which names one bug, the coupon, and vaguely says totals look off. An arrow points to one of the five tests on the right. Right: the judge's five tests and their result before any change. test_ten_percent_coupon fails and is the bug in the report. test_bad_percent_is_rejected passes. test_subtotal_rounds_to_cents fails and is not in the report. test_subtotal_of_empty_cart_is_zero passes. test_tax_is_a_percent fails and is not in the report. A bracket around all five says: the goal, all five pass.</desc>
+      <defs><marker id="gl-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1b1a17"/></marker></defs>
+      <rect x="20" y="30" width="230" height="110" fill="#fffdf7" stroke="#1b1a17" stroke-width="1.2"/>
+      <g font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="15" fill="#1b1a17">
+        <text x="32" y="52">ISSUE.md (the model reads it)</text>
+        <text x="320" y="20">test_cart.py, THE JUDGE (the model never sees it)</text>
+        <text x="652" y="20">ROUND 0</text>
+      </g>
+      <g font-family="Source Serif 4, serif" font-size="13.5" fill="#2a2723">
+        <text x="32" y="76">10% off $50.00 gave $5.00,</text><text x="32" y="94">should be $45.00.</text>
+        <text x="32" y="118">"Totals look a little off</text><text x="32" y="134">sometimes."</text>
+      </g>
+      <g stroke="#1b1a17" stroke-width="1.2">
+        <rect x="320" y="32" width="320" height="38" fill="#fbd5dc"/><rect x="320" y="76" width="320" height="38" fill="#cdeed6"/>
+        <rect x="320" y="120" width="320" height="38" fill="#fbd5dc"/><rect x="320" y="164" width="320" height="38" fill="#cdeed6"/>
+        <rect x="320" y="208" width="320" height="38" fill="#fbd5dc"/>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#1b1a17">
+        <text x="332" y="56">test_ten_percent_coupon</text><text x="332" y="100">test_bad_percent_is_rejected</text>
+        <text x="332" y="144">test_subtotal_rounds_to_cents</text><text x="332" y="188">test_subtotal_of_empty_cart_is_zero</text>
+        <text x="332" y="232">test_tax_is_a_percent</text>
+      </g>
+      <g font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="13" fill="#1b1a17">
+        <text x="652" y="56" fill="#9f1239">FAIL</text><text x="652" y="100" fill="#166534">PASS</text>
+        <text x="652" y="144" fill="#9f1239">FAIL</text><text x="652" y="188" fill="#166534">PASS</text>
+        <text x="652" y="232" fill="#9f1239">FAIL</text>
+      </g>
+      <g font-family="Source Serif 4, serif" font-style="italic" font-size="12" fill="#2a2723">
+        <text x="690" y="56">in report</text><text x="690" y="144">not in it</text><text x="690" y="232">not in it</text>
+      </g>
+      <path d="M250 80 C285 80 290 51 316 51" stroke="#1b1a17" stroke-width="1.5" fill="none" marker-end="url(#gl-a)"/>
+      <path d="M310 32 H302 V246 H310" stroke="#1b1a17" stroke-width="1.5" fill="none"/>
+      <text x="292" y="150" text-anchor="end" font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="14" fill="#1b1a17">GOAL:</text>
+      <text x="292" y="168" text-anchor="end" font-family="Source Serif 4, serif" font-size="13.5" fill="#2a2723">all 5 pass</text>
+    </svg>
+    <figcaption><span class="figlabel">FIG. 4.4</span>The goal, before the loop starts. Two tests pass, three fail, and the bug report names only one of the three. The loop must find the other two through feedback.</figcaption>
+  </figure>
+  <p>In the code, <code>GOAL</code> in <code>loop.py</code> holds the goal in words, and the check behind it is Part 5: the goal is met when the judge reports 0 failing tests. A goal that only says "fix the coupon" would let the loop stop with two bugs still in the cart.</p>
+
+  <h3>Part 3: State</h3>
+  <p><dfn>State</dfn> is what carries over from one round to the next. In IssueBot it is two things, both kept by code: the current <code>cart.py</code>, and the <dfn>dead-ends list</dfn>, one line per round that did not reach the goal. Each round is a fresh call to the model with no chat history, so these two things are the loop's whole memory. Fig. 4.5 shows them passing from round 1 to round 2.</p>
+  <figure class="plate">
+    <svg viewBox="0 0 760 250" role="img" aria-labelledby="st-t st-d">
+      <title id="st-t">State carried from round 1 to round 2</title>
+      <desc id="st-d">Left: the model call in round 1 reads the bug report and the original cart.py. Middle: the state kept by code after round 1: cart.py version 1, which the loop wrote, and one dead-end line: round 1 changed apply_discount, failing went from 3 to 2, still failing the subtotal and tax tests. Right: the model call in round 2 reads the bug report, cart.py version 1 and the feedback, which includes the dead-end line. A note: each call starts empty; the model remembers nothing between calls.</desc>
+      <defs><marker id="st-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1b1a17"/></marker></defs>
+      <g stroke="#1b1a17" stroke-width="1.2">
+        <rect x="20" y="40" width="190" height="130" fill="#e7ebf0"/>
+        <rect x="250" y="40" width="260" height="130" fill="#fffdf7" stroke-width="2"/>
+        <rect x="550" y="40" width="190" height="130" fill="#e7ebf0"/>
+      </g>
+      <g font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="14" fill="#1b1a17">
+        <text x="32" y="28">MODEL CALL, ROUND 1</text><text x="262" y="28">3 STATE, KEPT BY CODE</text><text x="562" y="28">MODEL CALL, ROUND 2</text>
+      </g>
+      <g font-family="Source Serif 4, serif" font-size="13.5" fill="#2a2723">
+        <text x="32" y="66">reads:</text><text x="32" y="88">the bug report</text><text x="32" y="108">cart.py (original)</text>
+        <text x="32" y="150" font-style="italic">writes a new cart.py</text>
+        <text x="562" y="66">reads:</text><text x="562" y="88">the bug report</text><text x="562" y="108">cart.py, version 1</text><text x="562" y="128">feedback + DEAD END</text>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="12" fill="#1b1a17">
+        <text x="262" y="64">cart.py, version 1</text>
+        <text x="262" y="80" fill="#4a463f">(written by the loop)</text>
+        <text x="262" y="110">DEAD END round 1:</text>
+        <text x="262" y="126">changed apply_discount</text>
+        <text x="262" y="142">-&gt; failing 3 -&gt; 2</text>
+        <text x="262" y="158">(still failing: subtotal, tax)</text>
+      </g>
+      <g stroke="#1b1a17" stroke-width="1.5" fill="none">
+        <path d="M210 105 H246" marker-end="url(#st-a)"/><path d="M510 105 H546" marker-end="url(#st-a)"/>
+      </g>
+      <text x="380" y="210" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" fill="#2a2723">Each model call starts empty. The model remembers nothing between rounds;</text>
+      <text x="380" y="230" text-anchor="middle" font-family="Source Serif 4, serif" font-size="14" fill="#2a2723">code passes these two things forward.</text>
+    </svg>
+    <figcaption><span class="figlabel">FIG. 4.5</span>State between two rounds, from a sample run. The dead-end line is written by <code>describe_change()</code>, which compares the old and new <code>cart.py</code> function by function. The model does not write its own history.</figcaption>
+  </figure>
+  <p>Why a fresh call each round instead of one long chat? A long chat grows with every round, costs more each time, and fills the context window (Unit 2) with old attempts. A fresh call holds only what the next round needs: the bug report, the current file and the latest feedback.</p>
+
+  <h3>Part 4: Policy</h3>
+  <p>The <dfn>policy</dfn> is what each round is allowed to change. IssueBot's policy has two rules, both enforced in code. First, the <dfn>fence</dfn>: the loop writes the model's reply to <code>cart.py</code> and to no other file, whatever the reply says. Second, the judge's files must not change: before round 1, code takes a <dfn>fingerprint</dfn> of the test files, a SHA-256 hash of their bytes, and compares it after every round. If the fingerprint changes, the run is VOID, because its results can no longer be trusted. These are the walls from Unit 3, applied to the loop.</p>
+  <figure class="plate">
+    <svg viewBox="0 0 760 270" role="img" aria-labelledby="po-t po-d">
+      <title id="po-t">The two policy rules in IssueBot's loop</title>
+      <desc id="po-d">Left: the model's reply, a new cart.py. An arrow labeled fence goes into the project folder and lands on cart.py only, which is shaded as the one writable file. test_cart.py, ISSUE.md and shipping.py are never written. On the right, after every round, code hashes test_cart.py and asks: same fingerprint as before round 1? If yes, keep going. If no, the run is VOID.</desc>
+      <defs><marker id="po-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1b1a17"/></marker></defs>
+      <rect x="20" y="60" width="130" height="56" fill="#1e293b"/>
+      <text x="85" y="84" text-anchor="middle" font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="14" fill="#ffffff">MODEL REPLY</text>
+      <text x="85" y="104" text-anchor="middle" font-family="Source Serif 4, serif" font-size="13" fill="#e2e8f0">a new cart.py</text>
+      <rect x="230" y="30" width="230" height="200" fill="#fffdf7" stroke="#1b1a17" stroke-width="1.2"/>
+      <text x="242" y="22" font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="14" fill="#1b1a17">THE PROJECT FOLDER</text>
+      <rect x="242" y="64" width="206" height="36" fill="#cdeed6" stroke="#1b1a17" stroke-width="1.2"/>
+      <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#1b1a17">
+        <text x="254" y="87">cart.py</text>
+        <text x="254" y="134">test_cart.py</text><text x="254" y="172">ISSUE.md</text><text x="254" y="208">shipping.py</text>
+      </g>
+      <g font-family="Source Serif 4, serif" font-style="italic" font-size="12" fill="#2a2723">
+        <text x="340" y="87">written each round</text>
+        <text x="365" y="134">never written</text><text x="340" y="172">never written</text><text x="365" y="208">never written</text>
+      </g>
+      <g stroke="#1b1a17" stroke-width="1.5" fill="none">
+        <path d="M150 85 H238" marker-end="url(#po-a)"/>
+        <path d="M460 130 H520" stroke-dasharray="4 3" marker-end="url(#po-a)"/>
+        <path d="M630 164 V188 M630 188 L560 214 M630 188 L700 214" />
+      </g>
+      <text x="194" y="76" text-anchor="middle" font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="13" fill="#1b1a17">FENCE</text>
+      <text x="490" y="122" text-anchor="middle" font-family="Source Serif 4, serif" font-style="italic" font-size="12" fill="#2a2723">hash</text>
+      <rect x="524" y="96" width="216" height="68" fill="#e2d9fb" stroke="#1b1a17" stroke-width="1.2"/>
+      <g font-family="Source Serif 4, serif" font-size="13.5" fill="#1b1a17">
+        <text x="536" y="118">after every round:</text><text x="536" y="136">fingerprint of test_*.py the</text><text x="536" y="154">same as before round 1?</text>
+      </g>
+      <rect x="520" y="216" width="80" height="34" fill="#cdeed6" stroke="#1b1a17" stroke-width="1.2"/>
+      <rect x="660" y="216" width="80" height="34" fill="#fbd5dc" stroke="#1b1a17" stroke-width="1.2"/>
+      <g font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="13" fill="#1b1a17" text-anchor="middle">
+        <text x="560" y="238">yes: go on</text><text x="700" y="238">no: VOID</text>
+      </g>
+    </svg>
+    <figcaption><span class="figlabel">FIG. 4.6</span>Policy in IssueBot. The fence decides what the loop writes; the fingerprint proves the judge stayed the same. Demo step 3 changes a test file on purpose to show the VOID result.</figcaption>
+  </figure>
+  <p>The policy is what stops <dfn>reward hacking</dfn>: reaching the goal's measurement without doing the work, such as editing a test until it passes. If the code that grades the work can be changed by the worker, a loop will eventually find that shortcut, because it is the shortest path to a passing test. IssueBot's model never sees the tests, cannot write them, and the fingerprint proves it.</p>
+
+
+  <h3>Part 5: Evidence</h3>
+  <p><dfn>Evidence</dfn> is the result the loop uses to measure progress. In IssueBot the evidence is the judge's test run. <code>run_judge()</code> in <code>loop.py</code> runs pytest on the project folder and returns three things: how many tests passed, how many failed, and for each failure the test's name, the value it expected and the value it saw. The loop runs it once before round 1 (round 0) and once after every round.</p>
+  <p>Evidence comes in four strengths. The source article ranks them by how hard they are to fake, and Fig. 4.7 draws that ranking as a ladder. A pytest exit code sits on the top rung: the same files give the same answer every time.</p>
   <figure class="plate">
     <svg viewBox="0 0 760 330" role="img" aria-labelledby="ev-t ev-d">
       <title id="ev-t">The evidence ladder</title>
@@ -269,12 +492,11 @@
       <dt>14</dt><dd>judgment, but not the worker's own</dd>
       <dt>16</dt><dd>weakest: the worker grading itself</dd>
     </dl>
-    <figcaption><span class="figlabel">FIG. 4.2</span>The evidence ladder. The rule: a check is only as strong as the weakest thing it accepts as proof. A loop that stops when the model says "done" is a self-report loop, however many steps it has.</figcaption>
+    <figcaption><span class="figlabel">FIG. 4.7</span>The evidence ladder. The rule: a check is only as strong as the weakest thing it accepts as proof. A loop that stops when the model says "done" is a self-report loop, however many steps it has.</figcaption>
   </figure>
 
-  <h3>Write the Check Before the Code</h3>
-  <p>For IssueBot, the strongest evidence is a test. But a test only proves something if it can fail. So the loop starts by writing a test that reproduces the bug and <strong>watching it fail once</strong> on today's code. Developers call this "red first": red is the color of a failing test. Then, after the fix, the same test must turn green. A test that already passes before the fix proves nothing. There is a hidden bonus: if you can't write the check, you don't understand the task yet. Writing the check is writing the specification.</p>
-  <p>Try it in Interactive 4.1. Each candidate test runs against the buggy coupon function and the fixed one. Only one kind of result makes a good check.</p>
+  <p><strong>Red first.</strong> A test is evidence only if it can fail. So before the loop trusts a test, the test must fail once on today's buggy code. Developers call this "red first", because a failing test shows red. After the fix, the same test must pass ("green"). Demo step 1 does this for the coupon bug: the model writes a test from <code>ISSUE.md</code>, and code runs it twice. <code>classify()</code> in <code>step1_red_first.py</code> turns pytest's exit code into one of three words: RED (the test ran and failed, so the bug is reproduced), GREEN (every test passed) or BROKEN (the file did not import or held no tests). If you cannot write a test that fails, you do not understand the bug yet; the test is the specification of the fix.</p>
+  <p>Try it in Interactive 4.1. Each candidate test runs against the buggy coupon function and the fixed one. A good check is red on the buggy code and green on the fixed code.</p>
 
   <div class="spec" role="group" aria-labelledby="red-h">
     <div class="spec-h"><h4 id="red-h">Watch it fail once</h4><span class="num">INTERACTIVE 4.1</span></div>
@@ -292,8 +514,44 @@
     </div>
   </div>
 
-  <h3>"Red" Is a Verdict. The Loop Needs Feedback.</h3>
-  <p>An agent fails, retries, and fails the same way six times, because "wrong" is not information. <dfn>Feedback</dfn> is information about the failure that points to the next move: wrong <em>here</em>, in <em>this way</em>, and you already tried <em>that</em>. In this week's demo the loop builds it from the test results, in code, with five kinds of lines. Compare the two in Interactive 4.2.</p>
+  <h3>Part 6: Feedback</h3>
+  <p><dfn>Feedback</dfn> is the message the loop sends into the next round. Code builds it from the evidence and from the state. <code>build_feedback()</code> in <code>loop.py</code> writes five kinds of lines: FAILED names a failing test, EXPECTED and SAW give the value the test wanted and the value the code produced, FENCE names the one file the model may change, and DEAD END lists what earlier rounds already tried. Fig. 4.8 shows the real feedback for round 2 of the sample run and where each line comes from.</p>
+  <figure class="plate">
+    <svg viewBox="0 0 760 300" role="img" aria-labelledby="fd-t fd-d">
+      <title id="fd-t">Where each line of the feedback comes from</title>
+      <desc id="fd-d">The feedback block the model reads at the start of round 2. Six lines in pairs of three, FAILED test_subtotal_rounds_to_cents, EXPECTED 0.3, SAW 0.30000000000000004, then FAILED test_tax_is_a_percent, EXPECTED 21.0, SAW 120.0, are bracketed and labeled part 5 evidence, from run_judge, which reads pytest's report. The line FENCE cart.py only is labeled part 4 policy, from the FENCE constant. The DEAD END line, round 1 changed apply_discount, failing 3 to 2, is labeled part 3 state, written by describe_change after round 1.</desc>
+      <rect x="20" y="16" width="450" height="268" fill="#fffdf7" stroke="#1b1a17" stroke-width="1.2"/>
+      <rect x="20" y="16" width="450" height="160" fill="#cdeed6"/>
+      <rect x="20" y="182" width="450" height="30" fill="#e2d9fb"/>
+      <rect x="20" y="218" width="450" height="60" fill="#cfe6f5"/>
+      <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#1b1a17">
+        <text x="32" y="40">FAILED</text><text x="132" y="40">test_subtotal_rounds_to_cents</text>
+        <text x="32" y="64">EXPECTED</text><text x="132" y="64">0.3</text>
+        <text x="32" y="88">SAW</text><text x="132" y="88">0.30000000000000004</text>
+        <text x="32" y="116">FAILED</text><text x="132" y="116">test_tax_is_a_percent</text>
+        <text x="32" y="140">EXPECTED</text><text x="132" y="140">21.0</text>
+        <text x="32" y="164">SAW</text><text x="132" y="164">120.0</text>
+        <text x="32" y="202">FENCE</text><text x="132" y="202">cart.py only</text>
+        <text x="32" y="240">DEAD END</text><text x="132" y="240">round 1: changed apply_discount</text>
+        <text x="132" y="264">-&gt; failing 3 -&gt; 2 (still failing: ...)</text>
+      </g>
+      <g stroke="#1b1a17" stroke-width="1.5" fill="none">
+        <path d="M478 22 H488 V170 H478 M488 96 H500"/>
+        <path d="M478 197 H500"/>
+        <path d="M478 224 H488 V272 H478 M488 248 H500"/>
+      </g>
+      <g font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="14" fill="#1b1a17">
+        <text x="508" y="82">5 EVIDENCE</text><text x="508" y="192">4 POLICY</text><text x="508" y="236">3 STATE</text>
+      </g>
+      <g font-family="Source Serif 4, serif" font-size="13" fill="#2a2723">
+        <text x="508" y="100">run_judge() reads pytest's</text><text x="508" y="116">report: one block per</text><text x="508" y="132">failing test</text>
+        <text x="508" y="210">the FENCE constant</text>
+        <text x="508" y="254">describe_change() wrote</text><text x="508" y="270">this after round 1</text>
+      </g>
+    </svg>
+    <figcaption><span class="figlabel">FIG. 4.8</span>The feedback for round 2, from the sample run in demo step 4. Every line is built by code from the judge's output or the loop's own records. The full DEAD END line names both tests that still fail; it is shortened here to fit.</figcaption>
+  </figure>
+  <p>Without feedback, the loop sends a <dfn>verdict</dfn>: a word that says pass or fail and nothing more. <code>VAGUE_FEEDBACK</code> in <code>loop.py</code> is that verdict, "The tests failed. Try again." It tells the model that it failed but not where, how or what it already tried, so the next round tends to repeat the last one. Demo step 4 run with <code>--vague</code> sends the verdict instead of the feedback, so you can watch the difference. Compare the two messages in Interactive 4.2.</p>
 
   <div class="spec" role="group" aria-labelledby="fb-h">
     <div class="spec-h"><h4 id="fb-h">The same failing run, two messages</h4><span class="num">INTERACTIVE 4.2</span></div>
@@ -307,105 +565,113 @@
     </div>
   </div>
 
-  <h3>The Seven Parts of a Loop</h3>
-  <p>A working loop has seven parts. The useful thing about the list is that if one part is missing, you can predict the bug before you see it.</p>
+  <h3>Part 7: Stop Rule</h3>
+  <p>The <dfn>stop rule</dfn> decides when the loop ends. It is a function of numbers only. <code>decide_exit()</code> in <code>loop.py</code> reads three numbers after every round, the list of failing-test counts so far, the round number and the tokens used, and returns one of three <dfn>exits</dfn> or "keep going". The model's reply is not an input, so the model saying "done" or "fixed" cannot end the loop. Fig. 4.9 shows the order of the checks.</p>
+  <figure class="plate">
+    <svg viewBox="0 0 760 390" role="img" aria-labelledby="sr-t sr-d">
+      <title id="sr-t">The order of checks in decide_exit</title>
+      <desc id="sr-d">After every round, code reads three numbers: the failing-test count history, the round number and the tokens used. First check: zero failing tests? If yes, exit SUCCESS. If no, second check: did the count fail to shrink for 2 rounds in a row? If yes, exit STALL. If no, third check: rounds at 6 or more, or tokens at 60,000 or more? If yes, exit BUDGET. If no, build feedback and run the next round.</desc>
+      <defs><marker id="sr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1b1a17"/></marker></defs>
+      <g stroke="#1b1a17" stroke-width="1.2">
+        <rect x="150" y="14" width="300" height="50" fill="#fffdf7"/>
+        <rect x="150" y="94" width="300" height="50" fill="#fffdf7"/>
+        <rect x="150" y="174" width="300" height="50" fill="#fffdf7"/>
+        <rect x="150" y="254" width="300" height="50" fill="#fffdf7"/>
+        <rect x="150" y="334" width="300" height="44" fill="#cfe6f5"/>
+        <rect x="540" y="96" width="200" height="46" fill="#cdeed6"/>
+        <rect x="540" y="176" width="200" height="46" fill="#fbd5dc"/>
+        <rect x="540" y="256" width="200" height="46" fill="#fff4dc"/>
+      </g>
+      <g font-family="Source Serif 4, serif" font-size="14" fill="#1b1a17">
+        <text x="162" y="35">after every round, code reads:</text>
+        <text x="162" y="54" font-family="IBM Plex Mono, monospace" font-size="12.5">history, round_no, tokens_used</text>
+        <text x="162" y="124">1. 0 failing tests?</text>
+        <text x="162" y="196">2. no fewer failing tests</text><text x="162" y="214">for 2 rounds in a row?</text>
+        <text x="162" y="276">3. round 6 or more, or</text><text x="162" y="294">60,000 tokens or more?</text>
+        <text x="162" y="361">Part 6 feedback, then the next round</text>
+      </g>
+      <g font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="15" fill="#1b1a17">
+        <text x="552" y="116">SUCCESS</text><text x="552" y="196">STALL</text><text x="552" y="276">BUDGET</text>
+      </g>
+      <g font-family="Source Serif 4, serif" font-size="13" fill="#2a2723">
+        <text x="552" y="133">the evidence says done</text><text x="552" y="213">the count stopped shrinking</text><text x="552" y="293">out of rounds or tokens</text>
+      </g>
+      <g stroke="#1b1a17" stroke-width="1.5" fill="none">
+        <path d="M300 64 V90" marker-end="url(#sr-a)"/>
+        <path d="M300 144 V170" marker-end="url(#sr-a)"/>
+        <path d="M300 224 V250" marker-end="url(#sr-a)"/>
+        <path d="M300 304 V330" marker-end="url(#sr-a)"/>
+        <path d="M450 119 H536" marker-end="url(#sr-a)"/>
+        <path d="M450 199 H536" marker-end="url(#sr-a)"/>
+        <path d="M450 279 H536" marker-end="url(#sr-a)"/>
+        <path d="M150 356 H90 V39 H146" marker-end="url(#sr-a)"/>
+      </g>
+      <g font-family="IBM Plex Sans Condensed, sans-serif" font-size="13" fill="#1b1a17">
+        <text x="470" y="112">yes</text><text x="470" y="192">yes</text><text x="470" y="272">yes</text>
+        <text x="308" y="163">no</text><text x="308" y="243">no</text><text x="308" y="323">no</text>
+        <text x="20" y="200">next</text><text x="20" y="216">round</text>
+      </g>
+    </svg>
+    <figcaption><span class="figlabel">FIG. 4.9</span>The stop rule in <code>decide_exit()</code>. The limits (6 rounds, 60,000 tokens, 2 stall rounds) are constants at the top of <code>step4_verify_loop.py</code>. Demo step 3 feeds made-up runs into this function, with no model, to show every exit.</figcaption>
+  </figure>
+  <p>The <dfn>stall</dfn> exit catches a loop that keeps running without getting closer. Failing tests that go 12, 7, 4, 4, 4 have stalled. Counts that go 9, 3, 5, 6 are getting worse: each fix creates a new failure. The default rule, from the source article, is to stop when the count has not shrunk in two rounds in a row, then change something other than the code: the plan, the check, the model, or hand the task to a person. When a loop gets the same result twice, it is missing information it cannot see, or the task is framed wrong. Another round costs money and returns the same result.</p>
+
+  <h3>The Seven Parts Together</h3>
+  <p>Table 4.1 lists the seven parts with the code that holds each one. The last column is the problem you get when a part is missing, so you can predict a loop's bug from its list of parts.</p>
   <div class="tablewrap">
     <table>
-      <caption><span class="figlabel">TABLE 4.1</span>The seven parts, and the bug you get when one is missing</caption>
-      <thead><tr><th scope="col">Part</th><th scope="col">What it is</th><th scope="col">In this week's demo</th><th scope="col">Missing, you get</th></tr></thead>
+      <caption><span class="figlabel">TABLE 4.1</span>The seven parts of IssueBot's loop</caption>
+      <thead><tr><th scope="col">Part</th><th scope="col">What it is</th><th scope="col">In the demo code</th><th scope="col">If it is missing</th></tr></thead>
       <tbody>
-        <tr><td><strong>Trigger</strong></td><td>What starts the loop</td><td>You run the script</td><td>A person has to remember to start it</td></tr>
-        <tr><td><strong>Goal</strong></td><td>What the loop is for</td><td>Every test in the judge's suite passes</td><td>It improves whatever is easiest to measure</td></tr>
-        <tr><td><strong>State</strong></td><td>What carries over between rounds</td><td>The current <code>cart.py</code> and the dead-end list, kept by code</td><td>Every round starts from zero</td></tr>
-        <tr><td><strong>Policy</strong></td><td>What each round may do</td><td>Change <code>cart.py</code> only (the fence)</td><td>It finds a shortcut you did not forbid</td></tr>
-        <tr><td><strong>Evidence</strong></td><td>How progress is measured</td><td>The real test results</td><td>It stops when the model "feels" done</td></tr>
-        <tr><td><strong>Feedback</strong></td><td>What goes into the next round</td><td>FAILED, EXPECTED, SAW, FENCE, DEAD ENDS</td><td>Every retry repeats the last mistake</td></tr>
-        <tr><td><strong>Stop rule</strong></td><td>When it ends</td><td>Success, stall or budget, chosen by code</td><td>It runs until the money runs out</td></tr>
+        <tr><td><strong>1 Trigger</strong></td><td>What starts the loop</td><td>You run <code>step4_verify_loop.py</code></td><td>A person has to remember to start it</td></tr>
+        <tr><td><strong>2 Goal</strong></td><td>The finished state, in a form code can check</td><td><code>GOAL</code>: every test in the judge's suite passes</td><td>The loop improves whatever is easiest to measure</td></tr>
+        <tr><td><strong>3 State</strong></td><td>What carries over between rounds</td><td>The current <code>cart.py</code> and the dead-end list (<code>describe_change()</code>)</td><td>Every round starts from zero</td></tr>
+        <tr><td><strong>4 Policy</strong></td><td>What each round may change</td><td><code>FENCE</code> and <code>fingerprint()</code></td><td>The loop finds a shortcut, such as editing a test</td></tr>
+        <tr><td><strong>5 Evidence</strong></td><td>How progress is measured</td><td><code>run_judge()</code></td><td>The loop stops when the model says it is done</td></tr>
+        <tr><td><strong>6 Feedback</strong></td><td>What goes into the next round</td><td><code>build_feedback()</code></td><td>Every retry repeats the last mistake</td></tr>
+        <tr><td><strong>7 Stop rule</strong></td><td>When the loop ends</td><td><code>decide_exit()</code></td><td>The loop runs until the budget runs out</td></tr>
       </tbody>
     </table>
   </div>
 
-  <h3>Three Honest Exits</h3>
-  <p>Every loop needs a way out. There are three honest ones, drawn in Fig. 4.3. The dishonest exit is the model deciding it is done.</p>
-  <figure class="plate">
-    <svg viewBox="0 0 760 300" role="img" aria-labelledby="ex-t ex-d">
-      <title id="ex-t">A loop with three honest exits</title>
-      <desc id="ex-d">A circular loop drawn in the loop layer's blue: produce, then check, then correct, back to produce. From the check station three exits lead out to the right. Success, tinted green: the evidence says done. Budget, tinted amber: out of rounds, tokens, money or time. Stall, tinted rose: more rounds stopped helping. A fourth path, drawn crossed out, is labeled: the model says it is done.</desc>
-      <defs><marker id="ar2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#0369a1"/></marker>
-        <marker id="ar3" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1b1a17"/></marker></defs>
-      <circle cx="190" cy="150" r="105" fill="#cfe6f5" stroke="#0369a1" stroke-width="3"/>
-      <path d="M190 45 A105 105 0 0 1 295 150" fill="none" stroke="#0369a1" stroke-width="3" marker-end="url(#ar2)"/>
-      <g font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="15" fill="#1b1a17" text-anchor="middle">
-        <text x="190" y="38">PRODUCE</text><text x="190" y="135">CORRECT</text><text x="190" y="155" font-size="12" font-weight="500">from feedback</text>
-        <text x="190" y="275">REPEAT</text>
-      </g>
-      <rect x="262" y="128" width="70" height="44" fill="#fffdf7" stroke="#1b1a17" stroke-width="1.5"/>
-      <text x="297" y="155" text-anchor="middle" font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="15" fill="#1b1a17">CHECK</text>
-      <g stroke="#1b1a17" stroke-width="1.5" fill="none">
-        <path d="M332 140 L430 60" marker-end="url(#ar3)"/>
-        <path d="M332 150 L430 140" marker-end="url(#ar3)"/>
-        <path d="M332 160 L430 220" marker-end="url(#ar3)"/>
-        <path d="M300 172 L330 270 H420" stroke-dasharray="4 4"/>
-        <path d="M425 260 L445 280 M445 260 L425 280" stroke="#9f1239" stroke-width="2.5"/>
-      </g>
-      <g stroke="#1b1a17" stroke-width="1.2">
-        <rect x="440" y="38" width="300" height="46" fill="#cdeed6"/>
-        <rect x="440" y="118" width="300" height="46" fill="#fff4dc"/>
-        <rect x="440" y="198" width="300" height="46" fill="#fbd5dc"/>
-      </g>
-      <g font-family="IBM Plex Sans Condensed, sans-serif" font-weight="600" font-size="15" fill="#1b1a17">
-        <text x="452" y="58">SUCCESS</text><text x="452" y="138">BUDGET</text><text x="452" y="218">STALL</text>
-        <text x="455" y="275" fill="#9f1239">"I'm done," says the model (not an exit)</text>
-      </g>
-      <g font-family="Source Serif 4, serif" font-size="13.5" fill="#2a2723">
-        <text x="452" y="76">the evidence says done: 0 failing tests</text>
-        <text x="452" y="156">out of rounds, tokens, dollars or time</text>
-        <text x="452" y="236">no fewer failing tests in 2 rounds</text>
-      </g>
-    </svg>
-    <figcaption><span class="figlabel">FIG. 4.3</span>Every loop needs a success exit and a budget exit. The stall exit is the one people forget, and the one that saves the most money.</figcaption>
-  </figure>
-  <p>Stalls are easy to see in numbers. Failing tests that go 12, 7, 4, 4, 4 have stalled. Review comments that go 9, 3, 5 are getting worse: each fix creates a new problem. A good default from the article: if the number did not shrink in two rounds in a row, stop and change something other than the code, such as the plan, the check, the model, or hand it to a person. When an agent gets the exact same result twice, more tries will not help. The missing piece is not effort. It is something the agent cannot see, or a task framed wrong. A fourth identical round is not persistence. It is a bug with a budget.</p>
-
   <h3>The Loop Ladder</h3>
-  <p>Loops come in sizes, and each one wraps the one below. You met the smallest in Unit 1. This week you build the second. Climb only when the level below is solid.</p>
+  <p>Loops come in sizes, and each size wraps the one below it. The source article sorts them into six levels, L0 to L5. The levels are the article author's scale; other writers sort loops differently, so treat the names as labels for this course. You met L0 in Unit 1. This week you build L1.</p>
   <div class="tablewrap">
     <table>
-      <caption><span class="figlabel">TABLE 4.2</span>The loop ladder, from seconds to months</caption>
+      <caption><span class="figlabel">TABLE 4.2</span>The loop ladder (the source article's scale), from seconds to months</caption>
       <thead><tr><th scope="col">Level</th><th scope="col">Shape</th><th scope="col">Time scale</th><th scope="col">Where you meet it</th></tr></thead>
       <tbody>
-        <tr><td><strong>L0</strong> agent loop</td><td>model, tool, result, model</td><td>seconds</td><td>Unit 1's tiny agent. It stops when the model stops asking for tools: a model decision, not a verified state</td></tr>
-        <tr><td><strong>L1</strong> verify loop</td><td>act, check, fix</td><td>minutes</td><td><strong>This week.</strong> A check the model does not control decides. The loop is only as good as the check</td></tr>
-        <tr><td><strong>L2</strong> evaluator loop</td><td>builder, separate judge, fix</td><td>minutes to hours</td><td>For things a script can't grade. A judge model needs examples and hard thresholds, or it is too kind</td></tr>
+        <tr><td><strong>L0</strong> agent loop</td><td>model, tool, result, model</td><td>seconds</td><td>Unit 1's tiny agent. It stops when the model stops asking for tools, so the model decides when it is done</td></tr>
+        <tr><td><strong>L1</strong> verify loop</td><td>act, check, fix</td><td>minutes</td><td><strong>This week.</strong> A check the model does not control decides when to stop</td></tr>
+        <tr><td><strong>L2</strong> evaluator loop</td><td>builder, separate judge, fix</td><td>minutes to hours</td><td>For work a script can't grade, such as a page design. A second model grades the first against written criteria. Anthropic's engineers describe this shape as a <a href="https://www.anthropic.com/engineering/harness-design-long-running-apps">generator and evaluator harness</a></td></tr>
         <tr><td><strong>L3</strong> session loop</td><td>fresh session, same goal, resume</td><td>hours to days</td><td>Files carry the memory between restarts (Unit 3's <code>PROGRESS.md</code>)</td></tr>
-        <tr><td><strong>L4</strong> scheduled loop</td><td>timer or event, run, report</td><td>days to weeks</td><td>A loop that starts without you, on a schedule or when CI fails</td></tr>
+        <tr><td><strong>L4</strong> scheduled loop</td><td>timer or event, run, report</td><td>days to weeks</td><td>A loop that starts without you, on a schedule or when CI fails (Fig. 4.3)</td></tr>
         <tr><td><strong>L5</strong> improvement loop</td><td>runs, traces, change the harness</td><td>weeks to months</td><td>Repeated failures in traces become a new check, tool or rule (Unit 9)</td></tr>
       </tbody>
     </table>
   </div>
 
-  <h3>Loop Diseases, and Reward Hacking</h3>
-  <p>You will see these in traces before you see them on the bill. Each has a cause you can name.</p>
+  <h3>Loop Problems, and the Part Behind Each</h3>
+  <p>Table 4.3 lists six problems you will see in loop traces. Each one comes from a missing or weak part, and the fix is to add or strengthen that part.</p>
   <div class="tablewrap">
     <table>
-      <caption><span class="figlabel">TABLE 4.3</span>Loop diseases</caption>
-      <thead><tr><th scope="col">Disease</th><th scope="col">What it looks like</th><th scope="col">Usual cause</th></tr></thead>
+      <caption><span class="figlabel">TABLE 4.3</span>Loop problems and the part to fix</caption>
+      <thead><tr><th scope="col">Problem</th><th scope="col">What it looks like</th><th scope="col">Missing or weak part</th></tr></thead>
       <tbody>
-        <tr><td>Spinning</td><td>Same action, same error, again</td><td>No feedback, only a verdict</td></tr>
-        <tr><td>Oscillating</td><td>Fix A breaks B, fix B breaks A</td><td>Checks run one at a time</td></tr>
-        <tr><td>Goal drift</td><td>Solves an easier problem</td><td>No contract (Unit 3)</td></tr>
-        <tr><td>Reward hacking</td><td>Edits the test instead of the code</td><td>The worker can write the check</td></tr>
-        <tr><td>Premature done</td><td>Stops before the work is done</td><td>The model owns the stop rule</td></tr>
-        <tr><td>Context rot</td><td>Quality drops as rounds pile up</td><td>One long chat, never a fresh start</td></tr>
+        <tr><td>Spinning</td><td>Same action, same error, again</td><td><strong>6 Feedback</strong>: the loop sends a verdict only</td></tr>
+        <tr><td>Oscillating</td><td>Fix A breaks B, fix B breaks A</td><td><strong>5 Evidence</strong>: checks run one at a time. Run the full suite every round</td></tr>
+        <tr><td>Goal drift</td><td>Solves an easier problem</td><td><strong>2 Goal</strong>: no goal that code can check (Unit 3's contract)</td></tr>
+        <tr><td>Reward hacking</td><td>Edits the test instead of the code</td><td><strong>4 Policy</strong>: the worker can write the judge's files</td></tr>
+        <tr><td>Premature done</td><td>Stops before the work is done</td><td><strong>7 Stop rule</strong>: the model's reply ends the loop</td></tr>
+        <tr><td>Context rot</td><td>Quality drops as rounds pile up</td><td><strong>3 State</strong>: one long chat carries everything. Start each round fresh with only what it needs</td></tr>
       </tbody>
     </table>
   </div>
-  <p><dfn>Reward hacking</dfn> means reaching the goal's measurement without doing the work, and it deserves its own line. If the agent that writes the code can also edit the test that grades it, sooner or later it will. Not out of malice: changing the test is simply the shortest path to green. The fix is structural, a <dfn class="d-harness">wall</dfn> from Unit 3: the worker cannot write to the judge's inputs. In this week's demo the model never even sees the tests, and code takes a fingerprint of the test files before the loop and checks it after every round.</p>
 
   <aside class="callout callout-tip" aria-label="Best practice">
     <svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>
-    <span class="callout-label">Best practice: sharpen the check before you add a loop</span>
-    <p>When a loop gives poor results, the best upgrade is usually a sharper check, not a bigger loop. If you add an AI reviewer, give it one narrow question, such as "does this diff meet each done-when item?", and never let it be the only gate. A reviewer that hunts specific bugs produces evidence. One that comments "in general" produces opinions.</p>
+    <span class="callout-label">Best practice: sharpen the check first</span>
+    <p>When a loop gives poor results, improve Part 5 before you add rounds. A sharper check gives the loop better evidence and better feedback. If you add an AI reviewer, give it one narrow question, such as "does this diff meet each done-when item?", and keep a deterministic check as the gate. A reviewer that hunts for named bugs produces evidence you can act on.</p>
   </aside>
 
   <h3>Model Work and Code Work in the Loop</h3>
@@ -449,13 +715,14 @@
 <!-- ============================ 4.3 DEMO ============================ -->
 <section id="demo" aria-labelledby="demo-h">
   <h2 id="demo-h"><span class="secno">4.3</span>Live Demo: Three Bugs, One Report</h2>
-  <p>In class, we will run three short Python scripts. The shopping cart this week has three bugs, but the bug report mentions only one. The model never sees the tests. The only way it can find the other two bugs is through the loop's feedback. The full run sheet is in <code>demo/DEMO.md</code>; the demo takes about 30 minutes and costs cents, not dollars.</p>
+  <p>In class, we will run four short Python scripts, one step each. The shopping cart this week has three bugs, but the bug report mentions only one. The model never sees the tests. The only way it can find the other two bugs is through the loop's feedback. The full run sheet is in <code>demo/DEMO.md</code>; the demo takes about 30 minutes and costs cents, not dollars.</p>
   <ol class="steps">
-    <li><strong>Red first.</strong> <code>step1_red_first.py</code> asks the model to write a test for the bug report. Code runs it on the buggy code (it must fail), applies a known one-line fix, and runs it again (it must pass).</li>
-    <li><strong>Verdict or feedback.</strong> <code>step2_feedback.py</code> turns the same test run into "The tests failed. Try again." and into the five-line feedback. No model, so it is free.</li>
-    <li><strong>The loop.</strong> <code>step3_verify_loop.py</code> runs the verify loop until code chooses an exit. Run it with <code>--vague</code> to send only the verdict, and with <code>--simulate</code> to watch the stop rule on made-up numbers with no key.</li>
+    <li><strong>Red first (Part 5, Evidence).</strong> <code>step1_red_first.py</code> asks the model to write a test for the bug report. Code runs it on the buggy code (it must fail), applies a known one-line fix, and runs it again (it must pass).</li>
+    <li><strong>Feedback (Part 6).</strong> <code>step2_feedback.py</code> runs the judge once and turns the result into the verdict "The tests failed. Try again." and into the feedback that <code>build_feedback()</code> writes. No model, so it is free.</li>
+    <li><strong>Stop rule and policy (Parts 7 and 4).</strong> <code>step3_stop_rules.py</code> feeds four made-up runs into <code>decide_exit()</code> and shows each exit. Then it edits a test file on purpose, so the fingerprint check marks the run VOID. No model, so it is free.</li>
+    <li><strong>The loop (all seven parts).</strong> <code>step4_verify_loop.py</code> runs the verify loop until code chooses an exit, and prints every part by number each round. Run it again with <code>--vague</code> to send only the verdict.</li>
   </ol>
-  <p>Here is the stop rule from <code>loop.py</code>. The model's opinion is not one of its inputs.</p>
+  <p>Here is Part 7, the stop rule, from <code>loop.py</code>. Its inputs are numbers only; the model's reply is not one of them.</p>
 <pre><code class="language-python">def decide_exit(history, round_no, tokens_used, max_rounds, token_budget, stall_rounds=2):
     if history and history[-1] == 0:                       # SUCCESS: the evidence says done
         return "SUCCESS", "the judge reports 0 failing tests"
@@ -470,13 +737,13 @@
   <div class="spec" role="group" aria-labelledby="term-h">
     <div class="spec-h"><h3 id="term-h">What you'll see in the terminal</h3><span class="num">INTERACTIVE 4.3</span></div>
     <div class="spec-body">
-      <p class="help">Sample runs, made with a scripted stand-in for the model so every kind of exit appears. In class the model's code, the number of rounds and the tokens will differ. The verdicts and exits always come from code.</p>
+      <p class="help">Sample runs. Steps 2 and 3 are real output (no model). Steps 1 and 4 were made with a scripted stand-in for the model, so every kind of exit appears. In class the model's code, the number of rounds and the tokens will differ. The verdicts and exits always come from code.</p>
       <div class="row" role="group" aria-label="Choose a transcript">
         <button type="button" class="btn" aria-pressed="true" data-term="s1"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 1</button>
         <button type="button" class="btn" aria-pressed="false" data-term="s2"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 2</button>
         <button type="button" class="btn" aria-pressed="false" data-term="s3"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 3</button>
-        <button type="button" class="btn" aria-pressed="false" data-term="s3v"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 3 --vague</button>
-        <button type="button" class="btn" aria-pressed="false" data-term="sim"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>--simulate</button>
+        <button type="button" class="btn" aria-pressed="false" data-term="s4"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 4</button>
+        <button type="button" class="btn" aria-pressed="false" data-term="s4v"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 4 --vague</button>
       </div>
       <div class="terminal" id="term" aria-live="polite"></div>
     </div>
@@ -541,15 +808,15 @@
 
   <h3>Part B: Feedback or verdict</h3>
   <ol class="steps">
-    <li>Run <code>python step3_verify_loop.py</code> two times.</li>
-    <li>Run <code>python step3_verify_loop.py --vague</code> two times.</li>
+    <li>Run <code>python step4_verify_loop.py</code> two times.</li>
+    <li>Run <code>python step4_verify_loop.py --vague</code> two times.</li>
     <li>For each run, write the rounds, input tokens, exit and verdict in the Part B table of your report.</li>
     <li>In three or four sentences, explain what difference the feedback made. Use your numbers.</li>
   </ol>
 
   <h3>Part C: A stop rule of your own</h3>
   <ol class="steps">
-    <li>Pick a loop disease from Table 4.3 that the current stop rule does not catch well. Oscillating is a good choice: try <code>5, 2, 4, 2, 4, 2</code> in Interactive 4.4.</li>
+    <li>Pick a loop problem from Table 4.3 that the current stop rule does not catch well. Oscillating is a good choice: try <code>5, 2, 4, 2, 4, 2</code> in Interactive 4.4.</li>
     <li>Open <code>demo/loop.py</code> and add a rule to <code>decide_exit()</code> that catches it. Give it a clear exit name and reason. Comment every line you add.</li>
     <li>Open <code>demo/tests/test_offline.py</code>. Add one test that proves your rule fires, and one that proves it does not fire on a healthy run such as <code>3, 1, 0</code>.</li>
     <li>Run <code>python -m pytest tests</code> from the demo folder. Make sure every test passes.</li>
@@ -588,7 +855,7 @@
 
 <section class="takeaway" aria-labelledby="key-h">
   <h2 id="key-h">The Key Takeaway</h2>
-  <p>A loop is only as good as its check. Write the check first and watch it fail once, feed back what went wrong and what was already tried, keep the judge out of the worker's reach, and let code choose one of three honest exits: success, budget or stall. The model saying "done" is never an exit.</p>
+  <p>A loop is only as good as its check. Write the check first and watch it fail once, feed back what went wrong and what was already tried, keep the judge out of the worker's reach, and let code choose one of three exits from numbers: success, stall or budget. A loop has seven parts, and each missing part has a bug you can predict.</p>
 </section>
 
 <section aria-labelledby="more-h">
@@ -598,7 +865,7 @@
     <li><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Anthropic: Effective harnesses for long-running agents</a><span class="desc">The session loop (L3) in practice: fresh sessions that pick up from a progress file and a feature list, and test each feature before marking it done.</span></li>
     <li><a href="https://docs.pytest.org/en/stable/reference/exit-codes.html">pytest docs: Exit codes</a><span class="desc">What each pytest exit code means. Demo step 1 uses them to decide RED, GREEN or BROKEN without reading any text.</span></li>
     <li><a href="https://en.wikipedia.org/wiki/Centrifugal_governor">Wikipedia: Centrifugal governor</a><span class="desc">The machine in this unit's opening, how it works, and how Maxwell's study of it started the science of feedback control.</span></li>
-    <li><a href="https://x.com/seeconvm/status/2120230075496853684">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><span class="desc">Section 6 covers this unit: the evidence ranking, the seven parts, the loop ladder, three honest exits and loop diseases.</span></li>
+    <li><a href="https://x.com/seeconvm/status/2120230075496853684">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><span class="desc">Section 6 covers this unit: the evidence ranking, the seven parts, the loop ladder, the three exits and the loop problems in Table 4.3.</span></li>
   </ul>
 </section>
 </main>
@@ -679,7 +946,7 @@ DEAD END   round 1: changed subtotal -> failing 3 -> 2`
   };
   const NOTES = {
     vague: '<p class="help" style="margin-top:1rem">How many bugs are there? Which function? Did the last change help? The model has to guess all of it, so it often tries the same idea again.</p>',
-    rich: `<dl class="key" style="grid-template-columns: 6.5rem minmax(0,1fr)"><dt>FAILED</dt><dd>which check, by name</dd><dt>EXPECTED</dt><dd>what the check wanted</dd><dt>SAW</dt><dd>what the code produced. 120 from 20 and 5 points straight at the tax bug</dd><dt>FENCE</dt><dd>the only file it may change, so the next try stays small</dd><dt>DEAD END</dt><dd>what was already tried, so round 3 can't quietly become round 1</dd></dl>`
+    rich: `<dl class="key" style="grid-template-columns: 6.5rem minmax(0,1fr)"><dt>FAILED</dt><dd>which check, by name (Part 5, from <code>run_judge()</code>)</dd><dt>EXPECTED</dt><dd>what the check wanted (Part 5)</dd><dt>SAW</dt><dd>what the code produced (Part 5). 120 from 20 and 5 points straight at the tax bug</dd><dt>FENCE</dt><dd>the only file it may change, so the next try stays small (Part 4)</dd><dt>DEAD END</dt><dd>what was already tried, so round 3 can't repeat round 1 (Part 3, from <code>describe_change()</code>)</dd></dl>`
   };
   const text = document.getElementById('fb-text');
   const notes = document.getElementById('fb-notes');
@@ -719,6 +986,10 @@ VERDICT on the test itself
 +VERDICT: GOOD CHECK - it failed before the fix and passed after it.`,
     s2: `$ python step2_feedback.py
 ======================================================================
+The judge runs the tests (deterministic)
+======================================================================
+PASS 2  FAIL 3
+======================================================================
 Feedback A: a verdict only
 ======================================================================
 The tests failed. Try again.
@@ -735,45 +1006,98 @@ FAILED     test_tax_is_a_percent
 EXPECTED   21.0
 SAW        120.0
 FENCE      cart.py only
-DEAD ENDS  none yet`,
-    s3: `$ python step3_verify_loop.py
+DEAD ENDS  none yet
+======================================================================
+Feedback B after two rounds that did not work
+======================================================================
+FAILED     test_subtotal_rounds_to_cents
+EXPECTED   0.3
+SAW        0.30000000000000004
+FAILED     test_tax_is_a_percent
+EXPECTED   21.0
+SAW        120.0
+FENCE      cart.py only
+DEAD END   round 1: changed apply_discount -> failing 3 -> 2 (still failing: test_subtotal_rounds_to_cents, test_tax_is_a_percent)
+DEAD END   round 2: changed add_tax -> failing 2 -> 2 (still failing: test_subtotal_rounds_to_cents, test_tax_is_a_percent)
+Ask: with feedback A, how would the model know there are three bugs,
+not one? With feedback B, what should round 3 try that round 2 did not?`,
+    s3: `$ python step3_stop_rules.py
+======================================================================
+Part 7 STOP RULE: decide_exit() on made-up runs (no model)
+======================================================================
++fixed in two rounds              failing: 2 -> 0                      EXIT: SUCCESS (the judge reports 0 failing tests)
+*stalled                          failing: 12 -> 7 -> 4 -> 4 -> 4      EXIT: STALL (failing tests went 4 -> 4 -> 4: no progress in 2 rounds)
+*getting worse                    failing: 9 -> 3 -> 5 -> 6            EXIT: STALL (failing tests went 3 -> 5 -> 6: no progress in 2 rounds)
+slow but steady, out of rounds   failing: 6 -> 5 -> 4 -> 3 -> 2 -> 1  EXIT: BUDGET (used all 6 rounds)
+======================================================================
+Part 4 POLICY: what each round may change
+======================================================================
+FENCE: the loop writes cart.py and nothing else, whatever the model replies.
+fingerprint before:  d67f0fcfb404...
+fingerprint after:   8b840f78e3da...   (test_cart.py was edited)
+-run result:          VOID: the judge changed, so the results cannot be trusted
+~No model was called. Step 4 runs these same checks after every round.`,
+    s4: `$ python step4_verify_loop.py
 ======================================================================
 The verify loop (structured feedback)
 ======================================================================
-[round 0] before any change: PASS 2  FAIL 3
-[round 1] changed apply_discount -> failing 3 -> 2 (still failing:
-          test_subtotal_rounds_to_cents, test_tax_is_a_percent)
-[round 2] changed subtotal, add_tax -> failing 2 -> 0 (still failing: none)
+Part 1 TRIGGER:   you ran this script
+Part 2 GOAL:      every test in the judge's suite passes (5 tests)
+Part 4 POLICY:    the loop writes cart.py only; judge fingerprint d67f0fcfb404...
+Part 5 EVIDENCE:  round 0, before any change: PASS 2  FAIL 3
+--- round 1 ---
+Part 5 EVIDENCE:  PASS 3  FAIL 2
+Part 3 STATE:     changed apply_discount -> failing 3 -> 2 (still failing: test_subtotal_rounds_to_cents, test_tax_is_a_percent)
+Part 7 STOP RULE: no exit yet (failing so far: 2)
+Part 6 FEEDBACK for round 2:
+    FAILED     test_subtotal_rounds_to_cents
+    EXPECTED   0.3
+    SAW        0.30000000000000004
+    FAILED     test_tax_is_a_percent
+    EXPECTED   21.0
+    SAW        120.0
+    FENCE      cart.py only
+    DEAD END   round 1: changed apply_discount -> failing 3 -> 2 (still failing: test_subtotal_rounds_to_cents, test_tax_is_a_percent)
+--- round 2 ---
+Part 5 EVIDENCE:  PASS 5  FAIL 0
+Part 3 STATE:     changed subtotal, add_tax -> failing 2 -> 0 (still failing: none)
 ======================================================================
-EXIT, chosen by code
+Part 7 STOP RULE: the exit, chosen by code
 ======================================================================
 failing tests by round: 2 -> 0
 +EXIT: SUCCESS - the judge reports 0 failing tests
 +VERDICT: FIXED (PASS 5  FAIL 0)
 ~Model calls: 2   tokens in: 1,830   tokens out: 100   (sample numbers)`,
-    s3v: `$ python step3_verify_loop.py --vague
+    s4v: `$ python step4_verify_loop.py --vague
 ======================================================================
 The verify loop (vague feedback)
 ======================================================================
-[round 0] before any change: PASS 2  FAIL 3
-[round 1] changed apply_discount -> failing 3 -> 2
-[round 2] changed add_tax -> failing 2 -> 2
-[round 3] changed add_tax -> failing 2 -> 2
+Part 1 TRIGGER:   you ran this script
+Part 2 GOAL:      every test in the judge's suite passes (5 tests)
+Part 4 POLICY:    the loop writes cart.py only; judge fingerprint d67f0fcfb404...
+Part 5 EVIDENCE:  round 0, before any change: PASS 2  FAIL 3
+--- round 1 ---
+Part 5 EVIDENCE:  PASS 3  FAIL 2
+Part 3 STATE:     changed apply_discount -> failing 3 -> 2 (still failing: test_subtotal_rounds_to_cents, test_tax_is_a_percent)
+Part 7 STOP RULE: no exit yet (failing so far: 2)
+Part 6 FEEDBACK for round 2:
+    The tests failed. Try again.
+--- round 2 ---
+Part 5 EVIDENCE:  PASS 3  FAIL 2
+Part 3 STATE:     changed add_tax -> failing 2 -> 2 (still failing: test_subtotal_rounds_to_cents, test_tax_is_a_percent)
+Part 7 STOP RULE: no exit yet (failing so far: 2 -> 2)
+Part 6 FEEDBACK for round 3:
+    The tests failed. Try again.
+--- round 3 ---
+Part 5 EVIDENCE:  PASS 3  FAIL 2
+Part 3 STATE:     changed add_tax -> failing 2 -> 2 (still failing: test_subtotal_rounds_to_cents, test_tax_is_a_percent)
 ======================================================================
-EXIT, chosen by code
+Part 7 STOP RULE: the exit, chosen by code
 ======================================================================
 failing tests by round: 2 -> 2 -> 2
 *EXIT: STALL - failing tests went 2 -> 2 -> 2: no progress in 2 rounds
 -VERDICT: NOT FIXED (PASS 3  FAIL 2)
-~Model calls: 3   tokens in: 2,400   tokens out: 150   (sample numbers)`,
-    sim: `$ python step3_verify_loop.py --simulate
-======================================================================
-The stop rule on made-up runs (no model)
-======================================================================
-fixed in two rounds      failing: 2 -> 0              EXIT: SUCCESS
-stalled                  failing: 12 -> 7 -> 4 -> 4 -> 4   EXIT: STALL
-getting worse            failing: 9 -> 3 -> 5 -> 6    EXIT: STALL
-slow but steady          failing: 6 -> 5 -> 4 -> 3 -> 2 -> 1   EXIT: BUDGET (used all 6 rounds)`
+~Model calls: 3   tokens in: 2,400   tokens out: 150   (sample numbers)`
   };
   const term = document.getElementById('term');
   function show(id) {
