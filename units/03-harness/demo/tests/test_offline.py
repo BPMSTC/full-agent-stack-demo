@@ -21,7 +21,8 @@ sys.path.insert(0, str(DEMO_DIR))  # so "import harness" finds demo/harness.py
 # These imports must come after the sys.path change above; noqa tells linters that's on purpose.
 import harness  # noqa: E402
 import step1_contract as step1  # noqa: E402
-import step3_harness_agent as step3  # noqa: E402
+import step3_walls as step3  # noqa: E402
+import step4_harness_agent as step4  # noqa: E402
 from common import SAMPLE_PROJECT  # noqa: E402
 
 # A correct cart.py, made by fixing the one buggy line in the original.
@@ -112,6 +113,19 @@ def test_raw_output_is_many_times_bigger():
 
 # --- Job 7: the walls --------------------------------------------------------
 
+def test_wall_drill_gives_deny_ask_allow(capsys):
+    """Step 3's drill: three denies, one ask, one allow, with no model."""
+    results = step3.wall_drill(harness.SAMPLE_CONTRACT)
+    # Keep only the decisions, in order, to compare with what the page shows.
+    assert [decision for _, _, decision, _ in results] == ["deny", "deny", "deny", "ask", "allow"]
+
+
+def test_path_drill_refuses_the_harness_file(tmp_path):
+    """Step 3's second wall: a path that leaves the project is refused."""
+    project = copy_project(tmp_path)
+    assert step3.path_drill(project) is True
+
+
 def test_deny_beats_everything():
     # Even a contract that lists the test file cannot unlock it.
     contract = {**harness.SAMPLE_CONTRACT, "files_to_change": ["test_cart.py"]}
@@ -152,7 +166,7 @@ def test_agent_is_walled_and_traced_and_fixes_the_bug(tmp_path):
         text_reply("I changed apply_discount to subtract the discount."),
     ])
     trace = harness.Trace(tmp_path / "trace.jsonl")
-    responses, why = step3.run_agent(client, project, harness.SAMPLE_CONTRACT, "", trace,
+    responses, why = step4.run_agent(client, project, harness.SAMPLE_CONTRACT, "", trace,
                                      approve=lambda *args: False)
     assert why == "model said done" and len(responses) == 5
 
@@ -167,7 +181,7 @@ def test_agent_is_walled_and_traced_and_fixes_the_bug(tmp_path):
     assert any(e["kind"] == "check" and e["summary"] == "PASS 21  FAIL 0" for e in events)
 
     # The contract check passes, and PROGRESS.md records what was refused.
-    verdict, _ = step3.check_contract(project, harness.SAMPLE_CONTRACT)
+    verdict, _ = step4.check_contract(project, harness.SAMPLE_CONTRACT)
     assert verdict.startswith("PASS")
     progress = harness.write_progress(tmp_path / "PROGRESS.md", harness.SAMPLE_CONTRACT, events, verdict)
     assert "rejected  write_file test_cart.py" in progress
@@ -178,14 +192,25 @@ def test_contract_check_catches_extra_changes(tmp_path):
     project = copy_project(tmp_path)
     (project / "cart.py").write_text(FIXED_CART)
     (project / "inventory.py").write_text("STOCK = {}\n\ndef in_stock(code, quantity=1):\n    return False\n")
-    verdict, lines = step3.check_contract(project, harness.SAMPLE_CONTRACT)
+    verdict, lines = step4.check_contract(project, harness.SAMPLE_CONTRACT)
     assert verdict.startswith("FAIL")  # tests also fail, and a file outside the contract changed
     assert "also inventory.py" in lines[2]
+
+
+def test_turn_one_request_holds_map_contract_and_notes(tmp_path):
+    """Job 4: build_request() puts the map and contract in the system prompt
+    and the notes in message 1, and run_agent() sends exactly that."""
+    project = copy_project(tmp_path)
+    system, messages = step4.build_request(project, harness.SAMPLE_CONTRACT, "rejected  x")
+    # The map's first line and the contract's test name are in the system prompt.
+    assert "Tiny Shop: map for agents" in system and "test_ten_percent_coupon" in system
+    # The notes from the last run are in the first (and only) message.
+    assert len(messages) == 1 and "rejected  x" in messages[0]["content"]
 
 
 def test_previous_notes_go_into_the_first_message(tmp_path):
     project = copy_project(tmp_path)
     client = FakeClient([text_reply("Nothing to do.")])
-    step3.run_agent(client, project, harness.SAMPLE_CONTRACT, "rejected  write_file shipping.py",
+    step4.run_agent(client, project, harness.SAMPLE_CONTRACT, "rejected  write_file shipping.py",
                     harness.Trace(tmp_path / "t.jsonl"))
     assert "rejected  write_file shipping.py" in client.requests[0]["messages"][0]["content"]

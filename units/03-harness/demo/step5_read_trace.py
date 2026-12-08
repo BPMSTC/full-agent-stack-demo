@@ -1,9 +1,9 @@
-"""Step 4 (harness job 8): read the trace in five minutes.
+"""Step 5 (harness job 8, TRACES): read the trace in five minutes.
 
-Step 3 wrote one JSON object per event to workspace/trace.jsonl. This script
-reads it back and prints the story of the run: the contract, every turn,
-every tool call and what the walls decided, every test run, the tokens, and
-the verdict.
+A trace is a file with one line for every event in a run. Step 4 wrote
+one JSON object per event to workspace/trace.jsonl. This script reads it
+back and prints the story of the run: the contract, every turn, every tool
+call and what the walls decided, every test run, the tokens, and the verdict.
 
 Without a trace, a failed run is a mystery. With a trace, a failed run is
 input: you can see which turn went wrong and which layer to fix.
@@ -11,7 +11,7 @@ input: you can see which turn went wrong and which layer to fix.
 This is all CODE WORK. No model, no key, no cost. Counting events and adding
 up tokens have one right answer.
 
-Run:  python step4_read_trace.py     (after step 3)
+Run:  python step5_read_trace.py     (after step 4)
 """
 
 from collections import Counter  # counts things, e.g. how many times each tool was called
@@ -22,7 +22,7 @@ from harness import read_trace
 if __name__ == "__main__":
     trace_file = WORKSPACE / "trace.jsonl"
     if not trace_file.exists():
-        raise SystemExit("No workspace/trace.jsonl yet. Run step3_harness_agent.py first.")
+        raise SystemExit("No workspace/trace.jsonl yet. Run step4_harness_agent.py first.")
     events = read_trace(trace_file)  # a list of dicts, one per line of the file
 
     banner("The run, event by event")

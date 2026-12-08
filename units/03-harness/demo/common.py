@@ -196,7 +196,7 @@ def fresh_workspace():
 def reset_project():
     """Replace only workspace/project with a clean copy. Keep the harness files.
 
-    Step 3 calls this, so the bug is back before every agent run, but
+    Step 4 calls this, so the bug is back before every agent run, but
     contract.json and PROGRESS.md from earlier runs survive. That is the point
     of memory outside the model: the next run can read what the last one learned.
     """

@@ -1,4 +1,4 @@
-"""Step 3: the same tiny agent from Unit 1, now inside a real harness.
+"""Step 4: the same tiny agent from Unit 1, now inside a real harness.
 
 Unit 1's agent had a model, four tools and a loop. This one has the same
 model and the same loop, and the harness around it does all eight jobs
@@ -6,32 +6,35 @@ model and the same loop, and the harness around it does all eight jobs
 
   Job 1 CONTRACT  the agent works to contract.json (from step 1); walls read
                   its files_to_change, and the final check reads done_when
-  Job 2 MAP       AGENTS.md, five lines, goes in the system prompt
+  Job 2 MAP       AGENTS.md, five lines, goes in the system prompt (printed
+                  before the run, inside the turn-1 request)
   Job 3 TOOLS     four tools; run_tests returns a summary, not a log (step 2)
   Job 4 CONTEXT   run_agent() builds each request: system prompt = job +
                   map + contract; messages = the issue + PROGRESS.md notes,
-                  then two blocks per turn (page Figure 3.9)
+                  then two blocks per turn (page Figure 3.9). The script
+                  prints the whole turn-1 request before the run starts.
   Job 5 MEMORY    PROGRESS.md is written at the end of the run and read at the
                   start of the next one. Run this script twice to see it.
   Job 6 SENSORS   run_tests during the run; check_contract() after it
   Job 7 WALLS     check_policy() runs before every tool call: deny, then ask,
                   then allow. "Ask" stops and asks you at the keyboard.
-  Job 8 TRACES    every event goes to workspace/trace.jsonl (read it in step 4)
+                  (Step 3 shows the walls on their own, with no model.)
+  Job 8 TRACES    every event goes to workspace/trace.jsonl (read it in step 5)
 
 MODEL WORK vs CODE WORK
   The model is called on ONE line (in run_agent). It decides which file to
   read and what the fix is. Everything else is deterministic code: the
   policy, the tools, the trace, the turn count, and the final verdict.
 
-Run:  python step3_harness_agent.py          (asks you when a rule says "ask")
-      python step3_harness_agent.py --no     (answers "no" to every ask, for a quick run)
+Run:  python step4_harness_agent.py          (asks you when a rule says "ask")
+      python step4_harness_agent.py --no     (answers "no" to every ask, for a quick run)
+Run it twice to see Job 5: the second run starts with the first run's notes.
 """
 
-import json  # read contract.json, and print tool inputs for the trace
+import json  # turn the contract dict into text for the system prompt
 import sys   # read the --no flag, and check if someone is at the keyboard
 
 from common import (
-    PROJECT,           # workspace/project: the only folder the tools can reach
     SAMPLE_PROJECT,    # the untouched original, used to see what the agent changed
     WORKSPACE,         # workspace/: the harness's own files live here
     banner,            # prints a section heading
@@ -42,7 +45,7 @@ from common import (
     reset_project,     # fresh project copy, but keeps contract.json and PROGRESS.md
 )
 from harness import (
-    SAMPLE_CONTRACT,   # a hand-written contract, used if step 1 was not run
+    load_contract,     # reads workspace/contract.json, or falls back to the sample
     Trace,             # the JSON Lines trace writer
     changed_files,     # compares the agent's copy with the original, byte by byte
     check_policy,      # the walls: deny, then ask, then allow
@@ -151,20 +154,49 @@ def run_tool(project, name, tool_input):
     raise ValueError(f"Unknown tool {name}. The tools are: list_files, read_file, write_file, run_tests.")
 
 
+def build_request(project, contract, notes):
+    """Job 4 CONTEXT: build what the model reads on turn 1. Return (system, messages).
+
+    CODE WORK. The same function is used to print the request before the run
+    and to start the real run, so what the class sees is exactly what the
+    model gets (page Figure 3.9).
+    """
+    # The system prompt is the same on every call: the job description, the
+    # map (Job 2) and the contract (Job 1), dropped into SYSTEM_PROMPT's slots.
+    system = SYSTEM_PROMPT.format(project_map=read_map(project), contract=json.dumps(contract, indent=2))
+    # The first message is the bug report the agent must fix.
+    first = f"Bug report:\n{(project / 'ISSUE.md').read_text()}"
+    # If an earlier run left notes (Job 5 memory), add them under a clear heading,
+    # so the model knows which ideas were already tried or refused.
+    if notes:
+        first += f"\n\nNotes from the previous run (PROGRESS.md):\n{notes}"
+    # The message list starts with one user message. run_agent() adds two
+    # blocks per turn after this: the model's reply and the tool results.
+    return system, [{"role": "user", "content": first}]
+
+
+def show_request(system, messages):
+    """Print the turn-1 request so the class can read every block of it.
+
+    The tools are sent too, as definitions; we print only their names here,
+    because the full JSON schemas are long and are in TOOLS above.
+    """
+    print("SYSTEM PROMPT (same on every call):")
+    print(system)
+    # Join the four tool names into one line, e.g. "list_files, read_file, ...".
+    print("\nTOOLS (same on every call): " + ", ".join(tool["name"] for tool in TOOLS))
+    print("\nMESSAGE 1 (user):")
+    print(messages[0]["content"])
+    print("\n(Each turn adds two blocks: the model's reply, then the tool results.)")
+
+
 def run_agent(client, project, contract, notes, trace, approve=ask_person, max_turns=MAX_TURNS):
     """The LOOP, with every tool call passing through the walls and into the trace.
 
     Returns (responses, why_it_stopped).
     """
-    # Job 4 CONTEXT: the system prompt is the same on every call: the job,
-    # the map (Job 2) and the contract (Job 1).
-    system = SYSTEM_PROMPT.format(project_map=read_map(project), contract=json.dumps(contract, indent=2))
-    # Job 4 CONTEXT: the first message is the issue, plus notes from the last
-    # run if there are any (Job 5 memory). Each turn adds two more blocks.
-    first = f"Bug report:\n{(project / 'ISSUE.md').read_text()}"
-    if notes:
-        first += f"\n\nNotes from the previous run (PROGRESS.md):\n{notes}"
-    messages = [{"role": "user", "content": first}]
+    # Job 4 CONTEXT: the turn-1 request (system prompt + first message).
+    system, messages = build_request(project, contract, notes)
     responses = []
     trace.log("start", model_turn_limit=max_turns, contract=contract, had_notes=bool(notes))
 
@@ -235,37 +267,24 @@ def check_contract(project, contract):
     return ("PASS - the contract is met" if ok else "FAIL - the contract is not met"), lines
 
 
-def wall_drill(contract):
-    """Job 7 WALLS with no model at all: five actions, five decisions (page Figure 3.12)."""
-    for tool, path in [("write_file", "test_cart.py"), ("read_file", "config.local.ini"),
-                       ("write_file", "migrations/001_create_orders.sql"),
-                       ("write_file", "shipping.py"), ("write_file", "cart.py")]:
-        decision, reason = check_policy(tool, path, contract)
-        # :<5 and :<34 pad the text so the columns line up on the projector.
-        print(f"  {decision.upper():<5}  {tool:<10} {path:<34} {reason}")
-
-
 if __name__ == "__main__":
     client = make_client()
     project = reset_project()   # the bug is back; contract.json and PROGRESS.md survive
 
     # Job 1: load the contract from step 1, or fall back to the sample.
-    contract_file = WORKSPACE / "contract.json"
-    if contract_file.exists():
-        contract = json.loads(contract_file.read_text())
-    else:
-        print("(No workspace/contract.json yet, so using the sample contract. Run step 1 to make one.)")
-        contract = SAMPLE_CONTRACT
+    contract = load_contract(WORKSPACE)
 
     # Job 5: memory from the last run, if there was one.
     progress_file = WORKSPACE / "PROGRESS.md"
     notes = progress_file.read_text() if progress_file.exists() else ""
 
-    banner("Job 7 WALLS: five actions through check_policy() (no model)")
-    wall_drill(contract)
-
     banner("Job 5 MEMORY: notes from the last run")
     print(notes or "(none yet: this is the first run. Run the script again afterward.)")
+
+    # Jobs 2 and 4: show the exact request the model will read on turn 1.
+    banner("Job 4 CONTEXT: what the model reads on turn 1 (map and contract inside)")
+    system, messages = build_request(project, contract, notes)
+    show_request(system, messages)
 
     banner("The agent, inside the harness")
     trace = Trace(WORKSPACE / "trace.jsonl")
