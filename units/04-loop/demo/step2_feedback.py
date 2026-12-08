@@ -1,8 +1,9 @@
-"""Step 2: "red" is a verdict. The loop needs feedback.
+"""Step 2 (loop part 6, FEEDBACK): a verdict, then feedback, from the same test run.
 
-An agent that hears only "the tests failed, try again" retries in the dark,
-and often fails the same way again. Feedback says WHERE it is wrong, HOW it
-is wrong, where it may work, and what it already tried:
+Part 6 FEEDBACK is what the next round reads. A verdict ("the tests failed")
+says only that something is wrong. Feedback says which test failed, what it
+expected, what the code produced, which file may change, and what earlier
+rounds already tried (page FIG. 4.8 and Interactive 4.2):
 
   FAILED     test_ten_percent_coupon
   EXPECTED   45.0
@@ -34,8 +35,8 @@ if __name__ == "__main__":
     print(build_feedback(failures, dead_ends=[]))
 
     banner("Feedback B after two rounds that did not work")
-    # Two made-up earlier attempts, written the way step 3 writes them, to show
-    # what the model reads on round 3. In step 3 these lines come from real rounds.
+    # Two made-up earlier attempts, written the way step 4 writes them, to show
+    # what the model reads on round 3. In step 4 these lines come from real rounds.
     dead_ends = [
         "round 1: changed apply_discount -> failing 3 -> 2 (still failing: test_subtotal_rounds_to_cents, test_tax_is_a_percent)",
         "round 2: changed add_tax -> failing 2 -> 2 (still failing: test_subtotal_rounds_to_cents, test_tax_is_a_percent)",

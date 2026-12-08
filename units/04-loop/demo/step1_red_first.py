@@ -1,7 +1,9 @@
-"""Step 1: write the check before the code, and watch it fail once.
+"""Step 1 (loop part 5, EVIDENCE): write the check before the code, and watch it fail once.
 
-A loop is only as good as its check. Before anyone fixes the coupon bug,
-we need a test that reproduces it. Then two things must be true:
+Part 5 EVIDENCE is how the loop measures progress. For IssueBot the evidence
+is a test, and a test is evidence only if it can fail. Before anyone fixes
+the coupon bug, we need a test that reproduces it. Then two things must be
+true (page FIG. 4.7 and Interactive 4.1):
 
   RED first   the new test FAILS on today's buggy code. A test that already
               passes before the fix proves nothing.
@@ -12,7 +14,7 @@ we need a test that reproduces it. Then two things must be true:
               the result: RED, GREEN or BROKEN (one right answer)
 
 The "known fix" here is one line changed by code, so this step can prove
-the test works without asking the model to fix anything. Step 3 is where
+the test works without asking the model to fix anything. Step 4 is where
 the model does the fixing.
 
 Run:  python step1_red_first.py
@@ -40,7 +42,7 @@ and holds exactly ONE test function whose name starts with test_.
 Use the exact numbers from the bug report. The test must fail on the current code
 and pass once the bug is fixed. Do not fix the bug."""
 
-# The one-line fix code applies in the "GREEN after" check. (Step 3 lets the
+# The one-line fix code applies in the "GREEN after" check. (Step 4 lets the
 # model find the fixes itself; here we only need to prove the test works.)
 BUGGY_LINE = "return round(discount, 2)"
 FIXED_LINE = "return round(total - discount, 2)"

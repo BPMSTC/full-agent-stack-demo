@@ -1,20 +1,26 @@
-"""Step 3: a verify loop with three honest exits.
+"""Step 4: the verify loop, with all seven parts on screen.
 
-This is the loop from the lesson, all seven parts in one place:
+A loop is code that repeats three moves until a check the model does not
+control says stop: the model produces a change, code checks it, and code
+builds feedback for the next try. One pass is a round. This script prints
+each part as it works (page section 4.1, FIG. 4.2):
 
-  TRIGGER   you run this script
-  GOAL      every test in the judge's suite passes
-  STATE     the current cart.py plus the DEAD ENDS list, carried by code from
-            round to round (each round is a FRESH model call, not a long chat)
-  POLICY    the model may change cart.py and nothing else (the FENCE)
-  EVIDENCE  run_judge(): the real test results, never the model's opinion
-  FEEDBACK  build_feedback(): FAILED / EXPECTED / SAW / FENCE / DEAD ENDS
-  STOP RULE decide_exit(): SUCCESS, STALL or BUDGET
+  Part 1 TRIGGER    you run this script
+  Part 2 GOAL       every test in the judge's suite passes (loop.GOAL)
+  Part 3 STATE      the current cart.py plus the DEAD ENDS list, carried by
+                    code from round to round. Each round is a FRESH model
+                    call, not a long chat.
+  Part 4 POLICY     the loop writes cart.py and nothing else (FENCE), and
+                    fingerprint() voids the run if a test file changes
+  Part 5 EVIDENCE   run_judge(): the real test results
+  Part 6 FEEDBACK   build_feedback(): FAILED / EXPECTED / SAW / FENCE /
+                    DEAD ENDS, printed before each round that uses it
+  Part 7 STOP RULE  decide_exit(): SUCCESS, STALL or BUDGET, from numbers
 
-The model never sees test_cart.py and can never write it. It only sees the
+The model never sees test_cart.py and can never write it. It sees only the
 bug report, the current cart.py and the feedback. ISSUE.md mentions one bug;
-the tests check three. The other two can only be found through feedback,
-one round at a time.
+the tests check three. The model can find the other two only through
+feedback, one round at a time.
 
 MODEL WORK vs CODE WORK
   The model is called on ONE line (in run_round). It reads code and
@@ -22,12 +28,12 @@ MODEL WORK vs CODE WORK
   the fenced file, running the judge, building feedback, recording dead
   ends, checking the fingerprint, and choosing the exit.
 
-Run:  python step3_verify_loop.py            (structured feedback)
-      python step3_verify_loop.py --vague    (only "The tests failed. Try again.")
-      python step3_verify_loop.py --simulate (no key: shows each exit with made-up counts)
+Run:  python step4_verify_loop.py            (structured feedback)
+      python step4_verify_loop.py --vague    (only "The tests failed. Try again.")
+Step 3 (step3_stop_rules.py) shows the exits and the fingerprint with no model.
 """
 
-import sys  # read the --vague and --simulate flags
+import sys  # read the --vague flag
 
 from common import (
     banner,            # prints a section heading
@@ -40,15 +46,16 @@ from common import (
 )
 from loop import (
     FENCE,             # "cart.py": the only file the model may change
+    GOAL,              # the goal, in words, for printing
     VAGUE_FEEDBACK,    # "The tests failed. Try again."
     build_feedback,    # turns failures + dead ends into the feedback block
-    decide_exit,       # the three honest exits
+    decide_exit,       # the stop rule: SUCCESS, STALL or BUDGET
     describe_change,   # one line per attempt, for DEAD ENDS
     fingerprint,       # hash of the judge's files
     run_judge,         # runs the tests, returns facts
 )
 
-# --- STOP RULE limits ----------------------------------------------------------
+# --- Part 7 STOP RULE limits ----------------------------------------------------------
 MAX_ROUNDS = 6           # BUDGET: never more than six attempts
 TOKEN_BUDGET = 60_000    # BUDGET: never more than this many input tokens in total
 STALL_ROUNDS = 2         # STALL: stop if failing tests do not shrink for two rounds
@@ -61,11 +68,11 @@ Keep every function's name and arguments the same."""
 
 
 def run_round(client, issue, code, feedback):
-    """MODEL WORK: one attempt. Return (new_code_or_None, response).
+    """MODEL WORK: one attempt (produce). Return (new_code_or_None, response).
 
     Each round is a fresh call with only what the model needs now (Unit 2):
-    the issue, the current file and the latest feedback. The STATE that
-    carries over between rounds lives in code, not in a growing chat.
+    the issue, the current file and the latest feedback. Part 3 STATE, what
+    carries over between rounds, lives in code, not in a growing chat.
     """
     parts = [f"Bug report:\n{issue}", f"Current {FENCE}:\n```python\n{code}```"]
     if feedback:
@@ -76,95 +83,79 @@ def run_round(client, issue, code, feedback):
 
 
 def verify_loop(client, project, vague=False, max_rounds=MAX_ROUNDS, token_budget=TOKEN_BUDGET):
-    """The LOOP. Returns (exit_name, reason, responses, history).
+    """The loop. Returns (exit_name, reason, responses, history).
 
     history is the failing-test count after each round, e.g. [2, 0].
     """
     issue = (project / "ISSUE.md").read_text()
     target = project / FENCE
-    judge_print = fingerprint(project)       # WALL: remember the judge's files
-    _, failures, counts = run_judge(project)  # EVIDENCE before any change
-    print(f"[round 0] before any change: PASS {counts['passed']}  FAIL {counts['failed']}")
+    # Part 4 POLICY: remember the judge's files before anything runs.
+    judge_print = fingerprint(project)
+    # Part 5 EVIDENCE before any change: how many tests fail today?
+    _, failures, counts = run_judge(project)
+    print(f"Part 2 GOAL:      {GOAL} ({counts['passed'] + counts['failed']} tests)")
+    print(f"Part 4 POLICY:    the loop writes {FENCE} only; judge fingerprint {judge_print[:12]}...")
+    print(f"Part 5 EVIDENCE:  round 0, before any change: PASS {counts['passed']}  FAIL {counts['failed']}")
 
     history, dead_ends, responses, tokens = [], [], [], 0
     feedback = ""  # round 1 gets no feedback yet: nothing has been tried
     for round_no in range(1, max_rounds + 1):
+        print(f"\n--- round {round_no} ---")
         before = target.read_text()
         failing_before = {f["test"] for f in failures}
 
-        # PRODUCE (model work)
+        # PRODUCE (model work): one fresh call with the issue, the file and the feedback.
         new_code, response = run_round(client, issue, before, feedback)
         responses.append(response)
         tokens += response.usage.input_tokens
 
-        # POLICY: write the fenced file only. A reply with no code changes nothing.
+        # Part 4 POLICY: write the fenced file only. A reply with no code changes nothing.
         if new_code is not None:
             target.write_text(new_code)
 
-        # CHECK (code work): the judge, plus the wall around the judge.
+        # Part 5 EVIDENCE (code work): run the judge on the new cart.py.
         passed, failures, counts = run_judge(project)
+        # Part 4 POLICY: if the test files changed, no result can be trusted.
         if fingerprint(project) != judge_print:
-            # Something changed the tests. Results can't be trusted: stop.
             return "VOID", "the judge's files changed during the run", responses, history
         history.append(counts["failed"])
         failing_after = {f["test"] for f in failures}
+        print(f"Part 5 EVIDENCE:  PASS {counts['passed']}  FAIL {counts['failed']}")
 
-        # STATE: record what this attempt did, in code's words.
+        # Part 3 STATE: record what this attempt did, in code's words.
         change = describe_change(before, target.read_text(), failing_before, failing_after) \
             if new_code is not None else "replied with no code block"
-        print(f"[round {round_no}] {change}")
+        print(f"Part 3 STATE:     {change}")
         if failing_after:
             dead_ends.append(f"round {round_no}: {change}")
 
-        # STOP RULE (code work): check the honest exits before trying again.
+        # Part 7 STOP RULE (code work): check the three exits before trying again.
         verdict = decide_exit(history, round_no, tokens, max_rounds, token_budget, STALL_ROUNDS)
         if verdict:
             return verdict[0], verdict[1], responses, history
+        print(f"Part 7 STOP RULE: no exit yet (failing so far: {' -> '.join(str(n) for n in history)})")
 
-        # FEEDBACK for the next round (code work).
+        # Part 6 FEEDBACK for the next round (code work), printed so the class
+        # can read exactly what the model will read.
         feedback = VAGUE_FEEDBACK if vague else build_feedback(failures, dead_ends)
+        print(f"Part 6 FEEDBACK for round {round_no + 1}:")
+        # Indent each feedback line by four spaces so it stands out on screen.
+        print("\n".join("    " + line for line in feedback.splitlines()))
 
     # decide_exit() always returns BUDGET on the last round, so this is a safety net.
     return "BUDGET", f"used all {max_rounds} rounds", responses, history
 
 
-def simulate():
-    """No key, no model: run decide_exit() on made-up count histories.
-
-    Shows that the stop rule is plain code: given the same numbers, it gives
-    the same exit every time.
-    """
-    examples = {
-        "fixed in two rounds": [2, 0],
-        "stalled": [12, 7, 4, 4, 4],
-        "getting worse": [9, 3, 5, 6],
-        "slow but steady, out of rounds": [6, 5, 4, 3, 2, 1],
-    }
-    for name, counts in examples.items():
-        # Feed the counts in one round at a time, exactly as the loop would.
-        for i in range(1, len(counts) + 1):
-            verdict = decide_exit(counts[:i], i, tokens_used=i * 5_000,
-                                  max_rounds=MAX_ROUNDS, token_budget=TOKEN_BUDGET, stall_rounds=STALL_ROUNDS)
-            if verdict:
-                break
-        trail = " -> ".join(str(n) for n in counts[:i])
-        print(f"{name:<32} failing: {trail:<22} EXIT: {verdict[0]} ({verdict[1]})")
-
-
 if __name__ == "__main__":
-    if "--simulate" in sys.argv:
-        banner("The stop rule on made-up runs (no model)")
-        simulate()
-        raise SystemExit(0)
-
     vague = "--vague" in sys.argv
     client = make_client()
     project = fresh_workspace()
 
     banner(f"The verify loop ({'vague' if vague else 'structured'} feedback)")
+    print("Part 1 TRIGGER:   you ran this script")
     exit_name, reason, responses, history = verify_loop(client, project, vague=vague)
 
-    banner("EXIT, chosen by code")
+    banner("Part 7 STOP RULE: the exit, chosen by code")
     print(f"failing tests by round: {' -> '.join(str(n) for n in history) or '(none)'}")
     print(f"EXIT: {exit_name} - {reason}")
     # The final word is the judge's, run one more time by code.

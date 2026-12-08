@@ -1,19 +1,28 @@
-"""The loop's parts: evidence, feedback, state and stop rules.
+"""The loop's parts, as plain functions the step scripts use.
 
-A loop is four moves: produce, check, correct, repeat. The model only does
-"produce". Everything in this file is the other three, and all of it is
-deterministic code:
+A loop is code that repeats three moves until a check the model does not
+control says stop: the model produces a change, code checks it, and code
+builds feedback for the next try. One pass is a round. A loop has seven
+parts (the Unit 4 lesson page, section 4.1, uses the same names):
 
-  EVIDENCE   run_judge()       runs the tests and turns the result into facts
-  FEEDBACK   build_feedback()  FAILED / EXPECTED / SAW / FENCE / DEAD ENDS
-  STATE      describe_change() what an attempt changed, so it can become a dead end
-  STOP RULE  decide_exit()     SUCCESS, BUDGET or STALL. Never "the model says done"
-  WALL       fingerprint()     proves the judge's files did not change
+  Part 1  TRIGGER    what starts the loop. You run step4_verify_loop.py.
+  Part 2  GOAL       what must be true at the end. GOAL below: every test
+                     in the judge's suite passes.
+  Part 3  STATE      what carries over between rounds: the current cart.py
+                     and the DEAD ENDS list. describe_change()
+  Part 4  POLICY     what each round may change: FENCE (cart.py only), and
+                     fingerprint(), which voids the run if a test file changes
+  Part 5  EVIDENCE   how progress is measured: run_judge() runs the real tests
+  Part 6  FEEDBACK   what the next round reads: build_feedback() writes
+                     FAILED / EXPECTED / SAW / FENCE / DEAD ENDS
+  Part 7  STOP RULE  when the loop ends: decide_exit() picks SUCCESS, STALL
+                     or BUDGET from numbers only
 
 MODEL WORK vs CODE WORK
-  Nothing in this file calls the model. If the model could change any of
-  these parts (the tests, the feedback, the stop rule), it could "win"
-  without doing the work. So none of them are in its reach.
+  Nothing in this file calls the model. The model only produces the next
+  cart.py (in step 4). If it could change the tests, the feedback or the stop
+  rule, it could reach the goal's measurement without doing the work, so
+  none of these parts are in its reach.
 
 This file is imported by the step scripts; it does nothing if you run it.
 """
@@ -25,15 +34,81 @@ import os              # copy the environment, to set the terminal width for pyt
 import re              # pull EXPECTED and SAW out of an assertion message
 import subprocess      # run pytest as a separate program
 import sys             # find the Python that is running this script
-from pathlib import Path  # file paths that work on any OS
-
-# The only file the agent may change. This is the FENCE in the feedback, and
-# the step 3 loop writes nothing else, whatever the model replies.
-FENCE = "cart.py"
 
 
 # =============================================================================
-# EVIDENCE: what the judge says, as facts the loop can use
+# Part 2: GOAL. What must be true at the end of the loop.
+# Page: FIG. 4.4.
+# =============================================================================
+
+# The goal, in words, for the scripts to print. The check behind it is
+# run_judge() in Part 5: the goal is met when it reports 0 failing tests.
+GOAL = "every test in the judge's suite passes"
+
+
+# =============================================================================
+# Part 3: STATE. What carries over from one round to the next, kept by code:
+# the current cart.py and one DEAD ENDS line per round. Page: FIG. 4.5.
+# =============================================================================
+
+def function_sources(code):
+    """Map each top-level function name to its source text. {} if the code won't parse."""
+    try:
+        tree = ast.parse(code)
+    except SyntaxError:
+        return {}
+    # ast.get_source_segment() gives back the exact text of one function.
+    return {node.name: ast.get_source_segment(code, node)
+            for node in tree.body if isinstance(node, ast.FunctionDef)}
+
+
+def describe_change(before, after, failing_before, failing_after):
+    """Describe one attempt in one line, e.g.
+    "round 2: changed subtotal -> failing 2 -> 1 (still failing: test_tax_is_a_percent)"
+
+    CODE WORK: compare the two versions function by function. The model
+    does not get to write its own history.
+    """
+    old, new = function_sources(before), function_sources(after)
+    if not new:
+        changed = "wrote code that does not parse"
+    else:
+        # A function counts as changed if it is new or its text differs.
+        names = [n for n in new if old.get(n) != new[n]]
+        changed = "changed " + ", ".join(names) if names else "changed nothing"
+    still = ", ".join(sorted(failing_after)) or "none"
+    return f"{changed} -> failing {len(failing_before)} -> {len(failing_after)} (still failing: {still})"
+
+
+# =============================================================================
+# Part 4: POLICY. What each round may change: cart.py only. fingerprint()
+# proves the judge's test files stayed the same. Page: FIG. 4.6.
+# =============================================================================
+
+# The only file the agent may change. This is the FENCE in the feedback, and
+# the step 4 loop writes nothing else, whatever the model replies.
+FENCE = "cart.py"
+
+
+def fingerprint(project):
+    """Return one SHA-256 hash of every test file's bytes.
+
+    Part 4 POLICY for the judge's files: the loop takes a fingerprint before round 1 and checks
+    it after every round. If it ever changes, something edited the judge's
+    inputs, and the run is void. (The fence already stops our loop from
+    writing tests; this proves it.)
+    """
+    digest = hashlib.sha256()
+    # sorted() so the files are always hashed in the same order.
+    for path in sorted(project.glob("test_*.py")):
+        digest.update(path.name.encode())
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
+
+
+# =============================================================================
+# Part 5: EVIDENCE. How progress is measured: the real test results, read
+# by code. Page: FIG. 4.7 (the evidence ladder).
 # =============================================================================
 
 def run_judge(project):
@@ -43,7 +118,7 @@ def run_judge(project):
         {"test": "test_ten_percent_coupon", "expected": "45.0", "saw": "5.0", "message": "..."}
     counts is {"passed": n, "failed": n}.
 
-    This is the STRONGEST kind of evidence: a deterministic test exits with a
+    Part 5 EVIDENCE. This is the strongest kind of evidence: a deterministic test exits with a
     code. It cannot be talked into a different answer.
     """
     result = subprocess.run(
@@ -90,24 +165,9 @@ def run_judge(project):
     return result.returncode == 0, failures, counts
 
 
-def fingerprint(project):
-    """Return one SHA-256 hash of every test file's bytes.
-
-    WALL for the judge: the loop takes a fingerprint before round 1 and checks
-    it after every round. If it ever changes, something edited the judge's
-    inputs, and the run is void. (The fence already stops our loop from
-    writing tests; this proves it.)
-    """
-    digest = hashlib.sha256()
-    # sorted() so the files are always hashed in the same order.
-    for path in sorted(project.glob("test_*.py")):
-        digest.update(path.name.encode())
-        digest.update(path.read_bytes())
-    return digest.hexdigest()
-
-
 # =============================================================================
-# FEEDBACK: turn a red light into a direction
+# Part 6: FEEDBACK. What the next round reads: facts about each failure and
+# what was already tried. Page: FIG. 4.8.
 # =============================================================================
 
 VAGUE_FEEDBACK = "The tests failed. Try again."
@@ -141,53 +201,22 @@ def build_feedback(failures, dead_ends, fence=FENCE):
 
 
 # =============================================================================
-# STATE: what each attempt changed, in words code can produce
-# =============================================================================
-
-def function_sources(code):
-    """Map each top-level function name to its source text. {} if the code won't parse."""
-    try:
-        tree = ast.parse(code)
-    except SyntaxError:
-        return {}
-    # ast.get_source_segment() gives back the exact text of one function.
-    return {node.name: ast.get_source_segment(code, node)
-            for node in tree.body if isinstance(node, ast.FunctionDef)}
-
-
-def describe_change(before, after, failing_before, failing_after):
-    """Describe one attempt in one line, e.g.
-    "round 2: changed subtotal -> failing 2 -> 1 (still failing: test_tax_is_a_percent)"
-
-    CODE WORK: compare the two versions function by function. The model
-    does not get to write its own history.
-    """
-    old, new = function_sources(before), function_sources(after)
-    if not new:
-        changed = "wrote code that does not parse"
-    else:
-        # A function counts as changed if it is new or its text differs.
-        names = [n for n in new if old.get(n) != new[n]]
-        changed = "changed " + ", ".join(names) if names else "changed nothing"
-    still = ", ".join(sorted(failing_after)) or "none"
-    return f"{changed} -> failing {len(failing_before)} -> {len(failing_after)} (still failing: {still})"
-
-
-# =============================================================================
-# STOP RULE: three honest exits
+# Part 7: STOP RULE. When the loop ends: SUCCESS, STALL or BUDGET, chosen
+# from numbers by code. Page: FIG. 4.9.
 # =============================================================================
 
 def decide_exit(history, round_no, tokens_used, max_rounds, token_budget, stall_rounds=2):
     """Return (exit_name, reason), or None to keep going.
 
     history is the list of failing-test counts after each round so far,
-    e.g. [3, 1, 1]. The three honest exits, checked in this order:
+    e.g. [3, 1, 1]. The three exits, checked in this order:
 
       SUCCESS  the evidence says done: 0 failing tests
       STALL    the count did not shrink for `stall_rounds` rounds in a row
       BUDGET   out of rounds or out of tokens
 
-    The dishonest exit, "the model says it's done", is not on the list.
+    The inputs are numbers only. The model's own reply ("done", "fixed") is
+    not an input, so it cannot end the loop.
     """
     if history and history[-1] == 0:
         return "SUCCESS", "the judge reports 0 failing tests"
