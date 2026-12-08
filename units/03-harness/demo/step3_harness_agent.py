@@ -1,17 +1,21 @@
 """Step 3: the same tiny agent from Unit 1, now inside a real harness.
 
 Unit 1's agent had a model, four tools and a loop. This one has the same
-model and the same loop, but the space around it does six of the eight
-harness jobs:
+model and the same loop, and the harness around it does all eight jobs
+(page section 3.1, Figure 3.4 shows them in one run):
 
-  Job 1 CONTRACT  the agent works to contract.json (from step 1), and the
-                  final check is the contract's done_when list
+  Job 1 CONTRACT  the agent works to contract.json (from step 1); walls read
+                  its files_to_change, and the final check reads done_when
   Job 2 MAP       AGENTS.md, five lines, goes in the system prompt
-  Job 3 TOOLS     run_tests returns a summary, not a log (step 2)
-  Job 5 MEMORY    PROGRESS.md is written after the run and read at the start
-                  of the next one. Run this script twice to see it.
-  Job 7 WALLS     every tool call goes through check_policy(): deny, then
-                  ask, then allow. "Ask" stops and asks you at the keyboard.
+  Job 3 TOOLS     four tools; run_tests returns a summary, not a log (step 2)
+  Job 4 CONTEXT   run_agent() builds each request: system prompt = job +
+                  map + contract; messages = the issue + PROGRESS.md notes,
+                  then two blocks per turn (page Figure 3.9)
+  Job 5 MEMORY    PROGRESS.md is written at the end of the run and read at the
+                  start of the next one. Run this script twice to see it.
+  Job 6 SENSORS   run_tests during the run; check_contract() after it
+  Job 7 WALLS     check_policy() runs before every tool call: deny, then ask,
+                  then allow. "Ask" stops and asks you at the keyboard.
   Job 8 TRACES    every event goes to workspace/trace.jsonl (read it in step 4)
 
 MODEL WORK vs CODE WORK
@@ -53,9 +57,10 @@ from harness import (
 MAX_TURNS = 12
 
 # --- PROMPT ------------------------------------------------------------------
-# Notice what is NOT in here: no "please do not edit the tests", no "never
-# read config.local.ini". Those are walls in check_policy(), not wishes in a
-# prompt. The prompt only describes the job.
+# The prompt only describes the job. Rules such as "do not edit the tests" and
+# "do not read config.local.ini" are not in here: check_policy() enforces them
+# in code before every tool call (Job 7), so they hold even if the model
+# ignores the prompt.
 SYSTEM_PROMPT = """You are a careful developer fixing one bug in a small Python project.
 Work to the contract below. Read files before you change them. Make the smallest change.
 Some actions are blocked by the project's permission rules. If a tool says an action was
@@ -67,7 +72,7 @@ PROJECT MAP
 CONTRACT
 {contract}"""
 
-# --- HARNESS: tool definitions -------------------------------------------------
+# --- Job 3 TOOLS: tool definitions -------------------------------------------
 # Specific names, short descriptions that say what comes back, and inputs the
 # model cannot get wrong easily (one path, relative to the project folder).
 TOOLS = [
@@ -119,10 +124,11 @@ def ask_person(tool, path, reason):
 
 
 def run_tool(project, name, tool_input):
-    """CODE WORK: do what the model asked for, on the real files. Return text.
+    """Job 3 TOOLS. CODE WORK: do what the model asked for, on the real files. Return text.
 
     Errors say what went wrong AND what to try next, because the model reads
-    them as feedback (harness job 3: errors are part of the tool's UI).
+    them as feedback (Job 3: an error message is tool output the model reads,
+    so it says what to try next).
     """
     if name == "list_files":
         # rglob("*") walks every folder. Skip Python's cache folders: noise, not project files.
@@ -150,8 +156,11 @@ def run_agent(client, project, contract, notes, trace, approve=ask_person, max_t
 
     Returns (responses, why_it_stopped).
     """
+    # Job 4 CONTEXT: the system prompt is the same on every call: the job,
+    # the map (Job 2) and the contract (Job 1).
     system = SYSTEM_PROMPT.format(project_map=read_map(project), contract=json.dumps(contract, indent=2))
-    # CONTEXT: the issue, plus notes from the last run if there are any (memory).
+    # Job 4 CONTEXT: the first message is the issue, plus notes from the last
+    # run if there are any (Job 5 memory). Each turn adds two more blocks.
     first = f"Bug report:\n{(project / 'ISSUE.md').read_text()}"
     if notes:
         first += f"\n\nNotes from the previous run (PROGRESS.md):\n{notes}"
@@ -176,7 +185,7 @@ def run_agent(client, project, contract, notes, trace, approve=ask_person, max_t
         results = []
         for call in tool_calls:
             path = call.input.get("path")  # None for list_files and run_tests
-            # HARNESS (job 7): the policy decides BEFORE anything runs.
+            # Job 7 WALLS: the permission check runs BEFORE anything runs.
             decision, reason = check_policy(call.name, path, contract)
             if decision == "ask":
                 # A person decides. Their answer becomes allow or deny.
@@ -208,7 +217,11 @@ def run_agent(client, project, contract, notes, trace, approve=ask_person, max_t
 
 
 def check_contract(project, contract):
-    """CODE WORK: test every done_when item we can check by program. Return (verdict, lines)."""
+    """Job 6 SENSORS after the run, checking Job 1's done_when list. Return (verdict, lines).
+
+    CODE WORK: three checks, no model. The verdict is PASS only if all three
+    say yes (page Figure 3.11).
+    """
     passed, summary, counts = summarize_tests(project)
     # Which files did the agent actually change? Compare with the untouched original.
     changed = changed_files(SAMPLE_PROJECT, project)
@@ -223,7 +236,7 @@ def check_contract(project, contract):
 
 
 def wall_drill(contract):
-    """Show the walls with no model at all: five actions, five decisions."""
+    """Job 7 WALLS with no model at all: five actions, five decisions (page Figure 3.12)."""
     for tool, path in [("write_file", "test_cart.py"), ("read_file", "config.local.ini"),
                        ("write_file", "migrations/001_create_orders.sql"),
                        ("write_file", "shipping.py"), ("write_file", "cart.py")]:
@@ -248,10 +261,10 @@ if __name__ == "__main__":
     progress_file = WORKSPACE / "PROGRESS.md"
     notes = progress_file.read_text() if progress_file.exists() else ""
 
-    banner("Walls first: five actions through check_policy() (no model)")
+    banner("Job 7 WALLS: five actions through check_policy() (no model)")
     wall_drill(contract)
 
-    banner("Memory: notes from the last run")
+    banner("Job 5 MEMORY: notes from the last run")
     print(notes or "(none yet: this is the first run. Run the script again afterward.)")
 
     banner("The agent, inside the harness")
@@ -259,13 +272,13 @@ if __name__ == "__main__":
     responses, why = run_agent(client, project, contract, notes, trace)
     print("\nThe model's last words (a claim, not a verdict):\n" + reply_text(responses[-1]))
 
-    banner("CHECK: the contract's done_when, tested by code")
+    banner("Job 6 SENSORS: the contract's done_when, tested by code")
     verdict, lines = check_contract(project, contract)
     print("\n".join(lines))
     print("VERDICT:", verdict)
     trace.log("verdict", verdict=verdict, loop_ended_because=why)
 
-    banner("Memory: PROGRESS.md for the next run (written from the trace)")
+    banner("Job 5 MEMORY: PROGRESS.md for the next run (written from the trace)")
     print(write_progress(progress_file, contract, read_trace(trace.path), verdict))
 
     print_usage(responses)

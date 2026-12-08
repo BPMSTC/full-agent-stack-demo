@@ -1,7 +1,8 @@
-"""Step 1 (harness job 1): turn a wish into a contract.
+"""Step 1 (harness job 1, CONTRACT): write the request as a contract.
 
-"Fix issue #1" is a wish. A contract has a goal, limits and a rule for done.
-Without one, an agent can solve an easier problem and still say "done".
+A contract is the request as a JSON file with five fields: goal, constraints,
+files_to_change, test_first and done_when. ISSUE.md is a bug report with no
+finish line a program can check; the contract adds one. Page: Figure 3.5.
 
   MODEL WORK  read a messy bug report and write the contract (judgment)
   CODE WORK   check the contract is usable: right keys, real files, a real
@@ -63,7 +64,7 @@ if __name__ == "__main__":
     client = make_client()        # needs the class key
     project = fresh_workspace()   # a new contract means a new run: start clean
 
-    banner("The wish (ISSUE.md)")
+    banner("The bug report (ISSUE.md)")
     print((project / "ISSUE.md").read_text())
 
     banner("MODEL WORK: the model writes a contract")

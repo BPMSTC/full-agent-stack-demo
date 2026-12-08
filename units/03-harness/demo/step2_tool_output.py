@@ -1,6 +1,7 @@
-"""Step 2 (harness job 3): build tools like a UI for the model.
+"""Step 2 (harness job 3, TOOLS): give the model tools with short, clear output.
 
-The model can only see what a tool sends back. A test tool that dumps every
+A tool is a function the model can ask the harness to run. The model only
+sees the text the tool sends back. Page: Table 3.1, Figure 3.8, Interactive 3.2. A test tool that dumps every
 line pytest can print makes the model read (and pay for) pages of noise to
 find one useful line. A good tool sends one summary line, then only the
 failures, one line each.

@@ -1313,7 +1313,7 @@ Tool A is about 82 times bigger, and says nothing Tool B does not.
 ~(With the class key set, the counts say "exact" and come from the free counting endpoint.)`,
     s3: `$ python step3_harness_agent.py
 ======================================================================
-Walls first: five actions through check_policy() (no model)
+Job 7 WALLS: five actions through check_policy() (no model)
 ======================================================================
 -  DENY   write_file test_cart.py          tests are the judge
 -  DENY   read_file  config.local.ini      local secrets never enter the context
@@ -1330,14 +1330,14 @@ The agent, inside the harness
 +[turn 5] run_tests() -> ALLOW
 [turn 6] the model says it is finished
 ======================================================================
-CHECK: the contract's done_when, tested by code
+Job 6 SENSORS: the contract's done_when, tested by code
 ======================================================================
 full suite passes:            yes  (PASS 21  FAIL 0)
 test_first passes:            yes
 only contract files changed:  yes
 +VERDICT: PASS - the contract is met
 ======================================================================
-Memory: PROGRESS.md for the next run (written from the trace)
+Job 5 MEMORY: PROGRESS.md for the next run (written from the trace)
 ======================================================================
 goal      A percent-off coupon takes the discount off the total...
 tried     wrote cart.py
