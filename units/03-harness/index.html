@@ -261,7 +261,7 @@
     </g>
   </svg>
   <h1>Harness: The Space the Agent Works In</h1>
-  <p class="standfirst">Same model, different office, different work. This week you build the office around the model: a contract, a map, tools that report clearly, walls written in code, memory in files, and a trace of every step.</p>
+  <p class="standfirst">Same model, different harness, different work. This week you build the code around the model: a contract, a map, tools that report clearly, walls written in code, memory in files, and a trace of every step.</p>
   <p class="meta"><span>Unit 3 of 9</span><span>Week 3</span><span class="chip">Harness line</span><span>About 2.5 hours of reading and practice</span></p>
 </header>
 
@@ -295,39 +295,130 @@
 
 <!-- ============================ 3.1 THEORY ============================ -->
 <section id="theory" aria-labelledby="theory-h">
-  <h2 id="theory-h"><span class="secno">3.1</span>Theory: The Office Around the Engineer</h2>
-  <p>The source article for this course puts it in one line: if the model is the engineer, the harness is the office, the laptop, the repo access, the build pipeline, the onboarding document and the security policy. Put the same engineer in a different office and you get different work. The model did not change. Its surroundings did.</p>
+  <h2 id="theory-h"><span class="secno">3.1</span>Theory: What a Harness Is</h2>
+  <p>A model does one thing. It takes text in and gives text out. It cannot open a file, run a test or remember yesterday. The <dfn>harness</dfn> is all the code around the model that makes those things happen: the code that builds the model's input, the tools that carry out what it asks for, the rules that block bad requests, and the files that keep a record. Figure 3.2 shows the parts for IssueBot. Every box except the one in the middle is code that you write.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 760 400" role="img" aria-labelledby="hw-t hw-d">
+      <title id="hw-t">What the harness wraps around the model</title>
+      <desc id="hw-d">A large green box labeled harness surrounds a small slate box in the middle labeled model, text in and text out. On the left, four harness parts build the model's input: 1 contract (contract.json), 2 map (AGENTS.md), 4 context (the message list) and 5 memory (PROGRESS.md). On the right, four harness parts handle the model's output: 3 tools (read_file, run_tests), 7 walls (check_policy), 6 sensors (the test summary) and 8 traces (trace.jsonl). A bug report enters at the top left. A fix and a trace leave at the top right. A dashed blue arrow along the bottom carries results from the right side back to the left side as the next input; that return trip is the loop, the topic of Unit 4.</desc>
+      <defs>
+        <marker id="hw-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#16191f"/></marker>
+        <marker id="hw-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0369a1"/></marker>
+      </defs>
+      <!-- the harness: one big box around everything -->
+      <rect x="20" y="56" width="720" height="314" rx="14" fill="#f0fdf4" stroke="#15803d" stroke-width="4"/>
+      <text x="380" y="84" text-anchor="middle" font-family="Overpass, sans-serif" font-weight="800" font-size="17" fill="#15803d">HARNESS: all the code around the model</text>
+      <!-- input and output arrows that cross the harness edge -->
+      <path d="M145 8 V102" stroke="#16191f" stroke-width="2" fill="none" marker-end="url(#hw-a)"/>
+      <text x="155" y="26" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="15" fill="#16191f">bug report in</text>
+      <path d="M615 102 V8" stroke="#16191f" stroke-width="2" fill="none" marker-end="url(#hw-a)"/>
+      <text x="605" y="26" text-anchor="end" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="15" fill="#16191f">fix and trace out</text>
+      <!-- left column: parts that build the input -->
+      <g font-family="Overpass, sans-serif" font-size="15" font-weight="700" fill="#16191f">
+        <rect x="40" y="104" width="210" height="46" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+        <text x="54" y="124">1 Contract</text>
+        <rect x="40" y="160" width="210" height="46" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+        <text x="54" y="180">2 Map</text>
+        <rect x="40" y="216" width="210" height="46" rx="8" fill="#ffffff" stroke="#c2410c" stroke-width="2"/>
+        <text x="54" y="236">4 Context</text>
+        <rect x="40" y="272" width="210" height="46" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+        <text x="54" y="292">5 Memory</text>
+        <rect x="510" y="104" width="210" height="46" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+        <text x="524" y="124">3 Tools</text>
+        <rect x="510" y="160" width="210" height="46" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+        <text x="524" y="180">7 Walls</text>
+        <rect x="510" y="216" width="210" height="46" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+        <text x="524" y="236">6 Sensors</text>
+        <rect x="510" y="272" width="210" height="46" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2"/>
+        <text x="524" y="292">8 Traces</text>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#4a5160">
+        <text x="54" y="142">contract.json</text>
+        <text x="54" y="198">AGENTS.md</text>
+        <text x="54" y="254">the message list</text>
+        <text x="54" y="310">PROGRESS.md</text>
+        <text x="524" y="142">read_file, run_tests</text>
+        <text x="524" y="198">check_policy()</text>
+        <text x="524" y="254">test summary</text>
+        <text x="524" y="310">trace.jsonl</text>
+      </g>
+      <!-- brackets: left parts feed the model, the model's output goes to the right parts -->
+      <path d="M262 127 V295 M250 127 H262 M250 183 H262 M250 239 H262 M250 295 H262" stroke="#16191f" stroke-width="2" fill="none"/>
+      <path d="M262 211 H300" stroke="#16191f" stroke-width="2" fill="none" marker-end="url(#hw-a)"/>
+      <path d="M498 127 V295 M498 127 H510 M498 183 H510 M498 239 H510 M498 295 H510" stroke="#16191f" stroke-width="2" fill="none"/>
+      <path d="M460 211 H496" stroke="#16191f" stroke-width="2" fill="none" marker-end="url(#hw-a)"/>
+      <text x="268" y="120" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" fill="#4a5160">builds input</text>
+      <text x="492" y="120" text-anchor="end" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" fill="#4a5160">acts on output</text>
+      <!-- the model: the only part you do not write -->
+      <rect x="302" y="168" width="156" height="86" rx="10" fill="#1e293b"/>
+      <text x="380" y="200" text-anchor="middle" font-family="Overpass, sans-serif" font-weight="800" font-size="18" fill="#ffffff">MODEL</text>
+      <text x="380" y="222" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" fill="#e2e8f0">text in,</text>
+      <text x="380" y="240" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" fill="#e2e8f0">text out</text>
+      <!-- the return trip: results go back in (Unit 4) -->
+      <path d="M615 320 V346 H145 V322" stroke="#0369a1" stroke-width="2.5" stroke-dasharray="7 5" fill="none" marker-end="url(#hw-b)"/>
+      <text x="380" y="340" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" font-weight="700" fill="#0369a1">results become the next input: the loop (Unit 4)</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 3.2</span>The harness for IssueBot. The numbers are the eight jobs in Interactive 3.1. Job 4, context, is orange because you built it in Unit 2. The same model with a different harness does different work.</figcaption>
+  </figure>
+  <aside class="callout callout-info" aria-label="Where does the loop go?">
+    <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
+    <span class="callout-label">Where does the loop go?</span>
+    <p>This course draws the loop as its own layer, so Unit 4 can teach it by itself. Anthropic, OpenAI and LangChain count the loop as part of the harness. Both views describe the same code. The dashed arrow in Figure 3.2 is where the two views meet.</p>
+  </aside>
 
   <h3>Brain, Hands and Session</h3>
-  <p>Anthropic describes an agent as three separate pieces. The <dfn class="d-model">brain</dfn> is the model plus the loop that calls it; it decides the next action. The <dfn>hands</dfn> are the tools and the sandbox that carry the action out. The <dfn>session</dfn> is an append-only log of everything that happened. "Append-only" means new events are added to the end and old ones are never changed, like a ship's logbook.</p>
-  <figure class="fig panel">
-    <svg viewBox="0 0 720 230" role="img" aria-labelledby="bhs-t bhs-d">
-      <title id="bhs-t">Brain, hands and session as three stations</title>
-      <desc id="bhs-d">Three stations on a line. The brain, in model slate, decides the next action and sends it right to the hands, in harness green, which run it. Both write every event down to the session, a long log drawn along the bottom. A note under the session says: the session is not the context window. The window is what the model sees right now; the session is what actually happened.</desc>
-      <g fill="none" stroke-width="6" stroke-linecap="round">
-        <path d="M150 70 H570" stroke="#15803d"/>
-        <path d="M150 70 V150 H570 V70" stroke="#94a3b8" stroke-dasharray="2 12"/>
+  <p>Anthropic splits a running agent into three parts. The <dfn class="d-model">brain</dfn> is the model plus the loop that calls it. It decides the next step. The <dfn>hands</dfn> are the tools and the sandbox (the folder the agent is allowed to work in). They carry the step out. The <dfn>session</dfn> is the record of every event, in order. It is <dfn>append-only</dfn>: code adds new events to the end and never changes or deletes an old one. Figure 3.3 shows one round trip.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 760 360" role="img" aria-labelledby="bhs-t bhs-d">
+      <title id="bhs-t">Brain, hands and session in one round trip</title>
+      <desc id="bhs-d">At the top left, the brain box, model plus loop, decides. At the top right, the hands box, tools plus sandbox, does. Arrow 1 goes from brain to hands: request run_tests. Arrow 2 comes back: result, 2 failed. Both boxes have a dashed arrow down to the empty slot at the end of the session, a row of numbered event records: 1 task received, 2 asked read_map, 3 map text, 4 asked run_tests, 5 2 failed, and an empty dashed slot 6 where the next event will be added. A bracket under records 1 to 5 says old events are never edited. A bracket above records 3 to 5 marks the context window: the part of the session the model sees on this call. The session is the full history; the window is a slice of it.</desc>
+      <defs>
+        <marker id="bhs-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#16191f"/></marker>
+      </defs>
+      <!-- brain and hands -->
+      <rect x="30" y="20" width="230" height="84" rx="10" fill="#1e293b"/>
+      <text x="145" y="52" text-anchor="middle" font-family="Overpass, sans-serif" font-weight="800" font-size="18" fill="#ffffff">BRAIN</text>
+      <text x="145" y="78" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" fill="#e2e8f0">model + loop: decides</text>
+      <rect x="500" y="20" width="230" height="84" rx="10" fill="#15803d"/>
+      <text x="615" y="52" text-anchor="middle" font-family="Overpass, sans-serif" font-weight="800" font-size="18" fill="#ffffff">HANDS</text>
+      <text x="615" y="78" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" fill="#f0fdf4">tools + sandbox: does</text>
+      <path d="M262 46 H496" stroke="#16191f" stroke-width="2" marker-end="url(#bhs-a)"/>
+      <path d="M498 82 H264" stroke="#16191f" stroke-width="2" marker-end="url(#bhs-a)"/>
+      <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#16191f" text-anchor="middle">
+        <text x="380" y="38">1 request: run_tests</text>
+        <text x="380" y="100">2 result: 2 failed</text>
       </g>
-      <circle cx="150" cy="70" r="26" fill="#ffffff" stroke="#1e293b" stroke-width="7"/>
-      <circle cx="570" cy="70" r="26" fill="#ffffff" stroke="#15803d" stroke-width="7"/>
-      <g font-family="Overpass, sans-serif" font-weight="800" fill="#16191f">
-        <text x="150" y="25" text-anchor="middle" font-size="18">Brain</text>
-        <text x="570" y="25" text-anchor="middle" font-size="18">Hands</text>
-        <text x="360" y="58" text-anchor="middle" font-size="14" fill="#15803d">action</text>
+      <!-- both write to the session, always at the end -->
+      <path d="M145 106 V128 H674 V196" stroke="#16191f" stroke-width="2" stroke-dasharray="4 4" fill="none" marker-end="url(#bhs-a)"/>
+      <path d="M615 106 V128" stroke="#16191f" stroke-width="2" stroke-dasharray="4 4" fill="none"/>
+      <text x="380" y="146" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" fill="#4a5160">both add each event to the end of the session</text>
+      <!-- context window bracket over the newest records -->
+      <path d="M262 190 V180 H604 V190" stroke="#c2410c" stroke-width="2.5" fill="none"/>
+      <text x="433" y="172" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13.5" font-weight="700" fill="#c2410c">context window: what the model sees on this call</text>
+      <!-- the session: numbered records -->
+      <g font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#16191f">
+        <rect x="30"  y="200" width="112" height="62" rx="6" fill="#ece8dd" stroke="#16191f" stroke-width="1.5"/>
+        <rect x="146" y="200" width="112" height="62" rx="6" fill="#ece8dd" stroke="#16191f" stroke-width="1.5"/>
+        <rect x="262" y="200" width="112" height="62" rx="6" fill="#ece8dd" stroke="#16191f" stroke-width="1.5"/>
+        <rect x="378" y="200" width="112" height="62" rx="6" fill="#ece8dd" stroke="#16191f" stroke-width="1.5"/>
+        <rect x="494" y="200" width="112" height="62" rx="6" fill="#ece8dd" stroke="#16191f" stroke-width="1.5"/>
+        <rect x="618" y="200" width="112" height="62" rx="6" fill="#ffffff" stroke="#15803d" stroke-width="2" stroke-dasharray="6 4"/>
+        <text x="40" y="224" font-weight="700">#1</text><text x="40" y="246">task in</text>
+        <text x="156" y="224" font-weight="700">#2</text><text x="156" y="246">ask read_map</text>
+        <text x="272" y="224" font-weight="700">#3</text><text x="272" y="246">map text</text>
+        <text x="388" y="224" font-weight="700">#4</text><text x="388" y="246">ask run_tests</text>
+        <text x="504" y="224" font-weight="700">#5</text><text x="504" y="246">2 failed</text>
+        <text x="628" y="224" font-weight="700" fill="#15803d">#6</text><text x="628" y="246" fill="#15803d">next event</text>
       </g>
-      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" fill="#4a5160">
-        <text x="186" y="108">model + loop: decides</text>
-        <text x="534" y="108" text-anchor="end">tools + sandbox: does</text>
-      </g>
-      <rect x="120" y="150" width="480" height="40" rx="6" fill="#ece8dd" stroke="#16191f" stroke-width="1.5"/>
-      <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#16191f">
-        <text x="135" y="175">session.log  | event | event | event | event | ...</text>
-      </g>
-      <text x="360" y="218" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" fill="#4a5160">Session: what actually happened. Not the same as the context window.</text>
+      <text x="674" y="286" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" font-weight="700" fill="#15803d">added here only</text>
+      <!-- never edited bracket -->
+      <path d="M30 274 V284 H606 V274" stroke="#16191f" stroke-width="2" fill="none"/>
+      <text x="318" y="304" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13.5" font-weight="700" fill="#16191f">SESSION: every event, in order. Old events are never edited.</text>
+      <text x="380" y="340" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="14" fill="#4a5160">In this week's demo the session is the file trace.jsonl, one event per line.</text>
     </svg>
-    <figcaption><span class="fignum">Figure 3.2</span>The three pieces of an agent. If they all live in one place, one crash takes the history with it.</figcaption>
+    <figcaption><span class="fignum">Figure 3.3</span>One round trip. The brain asks, the hands do, and both add events to the end of the session. The context window is only the slice of the session the model reads on this call.</figcaption>
   </figure>
-  <p>Why split them? Crashes. If everything lives inside one program and that program dies, the history dies with it. That leads to the first rule of harness design: <strong>the session is not the context window.</strong> The context window (Unit 2) is what the model sees right now. The session is what really happened. If they are the same thing, every crash, and every time old messages are squeezed down to save space, deletes part of your agent's memory.</p>
+  <p>Why keep the three apart? Crashes. If the session lives only inside the running program, a crash deletes the history. If it lives in a file, a new run reads the file and picks up where the old one stopped. That gives the first rule of harness design: <strong>the session is not the context window.</strong> Figure 3.3 shows the difference. The context window (Unit 2) holds only some events, and code may shorten old ones to save space. The session holds all of them, unchanged.</p>
 
   <h3>The Eight Jobs of a Harness</h3>
   <p>The article lists eight jobs a harness does. Think of them as eight stops on one line. Select a stop in Interactive 3.1 to see what the job is, what it looks like in our bug-fixing agent, IssueBot, and what breaks when it is missing. Job 4 is drawn in orange because you already did it: it is the context work from Unit 2.</p>
@@ -349,7 +440,7 @@
   "done_when": ["test_ten_percent_coupon passes", "the full suite passes",
                 "only files in files_to_change were changed"]
 }</code></pre>
-    <figcaption><span class="fignum">Figure 3.3</span>IssueBot's contract for the coupon bug. The model writes it from the bug report; code checks that every file is real, the test exists, and nothing off limits is on the list. It is stored outside the folder the agent can edit, so the agent cannot rewrite its own finish line.</figcaption>
+    <figcaption><span class="fignum">Figure 3.4</span>IssueBot's contract for the coupon bug. The model writes it from the bug report; code checks that every file is real, the test exists, and nothing off limits is on the list. It is stored outside the folder the agent can edit, so the agent cannot rewrite its own finish line.</figcaption>
   </figure>
   <p>Anthropic's harness for long-running coding agents made this physical. The first session writes a feature list in JSON with every feature marked as not passing, and later sessions may change only that one true-or-false field. They chose JSON on purpose, because the model was less likely to rewrite a JSON file than a Markdown one.</p>
 
@@ -376,7 +467,7 @@ tried     wrote cart.py
 rejected  write_file shipping.py (deny: not in the contract's files_to_change)
 verdict   PASS - the contract is met
 next      nothing; the contract is met</code></pre>
-    <figcaption><span class="fignum">Figure 3.4</span>A progress file. The "rejected" line saves the most money: after a restart, the agent sees that the idea was already refused and does not try it again.</figcaption>
+    <figcaption><span class="fignum">Figure 3.5</span>A progress file. The "rejected" line saves the most money: after a restart, the agent sees that the idea was already refused and does not try it again.</figcaption>
   </figure>
   <p>A <dfn>trace</dfn> is the full record of one run: the contract, every model call, every tool call and what the walls decided, every test result, and the token counts. IssueBot writes one JSON object per line to <code>trace.jsonl</code>, so the file can grow while the run is going and a crash still leaves everything up to the crash. Without a trace, a failed run is a mystery. With a trace, a failed run is information.</p>
 
@@ -410,7 +501,7 @@ next      nothing; the contract is met</code></pre>
         <text x="480" y="98">CODE WORK</text>
       </g>
     </svg>
-    <figcaption><span class="fignum">Figure 3.5</span>The model proposes; deterministic code decides. Claude Code checks its permission rules the same way: deny first, then ask, then allow, and the first match wins. A broad deny cannot be undone by a narrower allow.</figcaption>
+    <figcaption><span class="fignum">Figure 3.6</span>The model proposes; deterministic code decides. Claude Code checks its permission rules the same way: deny first, then ask, then allow, and the first match wins. A broad deny cannot be undone by a narrower allow.</figcaption>
   </figure>
   <p>The article's best advice is a habit: move rules down a level, from something the agent has to remember to something the environment enforces. Table 3.1 shows what that looks like over two weeks. Do it once a week for a month and most of a project's prose rules turn into checks. What stays in prose is what really needs judgment.</p>
   <div class="tablewrap">
@@ -477,7 +568,7 @@ next      nothing; the contract is met</code></pre>
 
 <!-- ============================ 3.3 DEMO ============================ -->
 <section id="demo" aria-labelledby="demo-h">
-  <h2 id="demo-h"><span class="secno">3.3</span>Live Demo: Same Model, New Office</h2>
+  <h2 id="demo-h"><span class="secno">3.3</span>Live Demo: Same Model, New Harness</h2>
   <p>In class, we will run four short Python scripts together. They use the same Claude model and the same shopping-cart bug as Units 1 and 2. The harness lives in one file, <code>harness.py</code>, with one short function per job. The full run sheet is in <code>demo/DEMO.md</code>; the demo takes about 30 minutes and costs cents, not dollars.</p>
   <ol class="steps">
     <li><strong>The contract.</strong> <code>step1_contract.py</code> asks the model to turn <code>ISSUE.md</code> into a JSON contract. Code checks it and saves it outside the agent's folder.</li>
