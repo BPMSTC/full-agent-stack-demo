@@ -421,11 +421,107 @@
   <p>Why keep the three apart? Crashes. If the session lives only inside the running program, a crash deletes the history. If it lives in a file, a new run reads the file and picks up where the old one stopped. That gives the first rule of harness design: <strong>the session is not the context window.</strong> Figure 3.3 shows the difference. The context window (Unit 2) holds only some events, and code may shorten old ones to save space. The session holds all of them, unchanged.</p>
 
   <h3>The Eight Jobs of a Harness</h3>
-  <p>The article lists eight jobs a harness does. Think of them as eight stops on one line. Select a stop in Interactive 3.1 to see what the job is, what it looks like in our bug-fixing agent, IssueBot, and what breaks when it is missing. Job 4 is drawn in orange because you already did it: it is the context work from Unit 2.</p>
+  <p>The source article splits a harness into eight jobs. That count is the author's way of dividing the work, not an industry standard. Other writers cut the same work differently: LangChain's guide names five or six parts, and Arize lists nine. Nobody disagrees about what the work is; they only group it differently. This course uses the article's eight because each job matches one piece of code in this week's demo. Here they are, in the order the article gives them:</p>
+  <ol class="steps" aria-label="The eight harness jobs, in order">
+    <li><strong>Contract:</strong> turn the request into a goal with a checkable finish line.</li>
+    <li><strong>Map:</strong> give the agent a short guide to the project.</li>
+    <li><strong>Tools:</strong> give the model actions with clear, short output.</li>
+    <li><strong>Context:</strong> choose what the model reads on each call (Unit 2).</li>
+    <li><strong>Memory:</strong> keep what the agent learned in files that outlive the run.</li>
+    <li><strong>Sensors:</strong> let the agent see whether its work is right.</li>
+    <li><strong>Walls:</strong> block actions in code, not with polite requests.</li>
+    <li><strong>Traces:</strong> record every step so a person can read the run later.</li>
+  </ol>
+  <p>The jobs are not separate boxes. They pass work to each other on every run. Figure 3.4 follows one IssueBot run from start to finish. Three jobs run once at the start, four run on every turn around the model, two finish the run, and one records all of it.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 760 470" role="img" aria-labelledby="jw-t jw-d">
+      <title id="jw-t">How the eight jobs connect during one run</title>
+      <desc id="jw-d">Three columns. Start of run: job 1 contract (contract.json), job 2 map (AGENTS.md) and job 5 memory, read (PROGRESS.md). All three feed job 4 context. Every turn, a cycle: job 4 context builds the input, the model proposes an action, job 7 walls check it, job 3 tools run it, job 6 sensors report the result, and the result goes back into context for the next turn. When the model says it is done, the run moves to the end column: job 1 again, where code checks the contract and gives the verdict, then job 5 memory, written to PROGRESS.md. A dashed line over the top shows the same contract from the start being used at the end. Along the bottom, job 8 traces collects one line from every step.</desc>
+      <defs>
+        <marker id="jw-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#16191f"/></marker>
+        <marker id="jw-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0369a1"/></marker>
+        <marker id="jw-g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#15803d"/></marker>
+      </defs>
+      <!-- phase headers -->
+      <g font-family="Overpass, sans-serif" font-weight="800" font-size="14" fill="#4a5160" text-anchor="middle" letter-spacing="1">
+        <text x="105" y="30">START OF RUN</text>
+        <text x="385" y="30">EVERY TURN</text>
+        <text x="665" y="30">END OF RUN</text>
+      </g>
+      <!-- the same contract is checked at the end -->
+      <path d="M105 98 V56 H665 V96" stroke="#15803d" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-end="url(#jw-g)"/>
+      <text x="385" y="76" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" font-weight="700" fill="#15803d">the same contract sets the finish line</text>
+      <!-- boxes: start column, cycle, end column -->
+      <g stroke-width="2" fill="#ffffff">
+        <rect x="20" y="100" width="170" height="56" rx="8" stroke="#15803d"/>
+        <rect x="20" y="180" width="170" height="56" rx="8" stroke="#15803d"/>
+        <rect x="20" y="260" width="170" height="56" rx="8" stroke="#15803d"/>
+        <rect x="230" y="100" width="150" height="56" rx="8" stroke="#c2410c" stroke-width="2.5"/>
+        <rect x="410" y="200" width="130" height="56" rx="8" stroke="#15803d"/>
+        <rect x="410" y="300" width="130" height="56" rx="8" stroke="#15803d"/>
+        <rect x="230" y="300" width="150" height="56" rx="8" stroke="#15803d"/>
+        <rect x="590" y="100" width="150" height="56" rx="8" stroke="#15803d"/>
+        <rect x="590" y="260" width="150" height="56" rx="8" stroke="#15803d"/>
+      </g>
+      <rect x="410" y="100" width="130" height="56" rx="8" fill="#1e293b"/>
+      <g font-family="Overpass, sans-serif" font-weight="700" font-size="15" fill="#16191f">
+        <text x="32" y="122">1 Contract</text>
+        <text x="32" y="202">2 Map</text>
+        <text x="32" y="282">5 Memory: read</text>
+        <text x="242" y="122">4 Context</text>
+        <text x="422" y="222">7 Walls</text>
+        <text x="422" y="322">3 Tools</text>
+        <text x="242" y="322">6 Sensors</text>
+        <text x="602" y="122">1 Contract: check</text>
+        <text x="602" y="282">5 Memory: write</text>
+        <text x="475" y="125" text-anchor="middle" fill="#ffffff" font-weight="800">MODEL</text>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="12" fill="#4a5160">
+        <text x="32" y="142">contract.json</text>
+        <text x="32" y="222">AGENTS.md</text>
+        <text x="32" y="302">PROGRESS.md</text>
+        <text x="242" y="142">builds the input</text>
+        <text x="422" y="242">check_policy()</text>
+        <text x="422" y="342">runs the action</text>
+        <text x="242" y="342">test summary</text>
+        <text x="602" y="142">verdict: PASS?</text>
+        <text x="602" y="302">PROGRESS.md</text>
+        <text x="475" y="145" text-anchor="middle" fill="#e2e8f0">proposes</text>
+      </g>
+      <!-- start column feeds context -->
+      <path d="M190 128 H202 V288 H190 M190 208 H202" stroke="#16191f" stroke-width="2" fill="none"/>
+      <path d="M202 128 H228" stroke="#16191f" stroke-width="2" fill="none" marker-end="url(#jw-a)"/>
+      <!-- the turn cycle -->
+      <path d="M380 128 H408" stroke="#16191f" stroke-width="2" marker-end="url(#jw-a)"/>
+      <path d="M475 156 V198" stroke="#16191f" stroke-width="2" marker-end="url(#jw-a)"/>
+      <path d="M475 256 V298" stroke="#16191f" stroke-width="2" marker-end="url(#jw-a)"/>
+      <path d="M410 328 H382" stroke="#16191f" stroke-width="2" marker-end="url(#jw-a)"/>
+      <path d="M305 300 V158" stroke="#0369a1" stroke-width="2.5" stroke-dasharray="7 5" marker-end="url(#jw-b)"/>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" fill="#0369a1" font-weight="700">
+        <text x="314" y="222">result goes</text>
+        <text x="314" y="239">back in:</text>
+        <text x="314" y="256">next turn</text>
+      </g>
+      <text x="550" y="232" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" fill="#9f1239">deny: never runs</text>
+      <!-- model says done: go to the end column -->
+      <path d="M540 128 H588" stroke="#16191f" stroke-width="2" marker-end="url(#jw-a)"/>
+      <text x="564" y="120" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" fill="#4a5160">done</text>
+      <path d="M665 156 V258" stroke="#16191f" stroke-width="2" marker-end="url(#jw-a)"/>
+      <!-- traces: every step writes a line -->
+      <g stroke="#4a5160" stroke-width="1.5" stroke-dasharray="2 4">
+        <path d="M105 316 V398"/><path d="M305 356 V398"/><path d="M475 356 V398"/><path d="M665 316 V398"/>
+      </g>
+      <rect x="20" y="400" width="720" height="50" rx="8" fill="#ece8dd" stroke="#16191f" stroke-width="1.5"/>
+      <text x="36" y="431" font-family="Overpass, sans-serif" font-weight="700" font-size="15" fill="#16191f">8 Traces</text>
+      <text x="130" y="431" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#16191f">trace.jsonl: every step above adds one line</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 3.4</span>One IssueBot run. The contract appears twice: it sets the allowed files at the start and decides the verdict at the end. Memory appears twice: read at the start, written at the end. The dashed blue arrow is the turn-by-turn loop that Unit 4 covers in depth.</figcaption>
+  </figure>
+  <p>Select a stop in Interactive 3.1 for a short card on each job: what it is, what it looks like in IssueBot, and what breaks without it. The sections after it take the jobs one at a time.</p>
 
   <div class="panel wide" role="group" aria-labelledby="jobs-h">
     <h4 class="panel-h" id="jobs-h"><span class="num">Interactive 3.1</span>The harness line: eight stops</h4>
-    <ol class="jobline" id="jobline" aria-label="The eight harness jobs"></ol>
+    <ol class="jobline" id="jobline" aria-label="Harness job selector"></ol>
     <div class="jobdetail" id="jobdetail" aria-live="polite"></div>
   </div>
 
@@ -440,9 +536,12 @@
   "done_when": ["test_ten_percent_coupon passes", "the full suite passes",
                 "only files in files_to_change were changed"]
 }</code></pre>
-    <figcaption><span class="fignum">Figure 3.4</span>IssueBot's contract for the coupon bug. The model writes it from the bug report; code checks that every file is real, the test exists, and nothing off limits is on the list. It is stored outside the folder the agent can edit, so the agent cannot rewrite its own finish line.</figcaption>
+    <figcaption><span class="fignum">Figure 3.5</span>IssueBot's contract for the coupon bug. The model writes it from the bug report; code checks that every file is real, the test exists, and nothing off limits is on the list. It is stored outside the folder the agent can edit, so the agent cannot rewrite its own finish line.</figcaption>
   </figure>
   <p>Anthropic's harness for long-running coding agents made this physical. The first session writes a feature list in JSON with every feature marked as not passing, and later sessions may change only that one true-or-false field. They chose JSON on purpose, because the model was less likely to rewrite a JSON file than a Markdown one.</p>
+
+  <h3>Job 2: Give the Agent a Map, Not a Manual</h3>
+  <p>An agent dropped into an unfamiliar project wastes its first many tool calls just finding its way around. A <dfn>map</dfn> is a short file at the project root, often named <code>AGENTS.md</code> or <code>CLAUDE.md</code>, that says what the project is, how to run its tests, where things live, and which rules are not obvious from the code. Keep it short: a map points to files, it does not repeat them. A long manual fills the context window (Unit 2) before the work starts. IssueBot's sample project has a five-line map, and the harness reads it into the first message with <code>read_map()</code>.</p>
 
   <h3>Job 3: Build Tools Like a User Interface for the Model</h3>
   <p>A <dfn>tool</dfn>, as you saw in Unit 1, is a function the model can ask the harness to run. The model only ever sees what the tool sends back, so a tool's output is its user interface. Good tools have specific names, return only the useful fields, cap their size, and when something fails, say what went wrong and what to try next. Anthropic reported that when their model kept breaking relative file paths, they changed the tool to require absolute paths, and the mistakes stopped without touching the prompt.</p>
@@ -459,7 +558,10 @@
     <p class="help">Measured on this unit's sample project (21 tests, 2 failing). Token figures are rough estimates at 4 characters per token; demo step 2 gets exact counts for free.</p>
   </div>
 
-  <h3>Jobs 5 and 8: Memory and Traces Live in Files</h3>
+  <h3>Job 4: Choose What the Model Reads</h3>
+  <p>This is the work you did in Unit 2: picking what goes into the context window on each call, in what order, and what stays out. The harness is the code that does it, every turn. In Figure 3.4 every other job feeds into this box: the contract, the map and the memory at the start, and the sensor results after each action.</p>
+
+  <h3>Job 5: Keep Memory Outside the Model</h3>
   <p>The context window is like a computer's RAM: fast, small, and wiped when the run ends. Files are the disk. The model forgets; files do not. So the harness keeps the agent's memory in plain files. IssueBot's is a short <code>PROGRESS.md</code> written by the harness at the end of each run:</p>
   <figure>
 <pre><code class="language-plaintext">goal      A percent-off coupon takes the discount off the total
@@ -467,9 +569,11 @@ tried     wrote cart.py
 rejected  write_file shipping.py (deny: not in the contract's files_to_change)
 verdict   PASS - the contract is met
 next      nothing; the contract is met</code></pre>
-    <figcaption><span class="fignum">Figure 3.5</span>A progress file. The "rejected" line saves the most money: after a restart, the agent sees that the idea was already refused and does not try it again.</figcaption>
+    <figcaption><span class="fignum">Figure 3.6</span>A progress file. The "rejected" line saves the most money: after a restart, the agent sees that the idea was already refused and does not try it again.</figcaption>
   </figure>
-  <p>A <dfn>trace</dfn> is the full record of one run: the contract, every model call, every tool call and what the walls decided, every test result, and the token counts. IssueBot writes one JSON object per line to <code>trace.jsonl</code>, so the file can grow while the run is going and a crash still leaves everything up to the crash. Without a trace, a failed run is a mystery. With a trace, a failed run is information.</p>
+
+  <h3>Job 6: Add Sensors Before Autonomy</h3>
+  <p>An agent cannot fix what it cannot see. A <dfn>sensor</dfn> is any check that reports whether the work is right: tests, a type checker and a linter for code; starting the app and taking a screenshot for a user interface; real requests for an API. IssueBot's main sensor is the test runner from Job 3, reported as a short summary, plus a check of which files changed. Know your blind spots too. If no test covers a feature, a green test run says nothing about that feature.</p>
 
   <h3>Job 7: Walls, Not Wishes</h3>
   <p>"Please don't touch the database migrations" in a prompt is a wish. A permission the agent does not have is a wall. Walls are everything that still holds when the model is wrong: tools that refuse paths outside the project, a list of allowed commands, a hard budget, a separate copy of the code to work in. In IssueBot, every tool call passes through a policy check before anything runs, and the decision is written to the trace.</p>
@@ -501,7 +605,7 @@ next      nothing; the contract is met</code></pre>
         <text x="480" y="98">CODE WORK</text>
       </g>
     </svg>
-    <figcaption><span class="fignum">Figure 3.6</span>The model proposes; deterministic code decides. Claude Code checks its permission rules the same way: deny first, then ask, then allow, and the first match wins. A broad deny cannot be undone by a narrower allow.</figcaption>
+    <figcaption><span class="fignum">Figure 3.7</span>The model proposes; deterministic code decides. Claude Code checks its permission rules the same way: deny first, then ask, then allow, and the first match wins. A broad deny cannot be undone by a narrower allow.</figcaption>
   </figure>
   <p>The article's best advice is a habit: move rules down a level, from something the agent has to remember to something the environment enforces. Table 3.1 shows what that looks like over two weeks. Do it once a week for a month and most of a project's prose rules turn into checks. What stays in prose is what really needs judgment.</p>
   <div class="tablewrap">
@@ -522,6 +626,9 @@ next      nothing; the contract is met</code></pre>
     <span class="callout-label">Best practice: every bug becomes a check</span>
     <p>The article tells of one developer who built a whole game in four days with an agent, using one habit: every time she found a bug, she asked the agent to write a lint rule that catches it. The rule then lives in the linter, and the agent has nothing to remember. When you catch your agent doing something wrong twice, stop rewording the prompt and add a wall.</p>
   </aside>
+
+  <h3>Job 8: Record a Trace of Every Run</h3>
+  <p>A <dfn>trace</dfn> is the full record of one run: the contract, every model call, every tool call and what the walls decided, every test result, and the token counts. IssueBot writes one JSON object per line to <code>trace.jsonl</code>, so the file grows while the run is going and a crash still leaves everything up to the crash. This is the session from Figure 3.3. Without a trace, a failed run is a mystery. With a trace, a failed run is information. Demo step 4 reads one back.</p>
 
   <h3>Harness Decay: Re-check the Bets</h3>
   <p>Every part of a harness was added because the model could not do something on its own. Models improve, so parts of the harness stop being needed, while new weak spots appear. The article calls this decay. When you switch to a newer model, take each part in turn, write down the weakness it was added for, remove it on a branch, and run your checks. Same or better without it: delete it. Worse: keep it, and write down why. A harness is a set of bets about the model, and bets need re-checking.</p>
