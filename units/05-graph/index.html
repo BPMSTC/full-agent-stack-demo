@@ -1,0 +1,1530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit 5: The Graph, the Route the Work Follows</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  /* Fonts are imported here, inside <style>, so they still load if Blackboard strips <head> links. */
+  @import url('https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Atkinson+Hyperlegible+Next:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+  /* ------------------------------------------------------------------
+     Design system: DESIGN.md, "The Annotated Textbook".
+     Page mechanics: docs/UNIT-STANDARD.md.
+     Every rule is scoped under .bb-shell so the page also works when
+     Blackboard inserts it as a fragment. No Tailwind, no external CSS.
+     ------------------------------------------------------------------ */
+  .bb-shell {
+    /* Paper and ink */
+    --paper: #fbf8f1; --raised: #ffffff; --deep: #f2ede1;
+    --ink: #1f1d1a; --text: #2b2925; --muted: #57534b; --mink: #4a463f;
+    --rule: #ddd5c4; --focus: #1d4ed8; --link: #1d4ed8;
+    /* Five layers + the model: the same color means the same layer in every unit. */
+    --prompt: #be123c; --context: #c2410c; --harness: #15803d;
+    --loop: #0369a1; --graph: #6d28d9; --model: #1e293b;
+    /* Highlighter tints for glossed terms */
+    --g-prompt: #ffe4e6; --g-context: #ffedd5; --g-harness: #dcfce7;
+    --g-loop: #e0f2fe; --g-graph: #ede9fe; --g-model: #e2e8f0; --g-plain: #fde68a;
+    /* Type */
+    --serif: "Literata", "Iowan Old Style", Georgia, serif;
+    --sans: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    /* The working margin */
+    --margin: 16rem; --gutter: 3rem;
+
+    position: relative; isolation: isolate; overflow: hidden;
+    max-width: 66rem; margin: 0 auto;
+    background: var(--paper); color: var(--text);
+    border: 1px solid var(--rule); border-radius: 6px;
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.65;
+    caret-color: var(--ink); accent-color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  .bb-shell *, .bb-shell *::before, .bb-shell *::after { box-sizing: border-box; }
+  .bb-shell ::selection { background: var(--g-plain); color: var(--ink); }
+  .bb-shell [hidden], .bb-shell .hidden { display: none !important; }
+  .bb-shell .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* Page column: on wide screens the right padding becomes the working margin. */
+  .bb-shell .page { padding: 2rem 1.25rem 3rem; }
+  @media (min-width: 700px) { .bb-shell .page { padding: 3rem 3rem 4rem; } }
+  @media (min-width: 1100px) { .bb-shell .page { padding-right: calc(3rem + var(--margin) + var(--gutter)); } }
+
+  /* Running text */
+  .bb-shell p, .bb-shell li { max-width: 66ch; }
+  .bb-shell p { margin: 0 0 1.1rem; }
+  .bb-shell a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .bb-shell a:hover { text-decoration-thickness: 2px; }
+  .bb-shell :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+  .bb-shell strong { font-weight: 700; color: var(--ink); }
+  .bb-shell q { font-style: italic; }
+  .bb-shell .skip { position: absolute; left: 1rem; top: -4rem; z-index: 5; background: var(--ink); color: var(--paper); padding: .6rem 1rem; border-radius: 4px; font: 700 .9rem/1.2 var(--sans); }
+  .bb-shell .skip:focus { top: 1rem; }
+
+  /* Headings */
+  .bb-shell h1, .bb-shell h2, .bb-shell h3 { color: var(--ink); font-family: var(--serif); text-wrap: balance; }
+  .bb-shell h1 { font-size: clamp(2.1rem, 1.6rem + 2vw, 3.1rem); line-height: 1.1; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+  .bb-shell h2 { font-size: clamp(1.6rem, 1.35rem + 1vw, 2rem); line-height: 1.2; font-weight: 700; margin: 0 0 1.1rem; }
+  .bb-shell h2 .secno { font-weight: 400; color: var(--muted); margin-right: .45em; font-variant-numeric: lining-nums; }
+  .bb-shell h3 { font-size: 1.3rem; line-height: 1.3; font-weight: 700; margin: 3rem 0 .8rem; clear: both; }
+  .bb-shell h4.sub { font: italic 400 1.15rem/1.4 var(--serif); color: var(--ink); margin: 2rem 0 .5rem; }
+  .bb-shell .part { margin-top: 4.5rem; padding-top: 3rem; border-top: 1px solid var(--rule); clear: both; }
+
+  /* Chapter opener */
+  .bb-shell .opener { display: flex; flex-direction: column; padding-bottom: 2.25rem; margin-bottom: 2.5rem; border-bottom: 3px double var(--ink); }
+  .bb-shell .opener-title { display: flex; gap: 1.25rem; align-items: flex-start; }
+  .bb-shell .numeral { font: 400 clamp(4rem, 3rem + 4vw, 6rem)/.85 var(--serif); color: var(--ink); font-variant-numeric: lining-nums; padding-right: 1.25rem; border-right: 1px solid var(--rule); }
+  .bb-shell .meta { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin: .8rem 0 0; }
+  .bb-shell .standfirst { font: italic 400 1.25rem/1.55 var(--serif); color: var(--text); margin: 1.5rem 0 0; }
+  .bb-shell .contents { font-family: var(--sans); margin-top: 1.5rem; order: 4; }
+  @media (min-width: 1100px) { .bb-shell .opener { display: block; } }
+  .bb-shell .contents-h { font: 700 .875rem/1.3 var(--sans); color: var(--ink); margin: 0 0 .4rem; }
+  .bb-shell .contents ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+  .bb-shell .contents li { border-bottom: 1px solid var(--rule); }
+  .bb-shell .contents a { display: flex; gap: .6rem; padding: .35rem 0; color: var(--ink); text-decoration: none; font-size: .9375rem; }
+  .bb-shell .contents a:hover span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .contents .tocno { color: var(--muted); min-width: 2rem; font-variant-numeric: tabular-nums; }
+
+  /* Glosses: a defined term gets a highlighter band in its layer's tint. */
+  .bb-shell dfn { font-style: normal; font-weight: 600; color: var(--ink); background: linear-gradient(transparent 42%, var(--gl, var(--g-plain)) 42%); padding: 0 .12em; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .bb-shell .g-prompt { --gl: var(--g-prompt); } .bb-shell .g-context { --gl: var(--g-context); }
+  .bb-shell .g-harness { --gl: var(--g-harness); } .bb-shell .g-loop { --gl: var(--g-loop); }
+  .bb-shell .g-graph { --gl: var(--g-graph); } .bb-shell .g-model { --gl: var(--g-model); }
+
+  /* Side notes: in the margin on wide screens, a small note under the paragraph on narrow ones. */
+  .bb-shell .sidenote, .bb-shell .marginfig {
+    display: block; font: 400 .9375rem/1.5 var(--sans); color: var(--mink);
+    margin: .6rem 0 1.1rem; padding: .65rem .85rem;
+    background: var(--deep); border: 1px solid var(--rule); border-radius: 4px; max-width: 66ch;
+  }
+  .bb-shell .sidenote b { color: var(--ink); }
+  .bb-shell .sidenote .t-prompt { color: var(--prompt); } .bb-shell .sidenote .t-context { color: var(--context); }
+  .bb-shell .sidenote .t-harness { color: var(--harness); } .bb-shell .sidenote .t-loop { color: var(--loop); }
+  .bb-shell .sidenote .t-graph { color: var(--graph); }
+  .bb-shell .marginfig { background: none; border: 0; padding: 0; margin: 0 0 1.5rem; }
+  .bb-shell .marginfig img { display: block; width: 100%; max-width: 26rem; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--raised); }
+  .bb-shell .marginfig figcaption { margin-top: .5rem; color: var(--muted); }
+  @media (min-width: 1100px) {
+    .bb-shell .sidenote, .bb-shell .marginfig, .bb-shell .contents.in-margin {
+      float: right; clear: right; width: var(--margin);
+      margin: .2rem calc(-1 * (var(--margin) + var(--gutter))) 1.25rem 0;
+      padding: 0; background: none; border: 0; position: relative;
+    }
+    .bb-shell .contents.in-margin { margin-top: 0; }
+    .bb-shell .page .wide { margin-right: calc(-1 * (var(--margin) + var(--gutter))); clear: both; }
+  }
+
+  /* Figures */
+  .bb-shell .fig { margin: 2.25rem 0; }
+  .bb-shell .fig svg:not(.ic) { display: block; width: 100%; height: auto; }
+  .bb-shell .fig svg text { font-family: var(--sans); }
+  .bb-shell figcaption { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin-top: .7rem; max-width: 66ch; }
+  .bb-shell .fignum { font-weight: 700; color: var(--ink); margin-right: .35em; }
+
+  /* Interactive panels */
+  .bb-shell .panel { background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 1.5rem; margin: 2.25rem 0; }
+  .bb-shell .panel-h { font: 700 1.05rem/1.35 var(--sans); color: var(--ink); margin: 0 0 .5rem; }
+  .bb-shell .panel-h .num { font-weight: 400; color: var(--muted); margin-right: .5em; }
+  .bb-shell .help { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); }
+  .bb-shell .cols { display: grid; gap: 1.5rem; }
+  @media (min-width: 760px) { .bb-shell .cols-2 { grid-template-columns: 1fr 1fr; } .bb-shell .cols-3-2 { grid-template-columns: 3fr 2fr; } }
+  .bb-shell .row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+
+  /* Buttons and fields */
+  .bb-shell .btn { display: inline-flex; align-items: center; gap: .45rem; font: 700 .875rem/1.2 var(--sans); padding: 9px 16px; border: 1.5px solid var(--ink); background: var(--raised); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  .bb-shell .btn:hover { background: var(--deep); text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .btn[aria-pressed="true"], .bb-shell .btn-primary { background: var(--ink); color: var(--paper); }
+  .bb-shell .btn[aria-pressed="true"]:hover, .bb-shell .btn-primary:hover { background: #3a3631; }
+  .bb-shell .btn:disabled { opacity: .5; cursor: not-allowed; text-decoration: none; }
+  .bb-shell .btn .chk { display: none; } .bb-shell .btn[aria-pressed="true"] .chk { display: inline; }
+  .bb-shell .ic { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bb-shell .lbl { display: block; font: 700 .9rem/1.4 var(--sans); color: var(--ink); margin: 0 0 .35rem; }
+  .bb-shell .field { display: block; width: 100%; font: 400 .9rem/1.5 var(--mono); color: var(--ink); background: var(--raised); padding: .6rem .7rem; border: 1.5px solid var(--rule); border-radius: 4px; }
+  .bb-shell .field:hover { border-color: var(--ink); }
+  .bb-shell select.field, .bb-shell input.field { font-family: var(--sans); font-size: .95rem; }
+  .bb-shell input[type="range"] { width: 100%; }
+  .bb-shell output { font-variant-numeric: tabular-nums; }
+  .bb-shell .form-row { margin-bottom: 1.1rem; }
+
+  /* Layer chips: the layer's name is always written inside. */
+  .bb-shell .chip { display: inline-block; font: 700 .8rem/1.45 var(--sans); padding: 1px 7px; border-radius: 3px; color: #fff; white-space: nowrap; vertical-align: .08em; }
+  .bb-shell .c-prompt { background: var(--prompt); } .bb-shell .c-context { background: var(--context); }
+  .bb-shell .c-harness { background: var(--harness); } .bb-shell .c-loop { background: var(--loop); }
+  .bb-shell .c-graph { background: var(--graph); } .bb-shell .c-model { background: var(--model); }
+
+  /* Callouts: WD1 meanings, a full edge (never a side stripe) and an SVG icon. */
+  .bb-shell .callout { display: grid; grid-template-columns: 1.4rem 1fr; column-gap: .8rem; padding: 18px 22px; margin: 2.25rem 0; background: var(--cbg); border: 1.5px solid var(--cedge); border-radius: 6px; clear: both; }
+  .bb-shell .callout > .ic { grid-row: 1 / span 9; width: 1.35rem; height: 1.35rem; color: var(--cedge); margin-top: .15rem; }
+  .bb-shell .callout > :not(.ic) { grid-column: 2; }
+  .bb-shell .callout-label { font: 700 .9rem/1.35 var(--sans); color: var(--cink); margin: 0 0 .35rem; }
+  .bb-shell .callout p:last-child { margin-bottom: 0; }
+  .bb-shell .callout-tip { --cbg: #fff4dc; --cedge: #b45309; --cink: #7c2d12; }
+  .bb-shell .callout-dyk { --cbg: #f3eefe; --cedge: #7c3aed; --cink: #4c1d95; }
+  .bb-shell .callout-info { --cbg: #e9f8f0; --cedge: #047857; --cink: #064e3b; }
+  .bb-shell .callout-further { --cbg: #e6f4f3; --cedge: #0f766e; --cink: #134e4a; }
+  .bb-shell .principle { font-size: 1.2rem; line-height: 1.55; }
+
+  /* Tables, set like a book: strong rules top and bottom, hairlines between rows. */
+  .bb-shell .tbl-wrap { overflow-x: auto; margin: 2.25rem 0; }
+  .bb-shell .tbl { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.5; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+  .bb-shell .tbl caption { caption-side: top; text-align: left; font: 400 .9375rem/1.45 var(--sans); color: var(--muted); padding-bottom: .55rem; }
+  .bb-shell .tbl caption b { color: var(--ink); margin-right: .35em; }
+  .bb-shell .tbl th { font: 700 .875rem/1.35 var(--sans); color: var(--ink); text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
+  .bb-shell .tbl tbody th { font-weight: 700; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell .tbl td { padding: .6rem .75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell .tbl tbody tr:last-child td, .bb-shell .tbl tbody tr:last-child th { border-bottom: 0; }
+  .bb-shell .tbl .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; font-family: var(--sans); }
+  .bb-shell .tbl-tight td, .bb-shell .tbl-tight th { padding: .45rem .5rem; }
+
+  /* Code */
+  .bb-shell pre { margin: 1.4rem 0 1.6rem; background: var(--deep); border: 1px solid var(--rule); border-radius: 6px; overflow-x: auto; clear: both; }
+  .bb-shell pre code { display: block; padding: 16px 20px; font: 400 .875rem/1.6 var(--mono); color: var(--ink); background: transparent; }
+  .bb-shell :not(pre) > code { font-family: var(--mono); font-size: .84em; background: var(--deep); border: 1px solid var(--rule); padding: .02em .32em; border-radius: 3px; }
+  .bb-shell .hljs-comment { color: #57534b; font-style: italic; }
+  .bb-shell .hljs-keyword, .bb-shell .hljs-literal { color: #7a1f3d; font-weight: 600; }
+  .bb-shell .hljs-string { color: #7a4a00; }
+  .bb-shell .hljs-number { color: #0d5c63; }
+  .bb-shell .hljs-title, .bb-shell .hljs-title.function_ { color: #1e3a8a; }
+  .bb-shell .hljs-built_in { color: #5b2e86; }
+  .bb-shell .terminal { background: #1f1d1a; color: #ede8dc; font: 400 .85rem/1.55 var(--mono); border-radius: 6px; padding: 16px 20px; white-space: pre-wrap; min-height: 16rem; margin: 0; }
+  .bb-shell .terminal .ok { color: #86efac; } .bb-shell .terminal .bad { color: #fca5a5; } .bb-shell .terminal .dim { color: #a8a29e; }
+
+  /* Numbered procedures */
+  .bb-shell ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 1.5rem; }
+  .bb-shell ol.steps > li { counter-increment: s; position: relative; padding: .3rem 0 .3rem 2.6rem; }
+  .bb-shell ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .5rem; width: 1.7rem; height: 1.7rem; border: 1.5px solid var(--ink); border-radius: 50%; font: 700 .8rem/1.55rem var(--sans); text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+
+  /* Unit 5: shared bits for the interactives */
+  .bb-shell .readout { font: 400 .875rem/1.6 var(--mono); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: .75rem .9rem; white-space: pre-wrap; margin-top: .8rem; min-height: 4rem; }
+  .bb-shell .verdict { display: inline-block; font: 700 .85rem/1.4 var(--sans); padding: 2px 8px; border-radius: 3px; border: 1.5px solid; }
+  .bb-shell .v-ok { color: #064e3b; background: #dcfce7; border-color: #15803d; }
+  .bb-shell .v-bad { color: #7f1d1d; background: #fee2e2; border-color: #b91c1c; }
+  .bb-shell .v-ask { color: #713f12; background: #fef3c7; border-color: #b45309; }
+  .bb-shell .checks { display: grid; gap: .35rem; margin: .5rem 0 1rem; font-family: var(--sans); font-size: .95rem; }
+  .bb-shell .checks label { display: flex; gap: .5rem; align-items: center; color: var(--ink); }
+  .bb-shell .seg { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .35rem 0; font-family: var(--sans); font-size: .95rem; }
+  .bb-shell .seg .name { min-width: 4.5rem; font-weight: 700; color: var(--ink); }
+  .bb-shell .seg select { width: auto; display: inline-block; }
+  .bb-shell .terminal .ask { color: #fcd34d; } .bb-shell .terminal .part { color: #c4b5fd; }
+  .bb-shell .waves { display: flex; flex-wrap: wrap; gap: .6rem; margin: .6rem 0; }
+  .bb-shell .wave { border: 1.5px solid var(--graph); border-radius: 4px; padding: .4rem .6rem; background: var(--g-graph); font: 400 .9rem/1.45 var(--sans); color: var(--ink); min-width: 6rem; }
+  .bb-shell .wave b { display: block; font-size: .8rem; color: var(--graph); }
+  .bb-shell .tag { display: inline-block; font: 700 .72rem/1.4 var(--sans); padding: 0 6px; border-radius: 3px; border: 1px solid; vertical-align: .1em; }
+  .bb-shell .t-model { color: #fff; background: var(--model); border-color: var(--model); }
+  .bb-shell details { background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: .6rem .8rem; margin-bottom: .8rem; }
+  .bb-shell summary { font-weight: 700; cursor: pointer; color: var(--ink); }
+  .bb-shell .col-h { font: 700 .95rem/1.5 var(--sans); color: var(--ink); margin: 0 0 .5rem; }
+  .bb-shell .tok-count { font: 700 .95rem/1.5 var(--sans); color: var(--ink); margin: .6rem 0 0; }
+  .bb-shell .fig svg .mono, .bb-shell .fig svg .mono text { font-family: var(--mono); }
+  .bb-shell .t-code { color: var(--ink); background: var(--raised); border-color: var(--ink); }
+
+  /* End matter */
+  .bb-shell .takeaway { margin: 3rem 0; padding: 1.5rem 0; border-top: 3px double var(--ink); border-bottom: 3px double var(--ink); clear: both; }
+  .bb-shell .takeaway h2 { font-size: 1.35rem; margin-bottom: .6rem; }
+  .bb-shell .takeaway p { font-size: 1.2rem; line-height: 1.6; margin: 0; }
+  .bb-shell .reading { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+  .bb-shell .reading li { padding: .9rem 0; border-bottom: 1px solid var(--rule); max-width: 70ch; }
+  .bb-shell .reading a { font-weight: 700; }
+  .bb-shell .reading .desc { display: block; font: 400 .98rem/1.55 var(--sans); color: var(--text); margin-top: .25rem; }
+  .bb-shell footer { padding: 1.5rem 1.25rem 2rem; border-top: 1px solid var(--rule); font: 400 .875rem/1.55 var(--sans); color: var(--muted); }
+  @media (min-width: 700px) { .bb-shell footer { padding: 1.5rem 3rem 2rem; } }
+
+  /* The one authored motion: data flowing along the graph figure's fan-out arrows. */
+  @media (prefers-reduced-motion: no-preference) {
+    .bb-shell .flow { stroke-dasharray: 8 8; animation: flow 1.2s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -16; } }
+  }
+</style>
+</head>
+<body style="margin:0;padding:12px;background:#e8e2d4">
+<div class="bb-shell">
+<a class="skip" href="#main">Skip to main content</a>
+
+<!-- Icon sprite: one stroke width, drawn in the color of its context. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01M16 16h.01M12 12h.01M16 8h.01M8 16h.01"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+</svg>
+
+<div class="page">
+
+<!-- ============================ CHAPTER OPENER ============================ -->
+<header class="opener">
+  <nav class="contents in-margin" aria-labelledby="toc-h">
+    <p class="contents-h" id="toc-h">In this unit</p>
+    <ol>
+      <li><a href="#theory"><span class="tocno">5.1</span><span>Theory</span></a></li>
+      <li><a href="#connection"><span class="tocno">5.2</span><span>Connection</span></a></li>
+      <li><a href="#demo"><span class="tocno">5.3</span><span>Live demo</span></a></li>
+      <li><a href="#practice"><span class="tocno">5.4</span><span>Try it</span></a></li>
+      <li><a href="#assignment"><span class="tocno">5.5</span><span>Assignment</span></a></li>
+      <li><a href="#more-h"><span class="tocno"></span><span>For more information</span></a></li>
+    </ol>
+  </nav>
+  <div class="opener-title">
+    <span class="numeral" aria-hidden="true">5</span>
+    <div>
+      <h1>The Graph: The Route the Work Follows</h1>
+      <p class="meta">Unit 5 of 9 · Week 5 · The Full Agent Stack</p>
+    </div>
+  </div>
+  <p class="standfirst">Last week's loop makes one piece of work right. This week you'll learn the graph: the code that decides which pieces of work exist, which ones wait for which, which ones run at the same time, and where a person has to say yes. By Friday you'll have watched IssueBot split one ticket into a fix, an audit and a docs line, run them in parallel, stop at a gate and pick up again without redoing any work.</p>
+</header>
+
+<main id="main">
+
+<!-- ============================ OPENING ============================ -->
+<section aria-labelledby="hook-h">
+  <h2 id="hook-h">Seven Bridges, Four Islands of Land</h2>
+  <figure class="marginfig">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/1/15/Image-Koenigsberg%2C_Map_by_Merian-Erben_1652.jpg"
+         alt="A 17th-century engraved map of the city of Königsberg. The river Pregel splits around a central island, and seven bridges connect the island and the river banks."
+         loading="lazy" width="628" height="437"
+         onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'help',textContent:'[Image: a 1652 engraved map of Königsberg, with the river, its islands and seven bridges.]'}))">
+    <figcaption><span class="fignum">Figure 5.1</span>Königsberg in 1652, engraved by the heirs of Matthäus Merian. The river splits the city into four pieces of land joined by seven bridges. Public domain, via <a href="https://commons.wikimedia.org/wiki/File:Image-Koenigsberg,_Map_by_Merian-Erben_1652.jpg">Wikimedia Commons</a>.</figcaption>
+  </figure>
+  <p>In 1736 the people of Königsberg (Figure 5.1) had a puzzle: can you walk through the city and cross each of its seven bridges exactly once? The mathematician Leonhard Euler answered it by throwing away almost everything on the map. The streets, the distances and the buildings did not matter. Only two things did: the pieces of land, and which bridges connect which pieces. A drawing made of those two things is called a <dfn class="g-graph">graph</dfn>, and Euler's answer is where the mathematics of graphs begins.</p>
+  <p>An agent system needs the same drawing. Issue #3 in this week's demo asks for three different jobs: fix a coupon bug, check whether the shipping code has the same mistake, and add a line to the changelog. Some of those jobs need each other's output, and some don't. One of them changes how the shop charges money, so a person should see it before it ships. <strong>This unit is about drawing that route in code, so it runs the same way every time.</strong></p>
+</section>
+
+<!-- ============================ 5.1 THEORY ============================ -->
+<section id="theory" class="part" aria-labelledby="theory-h">
+  <h2 id="theory-h"><span class="secno">5.1</span>Theory: What a Graph Is</h2>
+  <p>A <dfn class="g-graph">graph</dfn> is the route the work follows. It is written in code and has five parts: the jobs (<strong>nodes</strong>), the dependencies between them (<strong>edges</strong>), what carries over from one job to the next (<strong>state</strong>), the code that picks the next job (<strong>router</strong>), and the checkpoints the work must pass before it moves on (<strong>gates</strong>). Unit 4's loop answers "how many times do we try this one job?". The graph answers "which jobs, in what order, and who decides?".<span class="sidenote" role="note"><b class="t-graph">Graph.</b> In this course, the route the work follows: nodes, edges, state, router and gates, written in code.</span></p>
+  <p>Once a task has more than one kind of step, it has a route. If the route is written in code, you can read it, test it and run it the same way every time. If the model picks what comes next on every run, the route still exists, but you can't see it, and it can change from run to run. Figure 5.2 shows IssueBot's graph for Issue #3 with its five parts numbered. The sections after it take the parts one at a time, in the order of the key.</p>
+
+  <figure class="fig panel wide">
+    <svg viewBox="0 0 900 440" role="img" aria-labelledby="ov-t ov-d">
+      <title id="ov-t">IssueBot's graph for Issue #3, with its five parts</title>
+      <desc id="ov-d">ISSUE.md goes into the scope node, a model node that writes the plan. A router diamond after scope sends the plan along three edges at the same time, to the fix, audit and docs nodes, all model nodes. Fix has a cycle arrow: if the tests fail, the router sends it back with the failing lines. The three branches meet at the join node, a code node using the ALL rule. Then the gate, which needs a person's yes for a pricing change. Then the pr node writes PR-1.md. Under everything, the state bar, state.json, holds the issue, the plan, every node's result, attempts, frozen nodes, the router log and the gate log. Every node saves to it.</desc>
+      <defs>
+        <marker id="ov-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker>
+        <marker id="ov-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0369a1"/></marker>
+      </defs>
+      <!-- ISSUE -->
+      <rect x="10" y="180" width="90" height="50" rx="3" fill="#fbf8f1" stroke="#1f1d1a" stroke-width="1.5"/>
+      <text x="55" y="210" text-anchor="middle" font-size="14" font-weight="700" fill="#1f1d1a">ISSUE.md</text>
+      <!-- scope -->
+      <rect x="130" y="175" width="110" height="60" rx="3" fill="#1e293b"/>
+      <text x="185" y="202" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">scope</text>
+      <text x="185" y="222" text-anchor="middle" font-size="12.5" fill="#e2e8f0">model: the plan</text>
+      <!-- router diamond -->
+      <path d="M275 205 L292 188 L309 205 L292 222 Z" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/>
+      <text x="292" y="210" text-anchor="middle" font-size="12" font-weight="700" fill="#6d28d9">R</text>
+      <!-- branches -->
+      <rect x="360" y="70" width="130" height="56" rx="3" fill="#1e293b"/>
+      <text x="425" y="94" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">fix</text>
+      <text x="425" y="113" text-anchor="middle" font-size="12.5" fill="#e2e8f0">model: cart.py</text>
+      <rect x="360" y="177" width="130" height="56" rx="3" fill="#1e293b"/>
+      <text x="425" y="201" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">audit</text>
+      <text x="425" y="220" text-anchor="middle" font-size="12.5" fill="#e2e8f0">model: read only</text>
+      <rect x="360" y="284" width="130" height="56" rx="3" fill="#1e293b"/>
+      <text x="425" y="308" text-anchor="middle" font-size="15" font-weight="700" fill="#fff">docs</text>
+      <text x="425" y="327" text-anchor="middle" font-size="12.5" fill="#e2e8f0">model: one line</text>
+      <!-- cycle on fix -->
+      <path d="M455 70 C 470 25, 380 25, 395 66" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#ov-b)"/>
+      <text x="425" y="24" text-anchor="middle" font-size="12" fill="#0369a1">cycle: tests fail, try again</text>
+      <!-- join, gate, pr -->
+      <rect x="540" y="177" width="90" height="56" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+      <text x="585" y="201" text-anchor="middle" font-size="15" font-weight="700" fill="#1f1d1a">join</text>
+      <text x="585" y="220" text-anchor="middle" font-size="12.5" fill="#57534b">code: ALL</text>
+      <rect x="665" y="172" width="100" height="66" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+      <text x="715" y="199" text-anchor="middle" font-size="15" font-weight="700" fill="#713f12">gate</text>
+      <text x="715" y="218" text-anchor="middle" font-size="12.5" fill="#713f12">a person's yes</text>
+      <rect x="795" y="177" width="95" height="56" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+      <text x="842" y="201" text-anchor="middle" font-size="15" font-weight="700" fill="#1f1d1a">pr</text>
+      <text x="842" y="220" text-anchor="middle" font-size="12.5" fill="#57534b">code: PR-1.md</text>
+      <!-- edges -->
+      <g fill="none" stroke="#1f1d1a" stroke-width="1.6">
+        <path d="M100 205 H126" marker-end="url(#ov-a)"/>
+        <path d="M240 205 H271" marker-end="url(#ov-a)"/>
+        <path class="flow" d="M309 205 C 330 205, 330 98, 356 98" marker-end="url(#ov-a)"/>
+        <path class="flow" d="M309 205 H356" marker-end="url(#ov-a)"/>
+        <path class="flow" d="M309 205 C 330 205, 330 312, 356 312" marker-end="url(#ov-a)"/>
+        <path d="M490 98 C 515 98, 515 205, 536 205" marker-end="url(#ov-a)"/>
+        <path d="M490 205 H536" marker-end="url(#ov-a)"/>
+        <path d="M490 312 C 515 312, 515 205, 536 205" marker-end="url(#ov-a)"/>
+        <path d="M630 205 H661" marker-end="url(#ov-a)"/>
+        <path d="M765 205 H791" marker-end="url(#ov-a)"/>
+      </g>
+      <text x="322" y="142" text-anchor="end" font-size="12" fill="#1f1d1a" font-style="italic">carries the plan</text>
+      <!-- state bar -->
+      <rect x="10" y="380" width="880" height="48" rx="3" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
+      <text x="24" y="409" font-size="14" font-weight="700" fill="#4c1d95">3 STATE</text>
+      <text x="100" y="409" font-size="13" fill="#1f1d1a">state.json: issue · plan · each node's result · attempts · frozen nodes · router log · gate log</text>
+      <g stroke="#6d28d9" stroke-width="1.2" stroke-dasharray="3 3" fill="none">
+        <path d="M185 235 V376"/><path d="M425 340 V376"/><path d="M585 233 V376"/><path d="M715 238 V376"/><path d="M842 233 V376"/>
+      </g>
+      <!-- part labels -->
+      <g font-size="13" font-weight="700" fill="#6d28d9">
+        <text x="135" y="165">1 NODE</text>
+        <text x="322" y="126" text-anchor="end">2 EDGE</text>
+        <text x="300" y="252" text-anchor="end">4 ROUTER</text>
+        <text x="672" y="162">5 GATE</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 5.2</span>IssueBot's graph for Issue #3. Dark boxes are model work; white boxes are code work. The router (R) runs after every node, not only where the diamond is drawn: it reads the state and picks what runs next. Every part has a labeled section in <code>demo/graph.py</code>, and <code>step4_issuebot_graph.py</code> prints each part by name as it runs.</figcaption>
+  </figure>
+  <div class="tbl-wrap">
+    <table class="tbl tbl-tight">
+      <caption><b>Key</b>The five parts of a graph</caption>
+      <tbody>
+        <tr><th scope="row">1 Node</th><td>One bounded job: named inputs in, one named output out.</td></tr>
+        <tr><th scope="row">2 Edge</th><td>A real dependency that carries data from one node to the next.</td></tr>
+        <tr><th scope="row">3 State</th><td>What survives between nodes.</td></tr>
+        <tr><th scope="row">4 Router</th><td>The code that reads the state and picks the next node or nodes.</td></tr>
+        <tr><th scope="row">5 Gate</th><td>An edge that needs proof or a person's yes before the work moves on.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <aside class="callout callout-info" aria-label="How others name this layer">
+    <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
+    <p class="callout-label">How others name this layer</p>
+    <p>The source article makes the graph its own layer, the outermost of five. Anthropic's guide <a href="https://www.anthropic.com/research/building-effective-agents">"Building effective agents"</a> describes the same thing as the difference between a <em>workflow</em>, where models and tools follow paths written in code, and an <em>agent</em>, where the model directs its own steps. LangGraph, a popular library for this layer, is named after it. The words differ; the idea is the same: decide in code which steps exist and how they connect.</p>
+  </aside>
+
+  <h3>Part 1: Node</h3>
+  <p>A <dfn class="g-graph">node</dfn> is one bounded job: named inputs in, one named output out. "Bounded" means the job has a clear end, so code can tell when it is finished. IssueBot has seven nodes. Four of them need judgment over messy text, so they call the model: <code>scope</code> reads the issue and writes a plan, <code>fix</code> changes <code>cart.py</code>, <code>audit</code> reads <code>shipping.py</code> and reports, and <code>docs</code> writes a changelog line. The other three have one right answer, so they are plain code: <code>join</code>, <code>gate</code> and <code>pr</code>. Figure 5.3 shows all seven, with exactly what each one reads and writes. In the demo they are the <code>NODES</code> dictionary at the top of <code>graph.py</code>, one <code>Node(name, kind, job, reads, writes)</code> each.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 340" role="img" aria-labelledby="nd-t nd-d">
+      <title id="nd-t">IssueBot's seven nodes, with what each reads and writes</title>
+      <desc id="nd-d">Seven cards. scope, model work: reads issue, files and tests; writes plan. fix, model work: reads plan and code; writes fix_result. audit, model work: reads plan and code; writes audit_result. docs, model work: reads plan; writes docs_result. join, code work: reads fix_result, audit_result and docs_result; writes joined. gate, code work: reads plan and joined; writes approval. pr, code work: reads joined and approval; writes pr.</desc>
+      <g font-size="13" fill="#1f1d1a">
+        <!-- row 1: model nodes -->
+        <rect x="5" y="10" width="212" height="145" rx="4" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+        <rect x="5" y="10" width="212" height="34" rx="4" fill="#1e293b"/>
+        <text x="17" y="32" font-size="15" font-weight="700" fill="#fff">scope</text><text x="205" y="32" text-anchor="end" font-size="12" fill="#e2e8f0">MODEL</text>
+        <text x="17" y="66">turn the issue into a plan</text>
+        <text x="17" y="96" font-weight="700">reads</text><text x="70" y="96">issue, files, tests</text>
+        <text x="17" y="124" font-weight="700">writes</text><text x="70" y="124">plan</text>
+
+        <rect x="232" y="10" width="212" height="145" rx="4" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+        <rect x="232" y="10" width="212" height="34" rx="4" fill="#1e293b"/>
+        <text x="244" y="32" font-size="15" font-weight="700" fill="#fff">fix</text><text x="432" y="32" text-anchor="end" font-size="12" fill="#e2e8f0">MODEL</text>
+        <text x="244" y="66">change cart.py until the</text><text x="244" y="82">plan's test passes</text>
+        <text x="244" y="110" font-weight="700">reads</text><text x="297" y="110">plan, code</text>
+        <text x="244" y="136" font-weight="700">writes</text><text x="297" y="136">fix_result</text>
+
+        <rect x="459" y="10" width="212" height="145" rx="4" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+        <rect x="459" y="10" width="212" height="34" rx="4" fill="#1e293b"/>
+        <text x="471" y="32" font-size="15" font-weight="700" fill="#fff">audit</text><text x="659" y="32" text-anchor="end" font-size="12" fill="#e2e8f0">MODEL</text>
+        <text x="471" y="66">read shipping.py and report;</text><text x="471" y="82">change nothing</text>
+        <text x="471" y="110" font-weight="700">reads</text><text x="524" y="110">plan, code</text>
+        <text x="471" y="136" font-weight="700">writes</text><text x="524" y="136">audit_result</text>
+
+        <rect x="686" y="10" width="209" height="145" rx="4" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+        <rect x="686" y="10" width="209" height="34" rx="4" fill="#1e293b"/>
+        <text x="698" y="32" font-size="15" font-weight="700" fill="#fff">docs</text><text x="883" y="32" text-anchor="end" font-size="12" fill="#e2e8f0">MODEL</text>
+        <text x="698" y="66">write one changelog line</text>
+        <text x="698" y="96" font-weight="700">reads</text><text x="751" y="96">plan</text>
+        <text x="698" y="124" font-weight="700">writes</text><text x="751" y="124">docs_result</text>
+
+        <!-- row 2: code nodes -->
+        <rect x="118" y="185" width="212" height="145" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <path d="M118 219 H330" stroke="#1f1d1a"/>
+        <text x="130" y="207" font-size="15" font-weight="700">join</text><text x="318" y="207" text-anchor="end" font-size="12" fill="#57534b">CODE</text>
+        <text x="130" y="241">combine the branches (ALL)</text>
+        <text x="130" y="269" font-weight="700">reads</text><text x="183" y="269">fix_result, audit_result,</text><text x="183" y="285">docs_result</text>
+        <text x="130" y="313" font-weight="700">writes</text><text x="183" y="313">joined</text>
+
+        <rect x="345" y="185" width="212" height="145" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <path d="M345 219 H557" stroke="#1f1d1a"/>
+        <text x="357" y="207" font-size="15" font-weight="700">gate</text><text x="545" y="207" text-anchor="end" font-size="12" fill="#57534b">CODE</text>
+        <text x="357" y="241">decide what the change</text><text x="357" y="257">needs before it ships</text>
+        <text x="357" y="285" font-weight="700">reads</text><text x="410" y="285">plan, joined</text>
+        <text x="357" y="313" font-weight="700">writes</text><text x="410" y="313">approval</text>
+
+        <rect x="572" y="185" width="212" height="145" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <path d="M572 219 H784" stroke="#1f1d1a"/>
+        <text x="584" y="207" font-size="15" font-weight="700">pr</text><text x="772" y="207" text-anchor="end" font-size="12" fill="#57534b">CODE</text>
+        <text x="584" y="241">write the pull request, once</text>
+        <text x="584" y="285" font-weight="700">reads</text><text x="637" y="285">joined, approval</text>
+        <text x="584" y="313" font-weight="700">writes</text><text x="637" y="313">pr</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 5.3</span>The seven nodes, copied from <code>NODES</code> in <code>graph.py</code>. "issue", "files", "tests" and "code" are in the state from the start; every other value is written by exactly one node. Demo step 1 prints the scope node's card.</figcaption>
+  </figure>
+  <p>Two rules decide where one node ends and the next begins. First, cut where things fail for different reasons: the fix can fail because the tests still fail, the audit can fail because it quoted a line that isn't in the file, so they are two nodes. Second, if a job gives the same output for the same input every time, such as combining results, counting or writing a file, it is a code node. The model is for steps where a different answer could also be right.</p>
+
+  <h3>Part 2: Edge</h3>
+  <p>An <dfn class="g-graph">edge</dfn> is a real dependency that carries data from one node to the next. The edge scope → fix is real because <code>fix</code> reads the <code>plan</code> that <code>scope</code> writes. To find the real edges, run the <dfn>early-start test</dfn> on every arrow A → B: what would break if B started before A finished? If the answer is "nothing", B reads nothing from A, and the arrow is a habit: it only records the order someone thought of the steps. <code>edge_test()</code> in <code>graph.py</code> does this in code, and <code>waves()</code> groups the nodes so that each group can run at the same time. Figure 5.4 shows both on Issue #3.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 330" role="img" aria-labelledby="ed-t ed-d">
+      <title id="ed-t">The early-start test turns a chain of seven steps into five waves</title>
+      <desc id="ed-d">Top: the order someone first thought of: scope, fix, audit, docs, join, gate, pr, with six arrows. Four arrows are real and labeled with what they carry: plan, docs_result, joined, approval. Two arrows, fix to audit and audit to docs, are crossed out and labeled habit, because the second node reads nothing from the first. Bottom: the same nodes in five waves. Wave 1 scope. Wave 2 fix, audit and docs side by side. Wave 3 join. Wave 4 gate. Wave 5 pr.</desc>
+      <defs><marker id="ed-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker></defs>
+      <text x="10" y="22" font-size="14" font-weight="700" fill="#1f1d1a">THE ORDER SOMEONE FIRST THOUGHT OF: 7 STEPS IN A ROW</text>
+      <g font-size="13.5" font-weight="700" fill="#1f1d1a" text-anchor="middle">
+        <rect x="10" y="40" width="90" height="40" rx="3" fill="#1e293b"/><text x="55" y="65" fill="#fff">scope</text>
+        <rect x="140" y="40" width="90" height="40" rx="3" fill="#1e293b"/><text x="185" y="65" fill="#fff">fix</text>
+        <rect x="270" y="40" width="90" height="40" rx="3" fill="#1e293b"/><text x="315" y="65" fill="#fff">audit</text>
+        <rect x="400" y="40" width="90" height="40" rx="3" fill="#1e293b"/><text x="445" y="65" fill="#fff">docs</text>
+        <rect x="530" y="40" width="90" height="40" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/><text x="575" y="65">join</text>
+        <rect x="660" y="40" width="90" height="40" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/><text x="705" y="65">gate</text>
+        <rect x="790" y="40" width="90" height="40" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/><text x="835" y="65">pr</text>
+      </g>
+      <g stroke="#1f1d1a" stroke-width="1.6" fill="none">
+        <path d="M100 60 H136" marker-end="url(#ed-a)"/>
+        <path d="M230 60 H266" stroke-dasharray="4 3" marker-end="url(#ed-a)"/>
+        <path d="M360 60 H396" stroke-dasharray="4 3" marker-end="url(#ed-a)"/>
+        <path d="M490 60 H526" marker-end="url(#ed-a)"/>
+        <path d="M620 60 H656" marker-end="url(#ed-a)"/>
+        <path d="M750 60 H786" marker-end="url(#ed-a)"/>
+      </g>
+      <g stroke="#b91c1c" stroke-width="2.5"><path d="M241 52 L255 68 M255 52 L241 68"/><path d="M371 52 L385 68 M385 52 L371 68"/></g>
+      <g font-size="12.5" text-anchor="middle">
+        <text x="118" y="102" fill="#1f1d1a">plan</text>
+        <text x="248" y="102" fill="#b91c1c" font-weight="700">habit</text>
+        <text x="378" y="102" fill="#b91c1c" font-weight="700">habit</text>
+        <text x="508" y="102" fill="#1f1d1a">docs_result</text>
+        <text x="638" y="102" fill="#1f1d1a">joined</text>
+        <text x="768" y="102" fill="#1f1d1a">approval</text>
+      </g>
+      <text x="10" y="142" font-size="13" fill="#57534b">audit reads plan and code, not fix_result; docs reads plan, not audit_result. Nothing breaks if they start early.</text>
+      <text x="10" y="182" font-size="14" font-weight="700" fill="#1f1d1a">THE SAME NODES IN WAVES: 5 WAVES</text>
+      <g font-size="12.5" fill="#6d28d9" font-weight="700">
+        <text x="10" y="206">wave 1</text><text x="170" y="206">wave 2</text><text x="400" y="206">wave 3</text><text x="560" y="206">wave 4</text><text x="720" y="206">wave 5</text>
+      </g>
+      <g font-size="13.5" font-weight="700" text-anchor="middle">
+        <rect x="10" y="236" width="90" height="40" rx="3" fill="#1e293b"/><text x="55" y="261" fill="#fff">scope</text>
+        <rect x="170" y="216" width="90" height="30" rx="3" fill="#1e293b"/><text x="215" y="236" fill="#fff">fix</text>
+        <rect x="170" y="256" width="90" height="30" rx="3" fill="#1e293b"/><text x="215" y="276" fill="#fff">audit</text>
+        <rect x="170" y="296" width="90" height="30" rx="3" fill="#1e293b"/><text x="215" y="316" fill="#fff">docs</text>
+        <rect x="400" y="236" width="90" height="40" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/><text x="445" y="261" fill="#1f1d1a">join</text>
+        <rect x="560" y="236" width="90" height="40" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/><text x="605" y="261" fill="#1f1d1a">gate</text>
+        <rect x="720" y="236" width="90" height="40" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/><text x="765" y="261" fill="#1f1d1a">pr</text>
+      </g>
+      <g stroke="#1f1d1a" stroke-width="1.6" fill="none">
+        <path d="M100 256 L166 231" marker-end="url(#ed-a)"/><path d="M100 256 H166" marker-end="url(#ed-a)"/><path d="M100 256 L166 311" marker-end="url(#ed-a)"/>
+        <path d="M260 231 L396 256" marker-end="url(#ed-a)"/><path d="M260 271 L396 256" marker-end="url(#ed-a)"/><path d="M260 311 L396 256" marker-end="url(#ed-a)"/>
+        <path d="M490 256 H556" marker-end="url(#ed-a)"/><path d="M650 256 H716" marker-end="url(#ed-a)"/>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 5.4</span>The early-start test on Issue #3, from <code>edge_test()</code> and <code>waves()</code>. Demo step 2 prints exactly these two results. Interactive 5.5 runs the same test on a graph you type in.</figcaption>
+  </figure>
+  <p>An edge also says <em>what</em> travels along it, and code can check that before the next node runs. The plan is a typed object: a JSON object with the keys <code>summary</code>, <code>fix</code> (a file and a <code>test_first</code>), <code>audits</code>, <code>docs</code> and <code>labels</code>. <code>check_plan()</code> rejects a plan that is missing <code>test_first</code>, names a file that isn't in the project, or uses a label that isn't on the list. A rejected plan stops at the edge, so the fix, audit and docs nodes never run and no tokens are spent on them. The audit edge works the same way: <code>check_audit()</code> confirms that the line the model quotes as evidence is really in <code>shipping.py</code>. The width of an edge matters too. The docs node reads only the plan's one-sentence summary. If it read the whole conversation, it would pay for tokens it doesn't need, which is Unit 2's lesson about context.</p>
+
+  <h3>Part 3: State</h3>
+  <p><dfn class="g-graph">State</dfn> is what survives between nodes. In IssueBot it is one dictionary, saved to <code>workspace/state.json</code> after every node: the issue, the file and test names, the plan, each node's result, how many times each node has run, which nodes are frozen, the feedback for the fix cycle, and the router's and gate's logs. Each node reads what it needs from the state and writes only its own result. Figure 5.5 shows the state from a moment in the middle of a run.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 350" role="img" aria-labelledby="st-t st-d">
+      <title id="st-t">IssueBot's state on one screen, after the first fix try failed</title>
+      <desc id="st-d">A box labeled state.json with one row per key. issue: the issue text, in the state from the start. files and tests: names only. plan: the plan, written by scope. results: fix status fail. attempts: scope 1, fix 1, audit 1, docs 1. frozen: scope, audit, docs; frozen nodes never run again. fix_feedback: the FAILED line from pytest, read by the next fix try. route_log and gate_log: what the router and the gate decided. approval and pr: null so far. Notes on the right say who writes each row.</desc>
+      <rect x="10" y="10" width="560" height="330" rx="4" fill="#fff" stroke="#6d28d9" stroke-width="1.5"/>
+      <rect x="10" y="10" width="560" height="32" rx="4" fill="#ede9fe"/>
+      <text x="22" y="31" font-size="14" font-weight="700" fill="#4c1d95">workspace/state.json</text>
+      <rect x="12" y="183" width="556" height="20" fill="#dcfce7"/>
+      <g class="mono" font-size="12.5" fill="#1f1d1a">
+        <text x="22" y="66">issue</text><text x="150" y="66">"# Issue #3: Coupon charges the ..."</text>
+        <text x="22" y="92">files, tests</text><text x="150" y="92">["cart.py", ...], ["test_ten_percent_..."]</text>
+        <text x="22" y="118">plan</text><text x="150" y="118">{"fix": {"file": "cart.py", ...}, ...}</text>
+        <text x="22" y="144">results</text><text x="150" y="144">{"fix": {"status": "fail"}, ...}</text>
+        <text x="22" y="170">attempts</text><text x="150" y="170">{"scope": 1, "fix": 1, "audit": 1, ...}</text>
+        <text x="22" y="196">frozen</text><text x="150" y="196">["scope", "audit", "docs"]</text>
+        <text x="22" y="222">fix_feedback</text><text x="150" y="222">["FAILED ...coupon - assert 40.0 == 45.0"]</text>
+        <text x="22" y="248">route_log</text><text x="150" y="248">[{"read": ..., "chose": ["fix"], ...}]</text>
+        <text x="22" y="274">gate_log</text><text x="150" y="274">[]</text>
+        <text x="22" y="300">approval, pr</text><text x="150" y="300">null, null</text>
+      </g>
+      <g font-size="13" fill="#2b2925">
+        <path d="M575 66 H600" stroke="#6d28d9"/><text x="606" y="70">in the state from the start</text>
+        <path d="M575 118 H600" stroke="#6d28d9"/><text x="606" y="122">written by scope (after its edge check)</text>
+        <path d="M575 144 H600" stroke="#6d28d9"/><text x="606" y="148">each node writes only its own result</text>
+        <path d="M575 196 H600" stroke="#6d28d9"/><text x="606" y="200">frozen: passed its check; never runs again</text>
+        <path d="M575 222 H600" stroke="#6d28d9"/><text x="606" y="226">the cycle's feedback for the next fix try</text>
+        <path d="M575 261 H600" stroke="#6d28d9"/><text x="606" y="265">every choice the router and gate made</text>
+        <text x="606" y="318" font-style="italic">saved after every node: a checkpoint</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 5.5</span>The state after the first fix try failed, shortened to fit. Demo step 2 prints this state in full, one line per key. A good test of your design: if you can't write the state on one screen, you don't understand the task well enough to draw its graph.</figcaption>
+  </figure>
+  <p>Two rules make the state useful. <strong>Freeze what passed.</strong> Once a node's output passes its edge check, <code>freeze()</code> adds it to <code>frozen</code>, and the router never runs it again. If something later fails, only the failed node runs again, because every rerun of good work is one more chance to break it. <strong>Save after every node.</strong> <code>save_state()</code> writes the checkpoint, so a crash, a rate limit or a person's "no" at the gate costs nothing that already passed. In demo step 4, <code>--resume</code> loads <code>state.json</code> and carries on with zero model calls.</p>
+
+  <h3>Part 4: Router</h3>
+  <p>The <dfn class="g-graph">router</dfn> is the code that reads the state and picks the next node or nodes. <code>route()</code> in <code>graph.py</code> runs after every node. It asks a fixed list of questions about the state, in order, and the first question that answers "yes" decides what runs next (Figure 5.6). Because it is code, the same state always gives the same choice. And it writes down what it read, what it chose and why in <code>route_log</code>, because most graph bugs are routing bugs or gate bugs, and a logged choice is a bug you can find.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 420" role="img" aria-labelledby="rt-t rt-d">
+      <title id="rt-t">The questions route() asks, in order</title>
+      <desc id="rt-d">Seven questions, top to bottom. 1: is there no plan yet? Run scope. 2: has a branch used all its tries? Stop and hand it to a person. 3: is fix the only open branch, and did it fail before? Run fix again with the failing lines, a cycle. 4: are branches still open? Run them all at the same time, a fan-out. 5: is the join not done? Run join. 6: is there no approval yet? Run the gate; if a person said no, stop. 7: is there no pull request yet? Run pr. Otherwise: done. Every answer is written to the route log.</desc>
+      <defs><marker id="rt-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker></defs>
+      <g font-size="13.5" fill="#1f1d1a">
+        <g>
+          <rect x="10" y="10" width="440" height="40" rx="3" fill="#fff" stroke="#6d28d9" stroke-width="1.5"/><text x="22" y="35">1. No plan yet?</text>
+          <rect x="10" y="62" width="440" height="40" rx="3" fill="#fff" stroke="#6d28d9" stroke-width="1.5"/><text x="22" y="87">2. A branch used all its tries (fix: 3)?</text>
+          <rect x="10" y="114" width="440" height="40" rx="3" fill="#fff" stroke="#6d28d9" stroke-width="1.5"/><text x="22" y="139">3. Only fix is open, and it failed before?</text>
+          <rect x="10" y="166" width="440" height="40" rx="3" fill="#fff" stroke="#6d28d9" stroke-width="1.5"/><text x="22" y="191">4. Branches the plan asks for are still open?</text>
+          <rect x="10" y="218" width="440" height="40" rx="3" fill="#fff" stroke="#6d28d9" stroke-width="1.5"/><text x="22" y="243">5. The join is not done?</text>
+          <rect x="10" y="270" width="440" height="40" rx="3" fill="#fff" stroke="#6d28d9" stroke-width="1.5"/><text x="22" y="295">6. No approval yet? (held: a person said no)</text>
+          <rect x="10" y="322" width="440" height="40" rx="3" fill="#fff" stroke="#6d28d9" stroke-width="1.5"/><text x="22" y="347">7. No pull request yet?</text>
+          <rect x="10" y="374" width="440" height="40" rx="3" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/><text x="22" y="399">Otherwise</text>
+        </g>
+        <g stroke="#1f1d1a" stroke-width="1.5" fill="none">
+          <path d="M450 30 H536" marker-end="url(#rt-a)"/><path d="M450 82 H536" marker-end="url(#rt-a)"/><path d="M450 134 H536" marker-end="url(#rt-a)"/><path d="M450 186 H536" marker-end="url(#rt-a)"/><path d="M450 238 H536" marker-end="url(#rt-a)"/><path d="M450 290 H536" marker-end="url(#rt-a)"/><path d="M450 342 H536" marker-end="url(#rt-a)"/><path d="M450 394 H536" marker-end="url(#rt-a)"/>
+        </g>
+        <g font-size="12" fill="#57534b"><text x="470" y="25">yes</text><text x="470" y="77">yes</text><text x="470" y="129">yes</text><text x="470" y="181">yes</text><text x="470" y="233">yes</text><text x="470" y="285">yes</text><text x="470" y="337">yes</text></g>
+        <g font-weight="700">
+          <text x="545" y="35">run scope</text>
+          <text x="545" y="87" fill="#b91c1c">STOP: hand it to a person</text>
+          <text x="545" y="139" fill="#0369a1">run fix again with the FAILED lines</text>
+          <text x="545" y="191">run them all at the same time</text>
+          <text x="545" y="243">run join</text>
+          <text x="545" y="295">run gate</text><text x="545" y="311" font-weight="400" font-size="12.5" fill="#b91c1c">held: STOP, keep the state</text>
+          <text x="545" y="347">run pr</text>
+          <text x="545" y="399">DONE</text>
+        </g>
+        <g font-size="12.5" fill="#57534b" font-style="italic"><text x="790" y="139">a cycle</text><text x="790" y="191">a fan-out</text></g>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 5.6</span>The router's questions, in the order <code>route()</code> asks them. The limits (scope 2 tries, fix 3, audit 2, docs 2) are <code>MAX_ATTEMPTS</code> in <code>graph.py</code>. Demo step 2 runs <code>route()</code> on five made-up states with no model.</figcaption>
+  </figure>
+  <p>A router can also be a model call: "here is the state, which node is next?". That makes sense when the route really changes from one run to the next, and then you have built an agent, where the model directs its own steps. When the route is known ahead of time, as it is for IssueBot, a code router is cheaper, faster and the same every run. Try the router yourself in Interactive 5.1.</p>
+
+  <div class="panel" role="group" aria-labelledby="rt-h">
+    <h4 class="panel-h" id="rt-h"><span class="num">Interactive 5.1</span>Give the router a state</h4>
+    <p class="help">Pick a moment in a run. The router reads the state and prints the same three lines that demo step 4 prints.</p>
+    <div class="row" role="group" aria-label="Choose a state">
+      <button type="button" class="btn" aria-pressed="true" data-rt="start"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Start</button>
+      <button type="button" class="btn" aria-pressed="false" data-rt="planned"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Plan written</button>
+      <button type="button" class="btn" aria-pressed="false" data-rt="fixfail"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Fix failed once</button>
+      <button type="button" class="btn" aria-pressed="false" data-rt="fixout"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Fix failed 3 times</button>
+      <button type="button" class="btn" aria-pressed="false" data-rt="joined"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Branches joined</button>
+      <button type="button" class="btn" aria-pressed="false" data-rt="held"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Held at the gate</button>
+    </div>
+    <div class="cols cols-2">
+      <div><p class="col-h">The state (the parts the router reads)</p><div class="readout" id="rt-state"></div></div>
+      <div><p class="col-h">The router's log</p><div class="readout" id="rt-out" aria-live="polite"></div></div>
+    </div>
+  </div>
+
+  <h3>Part 5: Gate</h3>
+  <p>A <dfn class="g-graph">gate</dfn> is an edge that needs proof or a person's yes before the work moves on. What a gate needs depends on one question: if this change is wrong, what does it cost to take it back? That is the <dfn>price of undo</dfn>, and IssueBot sorts it into three tiers. A change you can undo with one click, such as a changelog line, ships when the checks are green. A change that needs cleanup if it is wrong, such as a pricing function every checkout uses, needs green checks and one person's yes. A change that can't be undone, such as a data migration, a deleted record or a sent email, needs a person to sign, and no score from a model can pass it.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 330" role="img" aria-labelledby="gt-t gt-d">
+      <title id="gt-t">How the gate picks a tier for the coupon fix</title>
+      <desc id="gt-d">Left: the model's labels from the plan, pricing and docs. Below: the files the change touched, CHANGELOG.md and cart.py, which code turns into labels with PATH_LABELS: CHANGELOG gives docs, cart.py gives pricing. Both sets of labels go into GATE_RULES, where docs maps to one-click undo and pricing to cleanup undo. The highest tier wins: cleanup undo. Right: the three tiers. One-click undo: green checks, it ships by itself; example, a changelog line. Cleanup undo: green checks and one person's yes; example, cart.py, the highlighted tier. No undo: a person signs, no score can pass it; example, a data migration.</desc>
+      <defs><marker id="gt-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker></defs>
+      <g font-size="13" fill="#1f1d1a">
+        <rect x="10" y="20" width="250" height="90" rx="3" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+        <text x="22" y="42" font-weight="700">MODEL WORK: the plan's labels</text>
+        <text x="22" y="70" class="mono">"labels": ["pricing", "docs"]</text>
+        <text x="22" y="96" fill="#57534b" font-style="italic">the model says what it touched</text>
+        <rect x="10" y="135" width="250" height="110" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <text x="22" y="157" font-weight="700">CODE WORK: the changed files</text>
+        <text x="22" y="183" class="mono">CHANGELOG.md  -&gt; docs</text>
+        <text x="22" y="205" class="mono">cart.py       -&gt; pricing</text>
+        <text x="22" y="231" fill="#57534b" font-style="italic">PATH_LABELS: files can raise the tier</text>
+        <rect x="300" y="85" width="210" height="96" rx="3" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
+        <text x="312" y="107" font-weight="700">GATE_RULES (code)</text>
+        <text x="312" y="131">docs    -&gt; ONE-CLICK UNDO</text>
+        <text x="312" y="151">pricing -&gt; CLEANUP UNDO</text>
+        <text x="312" y="171" font-weight="700">the highest tier wins</text>
+      </g>
+      <g stroke="#1f1d1a" stroke-width="1.5" fill="none">
+        <path d="M260 65 C 280 65, 280 120, 296 120" marker-end="url(#gt-a)"/>
+        <path d="M260 190 C 280 190, 280 150, 296 150" marker-end="url(#gt-a)"/>
+        <path d="M510 133 C 530 133, 530 150, 546 150" marker-end="url(#gt-a)"/>
+      </g>
+      <g font-size="13" fill="#1f1d1a">
+        <rect x="550" y="20" width="340" height="80" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <text x="562" y="42" font-weight="700">ONE-CLICK UNDO</text><text x="562" y="64">green checks; it ships by itself</text><text x="562" y="86" fill="#57534b">docs, tests, one small function</text>
+        <rect x="550" y="110" width="340" height="80" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2.5"/>
+        <text x="562" y="132" font-weight="700" fill="#713f12">CLEANUP UNDO  (this change)</text><text x="562" y="154">green checks and one person's yes</text><text x="562" y="176" fill="#57534b">pricing, shared helpers, auth</text>
+        <rect x="550" y="200" width="340" height="80" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+        <text x="562" y="222" font-weight="700" fill="#7f1d1d">NO UNDO</text><text x="562" y="244">a person signs; no score can pass it</text><text x="562" y="266" fill="#57534b">data migrations, deletes, sent email, money</text>
+      </g>
+      <text x="890" y="310" text-anchor="end" font-size="12.5" fill="#57534b">Tiers and needs are written in code before the run.</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 5.7</span>The gate for the coupon fix. <code>gate_tier()</code> joins the model's labels with the labels <code>PATH_LABELS</code> gives the changed files, then <code>GATE_RULES</code> maps each label to a tier. <code>gate()</code> runs the tests itself as proof and, for this tier, asks a person. Demo step 3 sends four changes through the same code.</figcaption>
+  </figure>
+  <p>The rule behind the design: <strong>the model labels the change, and code decides what the label unlocks.</strong> The model may say "this touches pricing". Whether pricing needs one approval or two is written in <code>GATE_RULES</code> before the run starts. Code also labels the change from the files it touched, so a model that labels a <code>cart.py</code> change as "docs" still gets the pricing tier. A person is the slowest and most expensive node in any graph, so put the person where a mistake is expensive to undo, and nowhere else. In Issue #3 the changelog line would ship by itself, the coupon fix waits for one yes, and nobody has to read the audit, because it changed nothing. Try other changes in Interactive 5.2.</p>
+
+  <div class="panel" role="group" aria-labelledby="gt-h">
+    <h4 class="panel-h" id="gt-h"><span class="num">Interactive 5.2</span>What does this change need?</h4>
+    <p class="help">Tick the labels the model gave and the files the change touched. The tier comes from the same rules as <code>gate_tier()</code> in <code>graph.py</code>.</p>
+    <div class="cols cols-2">
+      <fieldset class="checks" style="border:0;padding:0;margin:0"><legend class="lbl">Model's labels</legend>
+        <label><input type="checkbox" data-lab="docs" checked> docs</label>
+        <label><input type="checkbox" data-lab="tests"> tests</label>
+        <label><input type="checkbox" data-lab="pricing"> pricing</label>
+        <label><input type="checkbox" data-lab="auth"> auth</label>
+        <label><input type="checkbox" data-lab="data"> data</label>
+      </fieldset>
+      <fieldset class="checks" style="border:0;padding:0;margin:0"><legend class="lbl">Files the change touched</legend>
+        <label><input type="checkbox" data-file="CHANGELOG.md" checked> CHANGELOG.md</label>
+        <label><input type="checkbox" data-file="test_cart.py"> test_cart.py</label>
+        <label><input type="checkbox" data-file="cart.py"> cart.py</label>
+        <label><input type="checkbox" data-file="auth/session.py"> auth/session.py</label>
+        <label><input type="checkbox" data-file="migrations/0004_prices.py"> migrations/0004_prices.py</label>
+      </fieldset>
+    </div>
+    <div class="readout" id="gt-out" aria-live="polite"></div>
+  </div>
+
+  <h3>Four Shapes</h3>
+  <p>Every graph is built from four shapes. A <dfn>chain</dfn> runs nodes one after another, because each needs the previous output. A <dfn>router</dfn> shape sends the work down one of several paths, depending on the state. A <dfn>fan-out and join</dfn> runs independent nodes at the same time and merges their results after. A <dfn>cycle</dfn> repeats a node until a check passes, which is Unit 4's loop drawn as part of a graph. IssueBot uses all four (Figure 5.8). Anthropic's "Building effective agents" names the same shapes as workflow patterns, so Table 5.1 gives both names.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 250" role="img" aria-labelledby="sh-t sh-d">
+      <title id="sh-t">The four shapes, each drawn from IssueBot's graph</title>
+      <desc id="sh-d">Four panels. Chain: scope, then join, then gate, then pr, in a row. Router: a diamond after the gate, going either to pr when approved or to stop when held. Fan-out and join: scope splits to fix, audit and docs, which meet at join. Cycle: fix, then the tests, and back to fix when they fail.</desc>
+      <defs><marker id="sh-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker></defs>
+      <g font-size="12.5" fill="#1f1d1a">
+        <rect x="5" y="5" width="215" height="240" rx="4" fill="#fff" stroke="#ddd5c4"/>
+        <text x="17" y="28" font-size="14" font-weight="700">CHAIN</text>
+        <rect x="17" y="50" width="80" height="26" rx="3" fill="#fff" stroke="#1f1d1a"/><text x="57" y="68" text-anchor="middle">join</text>
+        <rect x="17" y="100" width="80" height="26" rx="3" fill="#fef3c7" stroke="#b45309"/><text x="57" y="118" text-anchor="middle">gate</text>
+        <rect x="17" y="150" width="80" height="26" rx="3" fill="#fff" stroke="#1f1d1a"/><text x="57" y="168" text-anchor="middle">pr</text>
+        <path d="M57 76 V96" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#sh-a)"/><path d="M57 126 V146" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#sh-a)"/>
+        <text x="110" y="95">each step needs</text><text x="110" y="111">the one before</text>
+        <text x="17" y="206" fill="#57534b">A → B → C</text>
+
+        <rect x="230" y="5" width="215" height="240" rx="4" fill="#fff" stroke="#ddd5c4"/>
+        <text x="242" y="28" font-size="14" font-weight="700">ROUTER</text>
+        <rect x="242" y="95" width="70" height="26" rx="3" fill="#fef3c7" stroke="#b45309"/><text x="277" y="113" text-anchor="middle">gate</text>
+        <path d="M332 108 L344 96 L356 108 L344 120 Z" fill="#ede9fe" stroke="#6d28d9" stroke-width="1.5"/>
+        <rect x="372" y="60" width="62" height="26" rx="3" fill="#fff" stroke="#1f1d1a"/><text x="403" y="78" text-anchor="middle">pr</text>
+        <rect x="372" y="130" width="62" height="26" rx="3" fill="#fee2e2" stroke="#b91c1c"/><text x="403" y="148" text-anchor="middle">stop</text>
+        <g stroke="#1f1d1a" stroke-width="1.5" fill="none"><path d="M312 108 H328" marker-end="url(#sh-a)"/><path d="M356 108 L370 76" marker-end="url(#sh-a)"/><path d="M356 108 L370 140" marker-end="url(#sh-a)"/></g>
+        <text x="350" y="62" font-size="11.5">yes</text><text x="345" y="160" font-size="11.5">held</text>
+        <text x="242" y="206" fill="#57534b">A → (B | C)</text>
+
+        <rect x="455" y="5" width="215" height="240" rx="4" fill="#fff" stroke="#ddd5c4"/>
+        <text x="467" y="28" font-size="14" font-weight="700">FAN-OUT AND JOIN</text>
+        <rect x="467" y="95" width="56" height="26" rx="3" fill="#1e293b"/><text x="495" y="113" text-anchor="middle" fill="#fff">scope</text>
+        <rect x="545" y="50" width="56" height="26" rx="3" fill="#1e293b"/><text x="573" y="68" text-anchor="middle" fill="#fff">fix</text>
+        <rect x="545" y="95" width="56" height="26" rx="3" fill="#1e293b"/><text x="573" y="113" text-anchor="middle" fill="#fff">audit</text>
+        <rect x="545" y="140" width="56" height="26" rx="3" fill="#1e293b"/><text x="573" y="158" text-anchor="middle" fill="#fff">docs</text>
+        <rect x="620" y="95" width="44" height="26" rx="3" fill="#fff" stroke="#1f1d1a"/><text x="642" y="113" text-anchor="middle">join</text>
+        <g stroke="#1f1d1a" stroke-width="1.3" fill="none"><path d="M523 108 L543 64" marker-end="url(#sh-a)"/><path d="M523 108 H543" marker-end="url(#sh-a)"/><path d="M523 108 L543 152" marker-end="url(#sh-a)"/><path d="M601 64 L618 104" marker-end="url(#sh-a)"/><path d="M601 108 H618" marker-end="url(#sh-a)"/><path d="M601 152 L618 112" marker-end="url(#sh-a)"/></g>
+        <text x="467" y="206" fill="#57534b">A → (B, C, D) → E</text>
+
+        <rect x="680" y="5" width="215" height="240" rx="4" fill="#fff" stroke="#ddd5c4"/>
+        <text x="692" y="28" font-size="14" font-weight="700">CYCLE</text>
+        <rect x="700" y="95" width="62" height="26" rx="3" fill="#1e293b"/><text x="731" y="113" text-anchor="middle" fill="#fff">fix</text>
+        <rect x="805" y="95" width="70" height="26" rx="3" fill="#fff" stroke="#1f1d1a"/><text x="840" y="113" text-anchor="middle">tests</text>
+        <path d="M762 108 H801" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#sh-a)"/>
+        <path d="M840 121 C 840 170, 731 170, 731 125" fill="none" stroke="#0369a1" stroke-width="1.8" marker-end="url(#sh-a)"/>
+        <text x="742" y="180" fill="#0369a1">fail: try again</text>
+        <text x="692" y="206" fill="#57534b">A → B → check → A</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 5.8</span>The four shapes, each one a piece of IssueBot's graph from Figure 5.2.</figcaption>
+  </figure>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 5.1</b>The four shapes, in IssueBot and in Anthropic's names</caption>
+      <thead><tr><th scope="col">Shape</th><th scope="col">Use it when</th><th scope="col">In IssueBot</th><th scope="col">Anthropic's pattern name</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Chain</th><td>Each step needs the previous step's output</td><td>join → gate → pr</td><td>Prompt chaining</td></tr>
+        <tr><th scope="row">Router</th><td>Different states need different paths</td><td>gate → pr, or stop when held</td><td>Routing</td></tr>
+        <tr><th scope="row">Fan-out and join</th><td>Steps are independent: run them at once, merge after</td><td>scope → fix, audit, docs → join</td><td>Parallelization (different subtasks: "sectioning"; the same task several times: "voting")</td></tr>
+        <tr><th scope="row">Cycle</th><td>Repeat until a check passes</td><td>fix → tests → fix (Unit 4's loop)</td><td>Evaluator-optimizer, when a second model is the check</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Anthropic names one more pattern, <dfn>orchestrator-workers</dfn>: a fan-out where a model decides the branches at run time instead of code. The scope node is close to that: it decides <em>whether</em> there is a fix, an audit and a docs line, but the branches themselves are fixed in code. Source: Anthropic, <a href="https://www.anthropic.com/research/building-effective-agents">"Building effective agents"</a>, checked December 8, 2026.</p>
+
+  <h3>Every Fan-Out Needs a Join Rule</h3>
+  <p>A <dfn>join rule</dfn> decides when the branches of a fan-out count as done together. Fan-out is the easy half. The join is where systems break: three branches go out, one passes, one fails, one times out. Decide what that means before it happens. There are four common rules (Figure 5.9). IssueBot uses ALL, because a pull request needs the fix, the audit and the docs line. In JavaScript, <code>Promise.all</code> is the ALL rule (it fails on the first failure) and <code>Promise.allSettled</code> is the SETTLED rule (it hands you every result and lets you decide).</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 230" role="img" aria-labelledby="jn-t jn-d">
+      <title id="jn-t">The same three branch results under four join rules</title>
+      <desc id="jn-d">Three branches come back: fix ok, audit fail, docs timeout. ALL, every branch must succeed: fail. ANY, the first good result wins: pass. QUORUM, 2 of 3 must succeed: fail. SETTLED, keep every result and note the gaps: pass, with the gaps audit fail and docs timeout.</desc>
+      <defs><marker id="jn-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker></defs>
+      <g font-size="13" fill="#1f1d1a">
+        <rect x="10" y="30" width="150" height="40" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="22" y="55">fix: ok</text>
+        <rect x="10" y="90" width="150" height="40" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/><text x="22" y="115">audit: fail</text>
+        <rect x="10" y="150" width="150" height="40" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/><text x="22" y="175">docs: timeout</text>
+        <path d="M160 50 C 200 50, 200 110, 236 110 M160 110 H236 M160 170 C 200 170, 200 110, 236 110" stroke="#1f1d1a" stroke-width="1.5" fill="none" marker-end="url(#jn-a)"/>
+        <rect x="240" y="10" width="650" height="200" rx="4" fill="#fff" stroke="#6d28d9" stroke-width="1.5"/>
+        <text x="256" y="46" font-weight="700">ALL</text><text x="340" y="46">every branch must succeed (tests AND lint AND types)</text><text x="870" y="46" text-anchor="end" font-weight="700" fill="#b91c1c">FAIL</text>
+        <text x="256" y="92" font-weight="700">ANY</text><text x="340" y="92">the first good result wins (try 3 fixes, keep a green one)</text><text x="870" y="92" text-anchor="end" font-weight="700" fill="#15803d">PASS</text>
+        <text x="256" y="138" font-weight="700">QUORUM</text><text x="340" y="138">2 of 3 must succeed (3 reviewers, 2 must approve)</text><text x="870" y="138" text-anchor="end" font-weight="700" fill="#b91c1c">FAIL</text>
+        <text x="256" y="184" font-weight="700">SETTLED</text><text x="340" y="184">keep every result; note the gaps (research)</text><text x="870" y="184" text-anchor="end" font-weight="700" fill="#15803d">PASS</text>
+        <path d="M250 64 H880 M250 110 H880 M250 156 H880" stroke="#ddd5c4"/>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 5.9</span>Four join rules on the same results, from <code>join()</code> in <code>graph.py</code>. Demo step 3 prints exactly these four lines. Change the results yourself in Interactive 5.3.</figcaption>
+  </figure>
+
+  <div class="panel" role="group" aria-labelledby="jn-h">
+    <h4 class="panel-h" id="jn-h"><span class="num">Interactive 5.3</span>Join the branches</h4>
+    <p class="help">Set what each branch returned. Every rule is checked at once, the same way <code>join()</code> does it.</p>
+    <div id="jn-in"></div>
+    <div class="readout" id="jn-out" aria-live="polite"></div>
+  </div>
+
+  <h3>Pauses Run a Node Twice</h3>
+  <p>A graph that runs for an hour will be interrupted: by a crash, a rate limit, or a person who has to approve something. It must stop and resume without starting over, which is what the checkpoint in Part 3 is for. One detail catches everyone once: in most graph libraries, when a run resumes, the node that paused starts again from its first line. LangGraph's documentation says this plainly. So anything the node did before the pause happens twice (Figure 5.10).</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 230" role="img" aria-labelledby="pz-t pz-d">
+      <title id="pz-t">A side effect before a pause runs twice</title>
+      <desc id="pz-d">Top row: open_pr writes PR-1.md, then the node pauses for approval, then the run resumes and the node starts from the top, so open_pr writes PR-2.md. Two pull requests. Bottom row: open_pr_if_missing writes PR-1.md, pause, resume, and open_pr_if_missing finds PR-1.md and returns it. One pull request.</desc>
+      <defs><marker id="pz-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker></defs>
+      <g font-size="13" fill="#1f1d1a">
+        <text x="10" y="24" font-weight="700" fill="#7f1d1d">open_pr() BEFORE THE PAUSE</text>
+        <rect x="10" y="38" width="170" height="44" rx="3" fill="#fff" stroke="#1f1d1a"/><text x="22" y="58" class="mono" font-size="12">open_pr()</text><text x="22" y="74" font-size="12" fill="#57534b">writes PR-1.md</text>
+        <rect x="220" y="38" width="150" height="44" rx="3" fill="#ede9fe" stroke="#6d28d9"/><text x="232" y="65">pause: approve?</text>
+        <rect x="410" y="38" width="190" height="44" rx="3" fill="#fff" stroke="#1f1d1a"/><text x="422" y="58">resume: the node starts</text><text x="422" y="74">again from the top</text>
+        <rect x="640" y="38" width="170" height="44" rx="3" fill="#fff" stroke="#1f1d1a"/><text x="652" y="58" class="mono" font-size="12">open_pr()</text><text x="652" y="74" font-size="12" fill="#57534b">writes PR-2.md</text>
+        <text x="830" y="65" font-weight="700" fill="#b91c1c">2 PRs</text>
+        <text x="10" y="134" font-weight="700" fill="#064e3b">open_pr_if_missing() BEFORE THE PAUSE</text>
+        <rect x="10" y="148" width="170" height="44" rx="3" fill="#fff" stroke="#1f1d1a"/><text x="22" y="168" class="mono" font-size="11.5">open_pr_if_missing()</text><text x="22" y="184" font-size="12" fill="#57534b">writes PR-1.md</text>
+        <rect x="220" y="148" width="150" height="44" rx="3" fill="#ede9fe" stroke="#6d28d9"/><text x="232" y="175">pause: approve?</text>
+        <rect x="410" y="148" width="190" height="44" rx="3" fill="#fff" stroke="#1f1d1a"/><text x="422" y="168">resume: the node starts</text><text x="422" y="184">again from the top</text>
+        <rect x="640" y="148" width="170" height="44" rx="3" fill="#fff" stroke="#1f1d1a"/><text x="652" y="168" class="mono" font-size="11.5">open_pr_if_missing()</text><text x="652" y="184" font-size="12" fill="#57534b">finds PR-1.md</text>
+        <text x="830" y="175" font-weight="700" fill="#15803d">1 PR</text>
+      </g>
+      <g stroke="#1f1d1a" stroke-width="1.5" fill="none">
+        <path d="M180 60 H216" marker-end="url(#pz-a)"/><path d="M370 60 H406" marker-end="url(#pz-a)"/><path d="M600 60 H636" marker-end="url(#pz-a)"/>
+        <path d="M180 170 H216" marker-end="url(#pz-a)"/><path d="M370 170 H406" marker-end="url(#pz-a)"/><path d="M600 170 H636" marker-end="url(#pz-a)"/>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 5.10</span>The pause drill from <code>pause_drill()</code> in <code>graph.py</code>. Demo step 3 runs both rows. Two fixes work: put the pause before the side effect, or make the side effect safe to run twice. IssueBot's <code>pr</code> node uses <code>open_pr_if_missing()</code>.</figcaption>
+  </figure>
+  <p>The rule: anything with a side effect before a pause must be safe to run twice. A side effect is anything that changes the world outside the node's own result, such as a file written, a pull request opened, a message sent or a payment made.</p>
+
+  <h3>The Five Parts Together</h3>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 5.2</b>The five parts of IssueBot's graph</caption>
+      <thead><tr><th scope="col">Part</th><th scope="col">What it is</th><th scope="col">In the demo code</th><th scope="col">If it is missing</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">1 Node</th><td>One bounded job: named inputs in, one named output out</td><td><code>NODES</code>, <code>run_scope()</code>, <code>run_fix()</code>, <code>run_audit()</code>, <code>run_docs()</code></td><td>One agent does every job in one context, one after another</td></tr>
+        <tr><th scope="row">2 Edge</th><td>A real dependency that carries data</td><td><code>dependencies()</code>, <code>edge_test()</code>, <code>waves()</code>, <code>check_plan()</code></td><td>Steps wait on each other for no reason, and bad output flows on unchecked</td></tr>
+        <tr><th scope="row">3 State</th><td>What survives between nodes</td><td><code>new_state()</code>, <code>save_state()</code>, <code>freeze()</code></td><td>A crash or a pause starts the whole run over</td></tr>
+        <tr><th scope="row">4 Router</th><td>Code that reads the state and picks what runs next</td><td><code>route()</code> and <code>route_log</code></td><td>The model picks the next step, and the route changes every run</td></tr>
+        <tr><th scope="row">5 Gate</th><td>An edge that needs proof or a person's yes</td><td><code>GATE_RULES</code>, <code>PATH_LABELS</code>, <code>gate()</code></td><td>Every change needs a person, or no change does</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Graph Problems, and the Part Behind Each</h3>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 5.3</b>Graph problems and the part to fix</caption>
+      <thead><tr><th scope="col">Problem</th><th scope="col">What it looks like</th><th scope="col">The part to fix</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Slow and serial</th><td>Every step is right; the whole run takes far too long</td><td><strong>2 Edge</strong>: run the early-start test and remove habit arrows</td></tr>
+        <tr><th scope="row">One opinion</th><td>The second audit repeats the first audit's conclusions</td><td><strong>1 Node</strong>: give each node its own context with only what it reads</td></tr>
+        <tr><th scope="row">Expensive edges</th><td>A small node's token count is huge</td><td><strong>2 Edge</strong>: pass the one field the node reads, not the whole conversation</td></tr>
+        <tr><th scope="row">Rework after a failure</th><td>One failure reruns work that had already passed</td><td><strong>3 State</strong>: freeze what passed and save after every node</td></tr>
+        <tr><th scope="row">Wrong next step</th><td>A failed check leads somewhere different each run</td><td><strong>4 Router</strong>: route in code and log what it read and chose</td></tr>
+        <tr><th scope="row">Everything waits for you</th><td>A person approves every change, even a changelog line</td><td><strong>5 Gate</strong>: set the tier by the price of undo</td></tr>
+        <tr><th scope="row">Duplicate side effects</th><td>Two pull requests after a resume</td><td><strong>Pause-safe</strong>: make the side effect safe to run twice</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>When One Agent Is the Better Choice</h3>
+  <p>A graph costs design time and adds edges where information can get lost. Table 5.4 lists the cases where a single agent with a loop is the better tool. A quick test: if you can't write the state on one screen, you don't understand the task well enough to draw its graph yet.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 5.4</b>When to use one agent instead of a graph</caption>
+      <thead><tr><th scope="col">The situation</th><th scope="col">Use</th></tr></thead>
+      <tbody>
+        <tr><td>One step with one check</td><td>A Unit 4 verify loop inside a single agent</td></tr>
+        <tr><td>You can't name the nodes yet</td><td>One agent to explore; draw the graph after you have seen the steps</td></tr>
+        <tr><td>Every step needs all of the context</td><td>One agent, because splitting loses information at every edge</td></tr>
+        <tr><td>The route really changes every run</td><td>An agent that routes itself: the model picks its own next step</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <aside class="callout callout-info" aria-label="The multi-agent debate">
+    <svg class="ic" aria-hidden="true"><use href="#i-question"/></svg>
+    <p class="callout-label">An open debate: when do many agents pay off?</p>
+    <p>A <dfn>multi-agent system</dfn> is a graph whose nodes are whole agents, often a lead agent that hands parts of a task to helper agents running in parallel. Experts disagree about when it is worth it.</p>
+    <p><strong>For:</strong> Anthropic reported in June 2025 that its multi-agent research system beat a single agent by 90.2% on its own research evaluation. Its explanation: each helper gets a clean context, and token spend alone explained 80% of the difference in results. The cost is real: about 4 times the tokens of a chat for one agent, and about 15 times for the multi-agent system. Anthropic also wrote that most coding tasks have fewer truly parallel parts than research does (<a href="https://www.anthropic.com/engineering/multi-agent-research-system">source</a>).</p>
+    <p><strong>Against, or "carefully":</strong> Cognition, the company behind the Devin coding agent, argued in June 2025 that parallel agents make conflicting hidden decisions. In April 2026 it described what does work: one agent writes, and other agents add intelligence around it without writing, such as a reviewer with a clean context (<a href="https://cognition.com/blog/multi-agents-working">source</a>).</p>
+    <p>For IssueBot the debate gives a clear answer: only the fix node writes code. The audit reads and reports, and the docs node writes one line that code appends. Sources checked December 8, 2026.</p>
+  </aside>
+
+  <h3>Model Work and Code Work in the Graph</h3>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 5.5</b>Who does each move in this week's graph</caption>
+      <thead><tr><th scope="col">Move</th><th scope="col">Done by</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+        <tr><td>Turn the issue into a plan, with labels</td><td><span class="tag t-model">MODEL</span></td><td>Reading a person's words and deciding what work they ask for is judgment</td></tr>
+        <tr><td>Check the plan's keys, files, test and labels</td><td><span class="tag t-code">CODE</span></td><td>A file exists or it doesn't</td></tr>
+        <tr><td>Fix <code>cart.py</code>; audit <code>shipping.py</code>; write the changelog line</td><td><span class="tag t-model">MODEL</span></td><td>More than one answer could be right</td></tr>
+        <tr><td>Decide which nodes can run at the same time</td><td><span class="tag t-code">CODE</span></td><td>Comparing what each node reads and writes has one right answer</td></tr>
+        <tr><td>Pick the next node</td><td><span class="tag t-code">CODE</span></td><td>The route is known ahead of time, so the same state should give the same choice</td></tr>
+        <tr><td>Combine the branches</td><td><span class="tag t-code">CODE</span></td><td>The join rule is arithmetic</td></tr>
+        <tr><td>Set the gate's tier; run the tests as proof</td><td><span class="tag t-code">CODE</span></td><td>Written before the run, so no model score can argue with it</td></tr>
+        <tr><td>Say yes to a pricing change</td><td>A person</td><td>A mistake there costs cleanup, so a person owns the decision</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>The 7-Level Ladder</h3>
+  <p>The source article ends its first half with a ladder that puts every layer of the course in one picture. Each level adds one thing, fixes one problem, and has a failure that pushes you to the next level. The levels are the article author's scale (it numbers them 0 to 7, so there are eight rows). It is a different scale from Unit 4's loop ladder, which sorts loops by size. Researchers sort agent autonomy in other ways too: one 2025 paper ranks it by the role the person plays, from operator to observer (<a href="https://arxiv.org/abs/2506.12469">Feng, McDonald and Zhang</a>). Treat the levels as this course's map.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 5.6</b>The 7-level ladder (the source article's scale)</caption>
+      <thead><tr><th scope="col" class="num">Level</th><th scope="col">Adds</th><th scope="col">Now the agent</th><th scope="col">In this course</th></tr></thead>
+      <tbody>
+        <tr><td class="num">0</td><td>Chat</td><td>Answers; you do everything else</td><td>Unit 1, step 2</td></tr>
+        <tr><td class="num">1</td><td><span class="chip c-harness">Harness</span> hands</td><td>Can act: run tools on real files</td><td>Unit 3</td></tr>
+        <tr><td class="num">2</td><td><span class="chip c-harness">Harness</span> memory</td><td>Can continue where it left off</td><td>Unit 3 (<code>PROGRESS.md</code>)</td></tr>
+        <tr><td class="num">3</td><td><span class="chip c-loop">Loop</span> the check</td><td>Can be wrong out loud: a check it doesn't control says so</td><td>Unit 4 (red first)</td></tr>
+        <tr><td class="num">4</td><td><span class="chip c-loop">Loop</span> feedback</td><td>Can get un-wrong: the next try knows what failed</td><td>Unit 4</td></tr>
+        <tr><td class="num">5</td><td><span class="chip c-graph">Graph</span> shape</td><td>Does the work in the right form: real edges, parallel branches</td><td>Unit 5</td></tr>
+        <tr><td class="num">6</td><td><span class="chip c-graph">Graph</span> gates</td><td>Keeps mistakes small: proof or a yes before costly changes</td><td>Unit 5</td></tr>
+        <tr><td class="num">7</td><td>Learning</td><td>Doesn't repeat a mistake: each failure becomes a rule on the layer that owns it</td><td>Unit 9</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>To use the ladder, read Table 5.7 from the top and stop at the first symptom you recognize. That level is your next one. You can't skip levels: ten agents with no checks give you ten times the cleanup. Most tasks are done at level 4, so climb only when the problem at your level costs more than building the next one. One more point from the article: a lesson only sticks on the layer that owns it. "Don't duplicate work" written in a prompt is a request; a split rule in the graph's code is structure.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 5.7</b>Find your level: the first symptom from the top</caption>
+      <thead><tr><th scope="col">Symptom</th><th scope="col">The missing level</th></tr></thead>
+      <tbody>
+        <tr><td>You copy and paste between the chat and the terminal</td><td>1, harness: hands</td></tr>
+        <tr><td>The agent retries things it already tried</td><td>2, harness: memory</td></tr>
+        <tr><td>"Done" means nothing until you check it yourself</td><td>3, loop: the check</td></tr>
+        <tr><td>Retries burn budget on the same error</td><td>4, loop: feedback</td></tr>
+        <tr><td>Every step is right, but the whole thing is slow</td><td>5, graph: shape</td></tr>
+        <tr><td>One failure means rework, and everything needs you</td><td>6, graph: gates</td></tr>
+        <tr><td>The same mistake shows up every week</td><td>7, learning</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <aside class="callout callout-tip" aria-label="Best practice">
+    <svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>
+    <p class="callout-label">Best practice: design from the middle</p>
+    <p>Before you draw a graph, write the level 3 check on paper: what does "done" mean, and what code proves it? Once you can say what green means, you know which tools the harness needs to prove it, and where the graph should put its gates.</p>
+  </aside>
+</section>
+
+<!-- ============================ 5.2 CONNECTION ============================ -->
+<section id="connection" class="part" aria-labelledby="conn-h">
+  <h2 id="conn-h"><span class="secno">5.2</span>Connection: Every Earlier Unit Becomes a Part</h2>
+  <p>This unit puts the earlier layers inside one route. Unit 4's verify loop is now the <code>fix</code> node's cycle: the router sends it back with the FAILED lines until the tests pass or its three tries are used. Unit 3's walls and its ALLOW, ASK and DENY decisions come back as gates: the gate asks a person exactly when Unit 3's policy would have said ASK. Unit 2's lesson about context sets the width of every edge: each node reads only the fields it needs. And Unit 1's person in the box, who decided what happens next after every step, is now the router, written in code. You have also met graphs outside AI (Table 5.8).</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 5.8</b>What you already know, and what it becomes in an agent graph</caption>
+      <thead><tr><th scope="col">What you know</th><th scope="col">What it becomes</th></tr></thead>
+      <tbody>
+        <tr><td>A CI pipeline where a job lists the jobs it <code>needs</code></td><td>Edges: a job starts when the jobs it reads from are done</td></tr>
+        <tr><td><code>Promise.all</code> and <code>Promise.allSettled</code></td><td>Join rules: ALL and SETTLED</td></tr>
+        <tr><td>A required review before a pull request can merge</td><td>A gate: proof (green checks) plus a person's yes</td></tr>
+        <tr><td>A database transaction you can roll back, and one you can't</td><td>The price of undo, which sets the gate's tier</td></tr>
+        <tr><td>An <code>if</code>/<code>elif</code> chain that picks what happens next</td><td>The router: ordered questions about the state</td></tr>
+        <tr><td>A save file in a game</td><td>The checkpoint: <code>state.json</code> and <code>--resume</code></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Next week, in Unit 6:</strong> we build IssueBot from start to finish, adding one layer at a time, and watch each layer fix a failure the layer before it couldn't.</p>
+</section>
+
+<!-- ============================ 5.3 DEMO ============================ -->
+<section id="demo" class="part" aria-labelledby="demo-h">
+  <h2 id="demo-h"><span class="secno">5.3</span>Live Demo: One Ticket, Five Parts</h2>
+  <p>In class, we will run four short Python scripts, one step each. Issue #3 asks for a fix, an audit and a changelog line. The model never sees the tests: the scope node gets only their names, and the fix node gets only the FAILED lines that code copies from pytest.<span class="sidenote" role="note"><b>Run sheet.</b> Every command, the questions to ask the class, and troubleshooting are in <code>demo/DEMO.md</code>. The demo takes about 30 minutes and costs a few cents.</span></p>
+  <ol class="steps">
+    <li><strong>Node and edge (Parts 1 and 2).</strong> <code>step1_node_edge.py</code> prints the scope node's card and the exact system prompt and message the model reads. The model writes the plan, and <code>check_plan()</code> checks it. Then two broken plans go through the same check with no model. <em>Watch for:</em> <code>EDGE: OK</code> on the model's plan, then two <code>REJECTED</code> lines that cost no tokens.</li>
+    <li><strong>Shape, state and router (Parts 2, 3 and 4).</strong> <code>step2_shape_router.py</code> runs the early-start test, prints the waves and one state on one screen, then runs <code>route()</code> on five made-up states. No model, so it is free. <em>Watch for:</em> two <code>habit</code> arrows, fix, audit and docs together in wave 2, and the router choosing <code>fix</code> again after a failed try.</li>
+    <li><strong>Gate, join rules and pauses (Part 5).</strong> <code>step3_join_gate.py</code> runs four join rules on the same results, four changes through <code>gate_tier()</code>, and the pause drill. No model, so it is free. <em>Watch for:</em> "a fix the model labeled docs" still gets <code>CLEANUP UNDO</code>, because code labels <code>cart.py</code> as pricing; and 2 pull requests from <code>open_pr()</code>, 1 from <code>open_pr_if_missing()</code>.</li>
+    <li><strong>The whole graph (all five parts).</strong> <code>step4_issuebot_graph.py</code> runs Issue #3 and prints every part by name. At the gate, type <code>n</code>; then run it again with <code>--resume</code> and type <code>y</code>. <em>Watch for:</em> the fan-out line, a <code>HELD</code> fix try that sends fix around the cycle, <code>VERDICT: STOPPED</code> after the no, and <code>Model calls: 0</code> on the resume. After the run, <code>git diff --no-index sample_project/cart.py workspace/cart.py</code> shows the model's fix, and <code>workspace/PR-1.md</code> reports the audit finding while <code>shipping.py</code> stays unchanged.</li>
+  </ol>
+  <p>Here is Part 4, the router, from <code>graph.py</code>. Its input is the state; the model is not asked.</p>
+<pre><code class="language-python">def route(state):
+    if "scope" not in state["frozen"]:
+        return ["scope"]                                  # no plan yet
+    pending = [b for b in planned_branches(state["plan"]) if b not in state["frozen"]]
+    for b in pending:
+        if state["attempts"].get(b, 0) >= MAX_ATTEMPTS[b]:
+            return ["stop"]                               # out of tries: hand it to a person
+    if pending == ["fix"] and state["attempts"].get("fix", 0) > 0:
+        return ["fix"]                                    # a cycle: try again with the FAILED lines
+    if pending:
+        return pending                                    # a fan-out: run them at the same time
+    if "join" not in state["frozen"]:
+        return ["join"]
+    if state["approval"] is None:
+        return ["gate"]
+    if state["approval"] == "held":
+        return ["stop"]                                   # a person said no: keep the state
+    return ["pr"] if "pr" not in state["frozen"] else ["done"]</code></pre>
+  <p class="help">Simplified for the page: the full version also logs what it read, what it chose and why. It is in <code>units/05-graph/demo/graph.py</code>.</p>
+
+  <div class="panel wide" role="group" aria-labelledby="term-h">
+    <h3 class="panel-h" id="term-h"><span class="num">Interactive 5.4</span>What you'll see in the terminal</h3>
+    <p class="help">Sample runs. Steps 2 and 3 are real output (no model). Steps 1 and 4 were made with the scripted stand-in model from the offline tests, so the fix needs two tries and every kind of line appears. In class the model's words, the number of fix tries and the token counts will differ. The routes, edge checks, join and gate always come from code.</p>
+    <div class="row" role="group" aria-label="Choose a transcript">
+      <button type="button" class="btn" aria-pressed="true" data-term="s1"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 1</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s2"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 2</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s3"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 3</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s4n"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 4, answer n</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s4r"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 4 --resume, answer y</button>
+    </div>
+    <div class="terminal" id="term" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============================ 5.4 TRY IT ============================ -->
+<section id="practice" class="part" aria-labelledby="prac-h">
+  <h2 id="prac-h"><span class="secno">5.4</span>Try It: The Early-Start Test</h2>
+  <p>This is <code>edge_test()</code> and <code>waves()</code> running in your browser. Each line below is one node: its name, what it reads, and what it writes. The last line is the chain, the order you would do the jobs one after another. Change anything and watch which arrows are real, which are habits, and how many waves the work needs. Try a ticket from your own work. Nothing here is graded.</p>
+  <div class="panel wide" role="group" aria-labelledby="pg-h">
+    <h3 class="panel-h" id="pg-h"><span class="num">Interactive 5.5</span>Your graph, tested</h3>
+    <div class="cols cols-2">
+      <div>
+        <label for="pg-in" class="lbl">Nodes: <code>name: reads a, b -&gt; writes c</code></label>
+        <textarea id="pg-in" rows="10" class="field" spellcheck="false">scope: issue, code -> plan
+fix: plan, code -> fix_result
+test: plan, code -> test_result
+audit: plan, code -> audit_result
+docs: plan -> docs_result
+join: fix_result, test_result, audit_result, docs_result -> joined
+gate: plan, joined -> approval
+pr: joined, approval -> pr</textarea>
+        <label for="pg-chain" class="lbl" style="margin-top:.8rem">Chain: the order you thought of</label>
+        <input id="pg-chain" class="field" spellcheck="false" value="scope, fix, test, audit, docs, join, gate, pr">
+        <p class="help">Values that no node writes (here <code>issue</code> and <code>code</code>) are in the state from the start.</p>
+      </div>
+      <div aria-live="polite" id="pg-out"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 5.5 ASSIGNMENT ============================ -->
+<section id="assignment" class="part" aria-labelledby="asg-h">
+  <h2 id="asg-h"><span class="secno">5.5</span>Assignment 5: Draw the Graph, Then Gate It</h2>
+  <p>In this assignment you run IssueBot's graph yourself, including a stop at the gate and a resume. Then you draw the graph for a new ticket with the early-start test, and add a gate rule of your own with tests. You'll finish with a short report that you hand in on Blackboard.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 5.9</b>Assignment 5 at a glance</caption>
+      <tbody>
+        <tr><th scope="row">Time</th><td>About 2 to 3 hours.</td></tr>
+        <tr><th scope="row">You need</th><td>Python 3.10+, Git, the course repo, and the class API key from your instructor.</td></tr>
+        <tr><th scope="row">Cost</th><td>A few cents per run of step 4. Do not run steps 1 and 4 more than 5 times each. Steps 2 and 3, <code>--resume</code> and Parts B and C cost nothing.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Part A: Run the graph</h3>
+  <ol class="steps">
+    <li>Open <code>units/05-graph/demo/DEMO.md</code>.</li>
+    <li>Do setup steps 3 to 9 in <code>DEMO.md</code>. Use the class key from your instructor.</li>
+    <li>Copy <code>demo/assignment/REPORT-TEMPLATE.md</code> to a new file named <code>unit05-report.md</code>. Fill in this file as you work.</li>
+    <li>Run <code>python step1_node_edge.py</code>. Record the plan and the EDGE line.</li>
+    <li>Run <code>python step4_issuebot_graph.py</code>. At the gate, type <code>n</code>.</li>
+    <li>Record the model calls, the fan-out nodes, the number of fix tries, the gate tier and the VERDICT line.</li>
+    <li>Run <code>python step4_issuebot_graph.py --resume</code>. At the gate, type <code>y</code>.</li>
+    <li>Record the model calls and which nodes ran. Explain why.</li>
+    <li>Open <code>workspace/PR-1.md</code>. Record what the audit reported.</li>
+    <li>Run <code>git diff --no-index sample_project/shipping.py workspace/shipping.py</code>. Record whether <code>shipping.py</code> changed.</li>
+  </ol>
+
+  <h3>Part B: The early-start test on Issue #4</h3>
+  <ol class="steps">
+    <li>Read <code>demo/assignment/ISSUE-4.md</code>.</li>
+    <li>Open <code>demo/assignment/edge_test_mine.py</code>.</li>
+    <li>Add one <code>Node</code> to <code>NODES</code> for each job in Issue #4. Give each node the values it reads and the one value it writes.</li>
+    <li>Set <code>HABIT_CHAIN</code> to the order you would do the jobs one after another.</li>
+    <li>Run <code>python assignment/edge_test_mine.py</code> from the demo folder.</li>
+    <li>Paste the output into Part B of your report.</li>
+    <li>For each habit arrow, write what would break if the second node started first.</li>
+    <li>Write which nodes need a gate, which tier, and why. Use the price of undo.</li>
+  </ol>
+
+  <h3>Part C: A gate rule of your own</h3>
+  <p>Your team decides that adding or changing a package in <code>requirements.txt</code> is a security risk, because new code from outside the project can't be fully undone once it has run.</p>
+  <ol class="steps">
+    <li>Open <code>demo/graph.py</code>.</li>
+    <li>Add the label <code>"security"</code> to <code>LABELS</code>.</li>
+    <li>Add <code>"security": "NO UNDO"</code> to <code>GATE_RULES</code>.</li>
+    <li>Add a rule to <code>PATH_LABELS</code> so that <code>requirements.txt</code> gets the label <code>security</code>. Comment every line you add.</li>
+    <li>Open <code>demo/tests/test_offline.py</code>. Add one test that proves a change to <code>requirements.txt</code> labeled only <code>docs</code> by the model gets <code>NO UNDO</code>.</li>
+    <li>Add one test that proves a change to <code>CHANGELOG.md</code> alone still gets <code>ONE-CLICK UNDO</code>.</li>
+    <li>Run <code>python -m pytest tests</code> from the demo folder. Make sure every test passes.</li>
+    <li>Fill in Part C of your report.</li>
+  </ol>
+
+  <h3>What to Hand In on Blackboard</h3>
+  <ol class="steps">
+    <li>Your completed <code>unit05-report.md</code> (Parts A, B and C).</li>
+    <li>Your <code>edge_test_mine.py</code> from Part B.</li>
+    <li>Your changed <code>graph.py</code> and <code>tests/test_offline.py</code> from Part C.</li>
+  </ol>
+  <p><strong>How it's graded:</strong> Your instructor grades this in Blackboard. Your work is complete when every section of the report has your own results and answers, your Part B graph has one node per job in Issue #4, and every offline test passes with your Part C rule. If the model's run differs from the sample on this page, that's fine: record what you saw.</p>
+
+  <aside class="callout callout-info" aria-label="Key safety">
+    <svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>
+    <p class="callout-label">Key safety</p>
+    <p>Never paste the class key into your report, your code, a screenshot or a commit. If you think the key leaked, tell your instructor right away.</p>
+  </aside>
+
+  <aside class="callout callout-further" aria-label="Go further (optional)">
+    <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
+    <p class="callout-label">Go further (optional, not graded)</p>
+    <p><strong>Break a pause on purpose.</strong> In a copy of <code>step4_issuebot_graph.py</code>, make the <code>pr</code> node call <code>open_pr()</code> instead of <code>open_pr_if_missing()</code>, and add a crash right after it. Resume twice. Predict how many PR files you'll get before you look.</p>
+    <p><strong>Change the join rule.</strong> Make the join use SETTLED instead of ALL, and make the audit fail its edge check (give it a made-up evidence line in the offline test's fake reply). What does the pull request say now? Is that what a reviewer would want?</p>
+    <p><strong>Measure the fan-out.</strong> Run step 4 twice: once as written, and once with <code>max_workers=1</code> in the <code>ThreadPoolExecutor</code>. Compare the fan-out times the script prints. What does that tell you about where the time goes?</p>
+  </aside>
+</section>
+
+<!-- ============================ END MATTER ============================ -->
+<aside class="callout callout-dyk" aria-labelledby="dyk-h">
+  <svg class="ic" aria-hidden="true"><use href="#i-question"/></svg>
+  <h2 id="dyk-h" class="callout-label">Did you know?</h2>
+  <p>Euler's answer to the bridge puzzle was no: there is no walk that crosses each of Königsberg's seven bridges exactly once. A walk like that needs every piece of land, except perhaps the start and the end, to touch an even number of bridges, and all four pieces of land touched an odd number. The city is now Kaliningrad, Russia. Two of the seven bridges were destroyed by bombing in World War II and two more were later replaced by a highway, so the puzzle has a different answer today.</p>
+</aside>
+
+<section class="takeaway" aria-labelledby="key-h">
+  <h2 id="key-h">The Key Takeaway</h2>
+  <p>A graph is the route the work follows, written in code: nodes do one job each, edges carry checked data only where a real dependency exists, state keeps what passed so a pause costs nothing, the router picks the next step the same way every run, and gates ask for proof or a person's yes in proportion to the price of undo.</p>
+</section>
+
+<section aria-labelledby="more-h">
+  <h2 id="more-h">For More Information</h2>
+  <ul class="reading">
+    <li><a href="https://www.anthropic.com/research/building-effective-agents">Anthropic: Building effective agents</a><span class="desc">The source of Table 5.1's pattern names: prompt chaining, routing, parallelization, orchestrator-workers and evaluator-optimizer, each with a diagram. Read it to see how the company behind Claude decides between a workflow and an agent.</span></li>
+    <li><a href="https://www.anthropic.com/engineering/multi-agent-research-system">Anthropic: How we built our multi-agent research system</a><span class="desc">The "for" side of this unit's multi-agent debate, with the token numbers. Useful for its honest list of what went wrong while they built it.</span></li>
+    <li><a href="https://cognition.com/blog/multi-agents-working">Cognition: Multi-agents: what's actually working</a><span class="desc">The "carefully" side: why parallel agents that all write code conflict, and the one-writer patterns that do work (April 2026).</span></li>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">LangGraph docs: Interrupts</a><span class="desc">How a popular graph library pauses for a person and resumes, including the warning that the paused node runs again from its start. This is the real-world version of Figure 5.10.</span></li>
+    <li><a href="https://x.com/seeconvm/status/2120230075496853684">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><span class="desc">Sections 7 and 8 cover this unit: the five parts, the four shapes, join rules, gates by the price of undo, pauses, the multi-agent numbers and the 7-level ladder.</span></li>
+  </ul>
+</section>
+</main>
+</div>
+
+<footer>
+  Mid-State Technical College · The Full Agent Stack · Unit 5 of 9. Course structure based on seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack in One Course" (Nov 10, 2026). Explanations, examples and code are original to this course.
+</footer>
+</div>
+
+<script>
+if (window.hljs) hljs.highlightAll();
+
+/* Escape text before it goes into innerHTML. */
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* A group of toggle buttons where exactly one is pressed. */
+function pressGroup(buttons, onPick) {
+  buttons.forEach(b => b.addEventListener('click', () => {
+    buttons.forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    onPick(b);
+  }));
+}
+
+/* ---------------------------------------------------------------
+   Interactive 5.1 - the router. A copy of route() in graph.py,
+   run on the same made-up states as demo step 2.
+   --------------------------------------------------------------- */
+(function router() {
+  const MAX = { scope: 2, fix: 3, audit: 2, docs: 2 };
+  const PLAN_BRANCHES = ['fix', 'audit', 'docs'];
+  const S = {
+    start:   { frozen: [], attempts: {}, approval: null, plan: false },
+    planned: { frozen: ['scope'], attempts: { scope: 1 }, approval: null, plan: true },
+    fixfail: { frozen: ['scope', 'audit', 'docs'], attempts: { scope: 1, fix: 1, audit: 1, docs: 1 }, approval: null, plan: true },
+    fixout:  { frozen: ['scope', 'audit', 'docs'], attempts: { scope: 1, fix: 3, audit: 1, docs: 1 }, approval: null, plan: true },
+    joined:  { frozen: ['scope', 'audit', 'docs', 'fix', 'join'], attempts: { scope: 1, fix: 2, audit: 1, docs: 1 }, approval: null, plan: true },
+    held:    { frozen: ['scope', 'audit', 'docs', 'fix', 'join'], attempts: { scope: 1, fix: 2, audit: 1, docs: 1 }, approval: 'held', plan: true }
+  };
+  // Same questions, same order as route().
+  function route(s) {
+    if (!s.frozen.includes('scope')) return [['scope'], 'plan: none', 'there is no plan yet'];
+    const pending = PLAN_BRANCHES.filter(b => !s.frozen.includes(b));
+    const read = `plan asks for fix, audit, docs; frozen: ${s.frozen.join(', ')}`;
+    for (const b of pending) if ((s.attempts[b] || 0) >= MAX[b]) return [['stop'], read, `${b} failed ${s.attempts[b]} times: hand it to a person`];
+    if (pending.length === 1 && pending[0] === 'fix' && (s.attempts.fix || 0) > 0)
+      return [['fix'], `${read}; fix try ${s.attempts.fix} failed`, 'the tests still fail: run fix again with the FAILED lines: a cycle'];
+    if (pending.length) return [pending, read, "none of these reads another's output, so they run in parallel: a fan-out"];
+    if (!s.frozen.includes('join')) return [['join'], read, 'every branch is back: combine them'];
+    if (s.approval === null) return [['gate'], 'joined: ok; labels: pricing, docs', 'the change needs its gate before it ships'];
+    if (s.approval === 'held') return [['stop'], 'approval: held', 'a person said no at the gate: stop and keep the state'];
+    return [['pr'], 'approval: approved', 'the gate passed: write the pull request'];
+  }
+  const stateBox = document.getElementById('rt-state'), out = document.getElementById('rt-out');
+  function show(k) {
+    const s = S[k];
+    stateBox.textContent = `plan      ${s.plan ? '{fix: cart.py, audits: [shipping.py], docs: true}' : 'null'}\nfrozen    [${s.frozen.join(', ')}]\nattempts  ${JSON.stringify(s.attempts)}\napproval  ${s.approval}`;
+    const [chosen, read, why] = route(s);
+    out.textContent = `Part 4 ROUTER read:  ${read}\nPart 4 ROUTER chose: ${chosen.join(', ')}\nPart 4 ROUTER why:   ${why}`;
+  }
+  pressGroup([...document.querySelectorAll('[data-rt]')], b => show(b.dataset.rt));
+  show('start');
+})();
+
+/* ---------------------------------------------------------------
+   Interactive 5.2 - the gate. A copy of gate_tier() in graph.py.
+   --------------------------------------------------------------- */
+(function gateTier() {
+  const TIERS = ['ONE-CLICK UNDO', 'CLEANUP UNDO', 'NO UNDO'];
+  const NEEDS = { 'ONE-CLICK UNDO': 'green checks; it ships by itself', 'CLEANUP UNDO': "green checks and one person's yes", 'NO UNDO': 'a person signs; no score can pass it' };
+  const RULES = { docs: 'ONE-CLICK UNDO', tests: 'ONE-CLICK UNDO', pricing: 'CLEANUP UNDO', auth: 'CLEANUP UNDO', data: 'NO UNDO' };
+  const PATHS = [['test_', 'tests'], ['CHANGELOG', 'docs'], ['cart.py', 'pricing'], ['shipping.py', 'pricing'], ['auth', 'auth'], ['migrations', 'data']];
+  const out = document.getElementById('gt-out');
+  function update() {
+    const model = [...document.querySelectorAll('[data-lab]:checked')].map(c => c.dataset.lab);
+    const files = [...document.querySelectorAll('[data-file]:checked')].map(c => c.dataset.file);
+    const fromFiles = files.map(f => (PATHS.find(([p]) => f.includes(p)) || [])[1]).filter(Boolean);
+    const labels = [...new Set([...model, ...fromFiles])].sort();
+    let tier = 'ONE-CLICK UNDO';
+    labels.forEach(l => { if (TIERS.indexOf(RULES[l]) > TIERS.indexOf(tier)) tier = RULES[l]; });
+    const raised = fromFiles.filter(l => !model.includes(l));
+    const cls = tier === 'ONE-CLICK UNDO' ? 'v-ok' : tier === 'CLEANUP UNDO' ? 'v-ask' : 'v-bad';
+    out.innerHTML = `labels from the model: ${esc(model.join(', ') || 'none')}\nlabels from the files: ${esc([...new Set(fromFiles)].join(', ') || 'none')}` +
+      (raised.length ? `   (code added: ${esc([...new Set(raised)].join(', '))})` : '') +
+      `\n\n<span class="verdict ${cls}">${tier}</span>  needs: ${esc(NEEDS[tier])}`;
+  }
+  document.querySelectorAll('[data-lab], [data-file]').forEach(c => c.addEventListener('change', update));
+  update();
+})();
+
+/* ---------------------------------------------------------------
+   Interactive 5.3 - join rules. A copy of join() in graph.py.
+   --------------------------------------------------------------- */
+(function joinRules() {
+  const names = ['fix', 'audit', 'docs'];
+  const start = { fix: 'ok', audit: 'fail', docs: 'timeout' };
+  const box = document.getElementById('jn-in'), out = document.getElementById('jn-out');
+  box.innerHTML = names.map(n => `<div class="seg"><label class="name" for="jn-${n}">${n}</label>
+    <select id="jn-${n}" class="field">${['ok', 'fail', 'timeout'].map(v => `<option${v === start[n] ? ' selected' : ''}>${v}</option>`).join('')}</select></div>`).join('') +
+    `<div class="seg"><label class="name" for="jn-k">QUORUM k</label><select id="jn-k" class="field"><option>1</option><option selected>2</option><option>3</option></select></div>`;
+  function update() {
+    const st = Object.fromEntries(names.map(n => [n, document.getElementById('jn-' + n).value]));
+    const k = +document.getElementById('jn-k').value;
+    const ok = names.filter(n => st[n] === 'ok').length;
+    const gaps = names.filter(n => st[n] !== 'ok').map(n => `${n} ${st[n]}`).join(', ') || 'none';
+    const rows = [
+      ['ALL', ok === 3, `${ok} of 3 ok; ALL needs every one`],
+      ['ANY', ok >= 1, `${ok} of 3 ok; ANY needs one`],
+      ['QUORUM', ok >= k, `${ok} of 3 ok; QUORUM needs ${k}`],
+      ['SETTLED', true, `kept every result; gaps: ${gaps}`]
+    ];
+    out.innerHTML = rows.map(([r, p, why]) => `${r.padEnd(8)} <span class="verdict ${p ? 'v-ok' : 'v-bad'}">${p ? 'PASS' : 'FAIL'}</span>  ${esc(why)}`).join('\n');
+  }
+  box.addEventListener('change', update);
+  update();
+})();
+
+/* ---------------------------------------------------------------
+   Interactive 5.5 - the early-start test. A copy of edge_test()
+   and waves() in graph.py, run on what you type.
+   --------------------------------------------------------------- */
+(function playground() {
+  const input = document.getElementById('pg-in'), chainIn = document.getElementById('pg-chain'), out = document.getElementById('pg-out');
+  function parse() {
+    const nodes = {}, errors = [];
+    input.value.split('\n').map(l => l.trim()).filter(Boolean).forEach((line, i) => {
+      const m = line.match(/^([\w-]+)\s*:\s*(.*?)\s*->\s*([\w-]+)\s*$/);
+      if (!m) { errors.push(`line ${i + 1}: write it as name: reads a, b -> writes c`); return; }
+      nodes[m[1]] = { reads: m[2].split(',').map(s => s.trim()).filter(Boolean), writes: m[3] };
+    });
+    return { nodes, errors };
+  }
+  function update() {
+    const { nodes, errors } = parse();
+    const chain = chainIn.value.split(',').map(s => s.trim()).filter(Boolean);
+    let html = '';
+    if (errors.length) html += `<p class="help">${errors.map(esc).join('<br>')}</p>`;
+    // The early-start test on each arrow of the chain.
+    const rows = [];
+    let habits = 0;
+    for (let i = 0; i + 1 < chain.length; i++) {
+      const a = nodes[chain[i]], b = nodes[chain[i + 1]];
+      if (!a || !b) { rows.push(`${esc(chain[i])} -> ${esc(chain[i + 1])}   (unknown node)`); continue; }
+      const real = b.reads.includes(a.writes);
+      if (!real) habits++;
+      rows.push(`${esc(chain[i]).padStart(7)} -> ${esc(chain[i + 1]).padEnd(7)} ${real ? 'real: reads ' + esc(a.writes) : '<b>habit</b>: reads nothing from ' + esc(chain[i])}`);
+    }
+    html += `<p class="col-h">The early-start test on your chain</p><div class="readout">${rows.join('\n') || '(add at least two nodes to the chain)'}</div>`;
+    // The waves: a topological sort, as in waves().
+    const names = Object.keys(nodes), placed = new Set(), waves = [];
+    while (placed.size < names.length) {
+      const ready = names.filter(n => !placed.has(n) && names.every(m => placed.has(m) || m === n || !nodes[n].reads.includes(nodes[m].writes)));
+      if (!ready.length) { html += '<p class="help">These nodes depend on each other in a circle, so no order works. Check what each one reads and writes.</p>'; break; }
+      waves.push(ready); ready.forEach(n => placed.add(n));
+    }
+    html += `<p class="col-h" style="margin-top:1rem">Waves (one wave runs at the same time)</p><div class="waves">${waves.map((w, i) => `<div class="wave"><b>wave ${i + 1}</b>${w.map(esc).join('<br>')}</div>`).join('')}</div>`;
+    html += `<p class="tok-count">${habits} habit arrow${habits === 1 ? '' : 's'}. The chain takes ${chain.length} steps in a row; the graph takes ${waves.length} wave${waves.length === 1 ? '' : 's'}.</p>`;
+    out.innerHTML = html;
+  }
+  input.addEventListener('input', update); chainIn.addEventListener('input', update);
+  update();
+})();
+
+const T = {
+"s1": [
+" $ python step1_node_edge.py",
+" ======================================================================",
+" Part 1 NODE: the scope node, and the exact input the model reads",
+" ======================================================================",
+" Part 1 NODE:  scope (model work)",
+"   job:    turn the issue into a plan",
+"   reads:  issue, files, tests",
+"   writes: plan",
+" --- system prompt ---",
+" NODE: scope",
+" You plan the work for one issue in a small Python project. Answer with one JSON",
+" object and nothing else. Keys:",
+"   \"summary\":  one sentence that says what is wrong",
+"   \"fix\":      {\"file\": the one file to change, \"test_first\": the name of the",
+"               existing test that fails because of the bug}, or null",
+"   \"audits\":   a list of files to read and report on without changing them, or []",
+"   \"docs\":     true if the issue asks for a changelog line, else false",
+"   \"labels\":   what the change touches, chosen only from: docs, tests, pricing, auth, data",
+" --- message ---",
+" ISSUE.md:",
+" # Issue #3: Coupon charges the discount instead of taking it off",
+" **Reported by:** the support team, for the 1.4 release",
+" 1. A customer used a 10% off coupon on a $50.00 order. Checkout charged",
+"    **$5.00**. It should have charged **$45.00**. Please fix this.",
+" 2. Members get a percent off shipping too. Please check whether the shipping",
+"    code makes the same mistake. Don't change it in this ticket: just tell us.",
+" 3. Add a line about the fix to `CHANGELOG.md` so it goes into the 1.4 notes.",
+" Files in the project:",
+" - CHANGELOG.md",
+" - ISSUE.md",
+" - README.md",
+" - cart.py",
+" - shipping.py",
+" - test_cart.py",
+" Tests in test_cart.py:",
+" - test_ten_percent_coupon",
+" - test_bad_percent_is_rejected",
+" - test_subtotal_rounds_to_cents",
+" - test_tax_is_a_percent",
+" ======================================================================",
+" MODEL WORK: the scope node's output (the plan)",
+" ======================================================================",
+" {",
+"   \"summary\": \"apply_discount returns the discount instead of the new total.\",",
+"   \"fix\": {",
+"     \"file\": \"cart.py\",",
+"     \"test_first\": \"test_ten_percent_coupon\"",
+"   },",
+"   \"audits\": [",
+"     \"shipping.py\"",
+"   ],",
+"   \"docs\": true,",
+"   \"labels\": [",
+"     \"pricing\",",
+"     \"docs\"",
+"   ]",
+" }",
+" ======================================================================",
+" Part 2 EDGE: scope -> fix, audit, docs. CODE WORK: check the plan",
+" ======================================================================",
+"+EDGE: OK - the plan has every key, real files, a real test and known labels",
+" ======================================================================",
+" Part 2 EDGE: two broken plans, same check, no model",
+" ======================================================================",
+"-no test_first             EDGE: REJECTED - fix needs both file and test_first",
+"-a file that isn't there   EDGE: REJECTED - fix.file is not a code file in the project: checkout.py; unknown label: money",
+" A rejected plan stops here. The fix, audit and docs nodes never run, so no tokens are spent on them.",
+"~Model calls: 1   tokens in: 500   tokens out: 60   (sample numbers)"
+],
+"s2": [
+" $ python step2_shape_router.py",
+" ======================================================================",
+" Part 2 EDGE: the early-start test on the order someone first thought of",
+" ======================================================================",
+"   scope -> fix -> audit -> docs -> join -> gate -> pr",
+"    scope -> fix    real: fix reads plan",
+"-     fix -> audit  habit: audit reads nothing from fix",
+"-   audit -> docs   habit: docs reads nothing from audit",
+"     docs -> join   real: join reads docs_result",
+"     join -> gate   real: gate reads joined",
+"     gate -> pr     real: pr reads approval",
+" ======================================================================",
+" Part 2 EDGE: the waves (nodes in one wave can run at the same time)",
+" ======================================================================",
+"   wave 1: scope",
+"   wave 2: fix, audit, docs",
+"   wave 3: join",
+"   wave 4: gate",
+"   wave 5: pr",
+"   The chain takes 7 steps in a row. The graph takes 5 waves.",
+" ======================================================================",
+" Part 3 STATE: the state after 'fix failed once', on one screen",
+" ======================================================================",
+"   issue         \"# Issue #3: Coupon charges the discount instead of taking it off\"",
+"   files         [\"CHANGELOG.md\", \"ISSUE.md\", \"README.md\", \"cart.py\", \"shipping.py\", \"test_cart.py\"]",
+"   tests         [\"test_ten_percent_coupon\", \"test_bad_percent_is_rejected\", \"test_subtotal_rounds_to_cents\", \"test_tax_is_a_percent\"]",
+"   plan          {\"summary\": \"apply_discount returns the discount instead of the new total.\", \"fix\": {\"file\": \"cart.py\", \"test_first\": \"test_ten_percent_coupon\"}, \"audits\": [\"shipping.py\"], \"docs\": true, \"labels\": [\"pricing\", \"docs\"]}",
+"   results       {\"fix\": {\"status\": \"fail\", \"output\": {\"passed\": false}}}",
+"   attempts      {\"scope\": 1, \"fix\": 1, \"audit\": 1, \"docs\": 1}",
+"   frozen        [\"scope\", \"audit\", \"docs\"]",
+"   fix_feedback  [\"FAILED test_cart.py::test_ten_percent_coupon - assert 4.5 == 45.0\"]",
+"   approval      null",
+"   pr            null",
+" ======================================================================",
+" Part 4 ROUTER: route() on five made-up states (no model)",
+" ======================================================================",
+" start",
+"   read:  plan: none",
+"   chose: scope",
+"   why:   there is no plan yet",
+" plan written",
+"   read:  plan asks for fix, audit, docs; frozen: scope",
+"   chose: fix, audit, docs",
+"   why:   none of these reads another's output, so they run in parallel: a fan-out",
+" fix failed once",
+"   read:  plan asks for fix, audit, docs; frozen: scope, audit, docs; fix try 1 failed",
+"   chose: fix",
+"   why:   the tests still fail: run fix again with the FAILED lines: a cycle",
+" fix failed 3 times",
+"   read:  plan asks for fix, audit, docs; frozen: scope, audit, docs",
+"-  chose: stop",
+"   why:   fix failed 3 times: hand it to a person",
+" branches joined",
+"   read:  joined: ok; labels: pricing, docs",
+"   chose: gate",
+"   why:   the change needs its gate before it ships",
+"~No model was called. Step 4 calls route() after every node and prints the same three lines."
+],
+"s3": [
+" $ python step3_join_gate.py",
+" ======================================================================",
+" JOIN RULES: the same three branches, four rules",
+" ======================================================================",
+"   branches: fix ok, audit fail, docs timeout",
+"-  ALL      FAIL  1 of 3 ok; ALL needs every one",
+"+  ANY      PASS  1 of 3 ok; ANY needs one",
+"-  QUORUM   FAIL  1 of 3 ok; QUORUM needs 2",
+"+  SETTLED  PASS  kept every result; gaps: audit fail, docs timeout",
+" ======================================================================",
+" Part 5 GATE: the price of undo sets what a change needs",
+" ======================================================================",
+" a changelog line only",
+"   model labels: docs   files: CHANGELOG.md",
+"   labels used:  docs   -> ONE-CLICK UNDO: green checks; it ships by itself",
+" the coupon fix",
+"   model labels: pricing, docs   files: CHANGELOG.md, cart.py",
+"   labels used:  docs, pricing   -> CLEANUP UNDO: green checks and one person's yes",
+" a fix the model labeled docs",
+"   model labels: docs   files: cart.py",
+"   labels used:  docs, pricing   -> CLEANUP UNDO: green checks and one person's yes",
+" a data migration",
+"   model labels: data   files: migrations/0004_prices.py",
+"   labels used:  data   -> NO UNDO: a person signs; no score can pass it",
+" ======================================================================",
+" PAUSE-SAFE: a PR node pauses after its side effect, then resumes",
+" ======================================================================",
+"-  open_pr()              then pause, then resume -> 2 pull request(s): PR-1.md, PR-2.md",
+"+  open_pr_if_missing()   then pause, then resume -> 1 pull request(s): PR-1.md",
+"~No model was called. Step 4 uses join(..., 'ALL'), gate() and open_pr_if_missing()."
+],
+"s4n": [
+" $ python step4_issuebot_graph.py",
+" ======================================================================",
+" IssueBot's graph for Issue #3",
+" ======================================================================",
+" Part 3 STATE: new; the issue, the file names and the test names are in it",
+" Part 4 ROUTER read:  plan: none",
+" Part 4 ROUTER chose: scope",
+" Part 4 ROUTER why:   there is no plan yet",
+" Part 1 NODE scope (model): fix cart.py until test_ten_percent_coupon passes; audit shipping.py; docs yes; labels pricing, docs",
+" Part 2 EDGE scope -> fix, audit, docs: OK",
+" Part 3 STATE: saved state.json; frozen: scope",
+" Part 4 ROUTER read:  plan asks for fix, audit, docs; frozen: scope",
+" Part 4 ROUTER chose: fix, audit, docs",
+" Part 4 ROUTER why:   none of these reads another's output, so they run in parallel: a fan-out",
+" (fan-out: fix, audit, docs ran at the same time: 3.1s; one after another: about 7.8s)",
+" Part 1 NODE fix (model), try 1: 1 test(s) still fail",
+"     FAILED test_cart.py::test_ten_percent_coupon - assert 40.0 == 45.0",
+"-Part 2 EDGE fix -> join: HELD - the tests fail; the router decides what is next",
+" Part 1 NODE audit (model): shipping.py: same mistake in member_shipping: return round(discount, 2)",
+"+Part 2 EDGE audit -> join: OK",
+" Part 1 NODE docs (model): - Fixed: a percent-off coupon now takes the discount off the total (Issue #3).",
+"+Part 2 EDGE docs -> join: OK",
+" Part 3 STATE: saved state.json; frozen: scope, audit, docs",
+" Part 4 ROUTER read:  plan asks for fix, audit, docs; frozen: scope, audit, docs; fix try 1 failed",
+" Part 4 ROUTER chose: fix",
+" Part 4 ROUTER why:   the tests still fail: run fix again with the FAILED lines: a cycle",
+"+Part 1 NODE fix (model), try 2: the tests pass",
+"+Part 2 EDGE fix -> join: OK",
+" Part 3 STATE: saved state.json; frozen: scope, audit, docs, fix",
+" Part 4 ROUTER read:  plan asks for fix, audit, docs; frozen: scope, audit, docs, fix",
+" Part 4 ROUTER chose: join",
+" Part 4 ROUTER why:   every branch is back: combine them",
+"+JOIN (ALL): PASS - 3 of 3 ok; ALL needs every one",
+" Part 3 STATE: saved state.json; frozen: scope, audit, docs, fix, join",
+" Part 4 ROUTER read:  joined: ok; labels: pricing, docs",
+" Part 4 ROUTER chose: gate",
+" Part 4 ROUTER why:   the change needs its gate before it ships",
+" Part 5 GATE: files changed: CHANGELOG.md, cart.py",
+"?CLEANUP UNDO needs green checks and one person's yes. Approve? [y/N] n",
+" Part 5 GATE: labels docs, pricing -> CLEANUP UNDO: green checks and one person's yes",
+"-Part 5 GATE: evidence: tests '4 passed in 0.00s'; decision: HELD (a person said no)",
+" Part 3 STATE: saved state.json; frozen: scope, audit, docs, fix, join",
+" Part 4 ROUTER read:  approval: held",
+"-Part 4 ROUTER chose: stop",
+" Part 4 ROUTER why:   a person said no at the gate: stop and keep the state",
+" ======================================================================",
+" VERDICT, from code",
+" ======================================================================",
+"-VERDICT: STOPPED - a person said no at the gate: stop and keep the state (tests: 4 passed in 0.00s)",
+" The state is saved. Run with --resume to carry on; frozen nodes will not run again.",
+" See the change:  git diff --no-index sample_project/cart.py workspace/cart.py",
+"~Model calls: 5   tokens in: 2,900   tokens out: 300   (sample numbers)"
+],
+"s4r": [
+" $ python step4_issuebot_graph.py --resume",
+" ======================================================================",
+" IssueBot's graph for Issue #3 (resumed)",
+" ======================================================================",
+" Part 3 STATE: loaded state.json; frozen: scope, audit, docs, fix, join",
+" Part 4 ROUTER read:  joined: ok; labels: pricing, docs",
+" Part 4 ROUTER chose: gate",
+" Part 4 ROUTER why:   the change needs its gate before it ships",
+" Part 5 GATE: files changed: CHANGELOG.md, cart.py",
+"?CLEANUP UNDO needs green checks and one person's yes. Approve? [y/N] y",
+" Part 5 GATE: labels docs, pricing -> CLEANUP UNDO: green checks and one person's yes",
+"+Part 5 GATE: evidence: tests '4 passed in 0.00s'; decision: APPROVED (a person said yes)",
+" Part 3 STATE: saved state.json; frozen: scope, audit, docs, fix, join",
+" Part 4 ROUTER read:  approval: approved",
+" Part 4 ROUTER chose: pr",
+" Part 4 ROUTER why:   the gate passed: write the pull request",
+" PR: PR-1.md (open_pr_if_missing: safe to run twice)",
+" Part 3 STATE: saved state.json; frozen: scope, audit, docs, fix, join, pr",
+" Part 4 ROUTER read:  pr: PR-1.md",
+" Part 4 ROUTER chose: done",
+" Part 4 ROUTER why:   every node is frozen",
+" ======================================================================",
+" VERDICT, from code",
+" ======================================================================",
+"+VERDICT: PR READY - PR-1.md (tests: 4 passed in 0.00s)",
+" See the change:  git diff --no-index sample_project/cart.py workspace/cart.py",
+"~Model calls: 0   tokens in: 0   tokens out: 0   (sample numbers)"
+]
+};
+
+/* ---------------------------------------------------------------
+   Interactive 5.4 - terminal transcripts. The first character of
+   each line is a marker: + good, - stopped or rejected, ? the gate's
+   question, ~ dim. The words (OK, REJECTED, HELD) stay, so color is
+   never the only signal.
+   --------------------------------------------------------------- */
+(function terminal() {
+  const term = document.getElementById('term');
+  const CLS = { '+': 'ok', '-': 'bad', '?': 'ask', '~': 'dim' };
+  function show(id) {
+    term.innerHTML = T[id].map(line => {
+      const c = CLS[line[0]], body = esc(line.slice(1));
+      return c ? `<span class="${c}">${body}</span>` : body;
+    }).join('\n');
+  }
+  pressGroup([...document.querySelectorAll('[data-term]')], b => show(b.dataset.term));
+  show('s1');
+})();
+</script>
+</body>
+</html>
