@@ -5,7 +5,7 @@ listed on the lesson page.
 
 **Name:**
 
-## Part A: move a rule from a wish to a wall
+## Part A: move a rule from the prompt into code
 
 1. The rule I picked, as a sentence someone might write in a prompt:
 

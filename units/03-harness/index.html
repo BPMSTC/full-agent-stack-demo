@@ -525,28 +525,132 @@
     <div class="jobdetail" id="jobdetail" aria-live="polite"></div>
   </div>
 
-  <h3>Job 1: Turn the Wish into a Contract</h3>
-  <p>"Fix issue 1" is a wish. Nothing in it says when you are finished. A <dfn>contract</dfn> is the same request written so a program can check it: a goal, the limits, the files that may change, the test that proves the fix, and a list of "done when" conditions. Without one, an agent can quietly solve an easier problem and still say "done."</p>
+  <h3>Job 1: Write the Request as a Contract</h3>
+  <p>A <dfn>contract</dfn> is the request rewritten as a small JSON file with five fields. <code>goal</code> says what must be true when the work is finished. <code>constraints</code> lists limits the fix must respect. <code>files_to_change</code> lists the only files the agent may edit. <code>test_first</code> names the test that proves the bug is fixed. <code>done_when</code> lists the conditions code will check at the end. A bug report such as "the coupon is wrong" has no finish line a program can test. The contract adds one.</p>
   <figure>
 <pre><code class="language-json">{
   "goal": "A percent-off coupon takes the discount off the total: 10% off $50.00 gives $45.00.",
-  "constraints": ["public function names stay the same", "no changes to migrations/"],
+  "constraints": ["public function names and arguments stay the same",
+                  "no changes to migrations/ or config.local.ini",
+                  "round money to cents with round(x, 2)"],
   "files_to_change": ["cart.py"],
   "test_first": "test_ten_percent_coupon",
-  "done_when": ["test_ten_percent_coupon passes", "the full suite passes",
+  "done_when": ["test_ten_percent_coupon passes", "the full test suite passes",
                 "only files in files_to_change were changed"]
 }</code></pre>
-    <figcaption><span class="fignum">Figure 3.5</span>IssueBot's contract for the coupon bug. The model writes it from the bug report; code checks that every file is real, the test exists, and nothing off limits is on the list. It is stored outside the folder the agent can edit, so the agent cannot rewrite its own finish line.</figcaption>
+    <figcaption><span class="fignum">Figure 3.5</span>IssueBot's contract for the coupon bug, saved as <code>workspace/contract.json</code>.</figcaption>
   </figure>
-  <p>Anthropic's harness for long-running coding agents made this physical. The first session writes a feature list in JSON with every feature marked as not passing, and later sessions may change only that one true-or-false field. They chose JSON on purpose, because the model was less likely to rewrite a JSON file than a Markdown one.</p>
+  <p>In IssueBot, the model writes the contract from the bug report (demo step 1). Then code checks it: every file in <code>files_to_change</code> must exist, the <code>test_first</code> test must exist, and no test file may be on the list. The file is saved in <code>workspace/</code>, outside the project folder, so the agent's tools cannot reach it to change its own finish line. Figure 3.4 shows the contract used twice: walls read <code>files_to_change</code> during the run, and the final check reads <code>done_when</code> at the end. Anthropic's harness for long-running coding agents does the same thing with a JSON feature list, where later sessions may change only a true-or-false "passes" field.</p>
 
-  <h3>Job 2: Give the Agent a Map, Not a Manual</h3>
-  <p>An agent dropped into an unfamiliar project wastes its first many tool calls just finding its way around. A <dfn>map</dfn> is a short file at the project root, often named <code>AGENTS.md</code> or <code>CLAUDE.md</code>, that says what the project is, how to run its tests, where things live, and which rules are not obvious from the code. Keep it short: a map points to files, it does not repeat them. A long manual fills the context window (Unit 2) before the work starts. IssueBot's sample project has a five-line map, and the harness reads it into the first message with <code>read_map()</code>.</p>
+  <h3>Job 2: Give the Agent a Map of the Project</h3>
+  <p>A <dfn>map</dfn> is a short file at the project root that tells the agent where things are. It is usually Markdown, named <code>AGENTS.md</code> or <code>CLAUDE.md</code>. Here is the complete map for IssueBot's sample shop:</p>
+  <figure>
+<pre><code class="language-markdown"># Tiny Shop: map for agents
 
-  <h3>Job 3: Build Tools Like a User Interface for the Model</h3>
-  <p>A <dfn>tool</dfn>, as you saw in Unit 1, is a function the model can ask the harness to run. The model only ever sees what the tool sends back, so a tool's output is its user interface. Good tools have specific names, return only the useful fields, cap their size, and when something fails, say what went wrong and what to try next. Anthropic reported that when their model kept breaking relative file paths, they changed the tool to require absolute paths, and the mistakes stopped without touching the prompt.</p>
-  <p>For IssueBot, the most important tool is the test runner. Interactive 3.2 shows the same test run reported two ways.</p>
+1. What this is: a small online shop in plain Python (no extra packages).
+2. How to test: `python -m pytest -q` from this folder.
+3. Where things live: `cart.py` (prices, coupons), `shipping.py`, `inventory.py`, tests in `test_*.py`.
+4. Not obvious from the code: money is a float in dollars, rounded to cents with `round(x, 2)`.
+5. Off limits: `migrations/` (schema changes need a human) and `config.local.ini` (local secrets).</code></pre>
+    <figcaption><span class="fignum">Figure 3.6</span><code>demo/sample_project/AGENTS.md</code>, all of it. Five lines: what the project is, how to test it, where things live, one rule the code does not show, and what is off limits.</figcaption>
+  </figure>
+  <p>"Map, not a manual" is about size and job, not file type. Both are usually Markdown. A <strong>map</strong> is an index: a few lines that point to files. A <strong>manual</strong> copies the details into one long document, often hundreds of lines. The harness sends the map to the model on every call, so every line costs tokens on every call. A short map stays cheap. When the agent needs details, it opens the file the map points to. On a large project, use one short map per folder instead of one long file at the root.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 760 320" role="img" aria-labelledby="map-t map-d">
+      <title id="map-t">Each line of the map points to part of the project</title>
+      <desc id="map-d">Left: the five lines of AGENTS.md. Right: the project folder. Line 2, how to test, points to the three test files. Line 3, where things live, points to cart.py, shipping.py and inventory.py. Line 5, off limits, points in red to migrations and config.local.ini. Lines 1 and 4 are facts with no arrow. ISSUE.md and README.md have no arrow; the agent opens them only if it needs them.</desc>
+      <defs><marker id="map-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#16191f"/></marker><marker id="map-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#be123c"/></marker></defs>
+      <g font-family="Overpass, sans-serif" font-weight="800" font-size="14" fill="#4a5160" letter-spacing="1">
+        <text x="20" y="16">AGENTS.MD (5 LINES)</text>
+        <text x="470" y="16">THE PROJECT FOLDER</text>
+      </g>
+      <g fill="#ffffff" stroke="#15803d" stroke-width="2">
+        <rect x="20" y="25" width="300" height="46" rx="8"/><rect x="20" y="77" width="300" height="46" rx="8"/>
+        <rect x="20" y="129" width="300" height="46" rx="8"/><rect x="20" y="181" width="300" height="46" rx="8"/>
+        <rect x="20" y="233" width="300" height="46" rx="8" stroke="#be123c"/>
+      </g>
+      <g font-family="Overpass, sans-serif" font-weight="700" font-size="14.5" fill="#16191f">
+        <text x="32" y="44">1 What this is</text><text x="32" y="96">2 How to test</text>
+        <text x="32" y="148">3 Where things live</text><text x="32" y="200">4 Not obvious from the code</text>
+        <text x="32" y="252" fill="#9f1239">5 Off limits</text>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="12" fill="#4a5160">
+        <text x="32" y="63">small shop, plain Python</text><text x="32" y="115">python -m pytest -q</text>
+        <text x="32" y="167">cart.py, shipping.py, ...</text><text x="32" y="219">money: float, round(x, 2)</text>
+        <text x="32" y="271">migrations/, config.local.ini</text>
+      </g>
+      <!-- the folder -->
+      <g font-family="IBM Plex Mono, monospace" font-size="13" fill="#16191f">
+        <text x="480" y="44" font-weight="700" fill="#15803d">AGENTS.md  (the map)</text>
+        <text x="480" y="78">test_cart.py</text><text x="480" y="100">test_shipping.py</text><text x="480" y="122">test_inventory.py</text>
+        <text x="480" y="160">cart.py</text><text x="480" y="182">shipping.py</text><text x="480" y="204">inventory.py</text>
+        <text x="480" y="242" fill="#9f1239">migrations/001_create_orders.sql</text><text x="480" y="264" fill="#9f1239">config.local.ini</text>
+        <text x="480" y="302" fill="#4a5160">ISSUE.md  README.md</text>
+      </g>
+      <g fill="none" stroke-width="2">
+        <path d="M470 68 H462 V127 H470" stroke="#16191f"/><path d="M470 150 H462 V209 H470" stroke="#16191f"/><path d="M470 232 H462 V269 H470" stroke="#be123c"/>
+        <path d="M320 100 C390 100 400 97 458 97" stroke="#16191f" marker-end="url(#map-a)"/>
+        <path d="M320 152 C390 152 400 180 458 180" stroke="#16191f" marker-end="url(#map-a)"/>
+        <path d="M320 256 C390 256 400 251 458 251" stroke="#be123c" marker-end="url(#map-r)"/>
+      </g>
+      <text x="480" y="318" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" fill="#4a5160">no arrow: opened only when needed</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 3.7</span>The map points; the files hold the details. Line 5 is a note for the model. The rule itself is enforced by the walls in Job 7.</figcaption>
+  </figure>
+  <p>In IssueBot, people write the map. Code loads it: <code>read_map()</code> reads <code>AGENTS.md</code>, and <code>run_agent()</code> puts it in the system prompt under the heading PROJECT MAP.</p>
 
+  <h3>Job 3: Give the Model Tools with Short, Clear Output</h3>
+  <p>A <dfn>tool</dfn> is a function in the harness that the model can ask to run. The harness sends the model each tool's name, a one-line description and the inputs it takes. When the model wants an action, it replies with a tool name and inputs. The harness runs the function and sends back the result as text. The model never touches the files itself. Table 3.1 lists IssueBot's four tools.</p>
+  <div class="tablewrap">
+    <table>
+      <caption><span class="fignum">Table 3.1</span>IssueBot's four tools</caption>
+      <thead><tr><th scope="col">Tool</th><th scope="col">The model sends</th><th scope="col">The harness sends back</th></tr></thead>
+      <tbody>
+        <tr><td><code>list_files</code></td><td>nothing</td><td>every file path in the project, one per line</td></tr>
+        <tr><td><code>read_file</code></td><td>a path, such as <code>cart.py</code></td><td>the file's text, or "No file named ... Call list_files to see the real paths."</td></tr>
+        <tr><td><code>write_file</code></td><td>a path and the complete new text</td><td>"Wrote cart.py. Call run_tests to check it."</td></tr>
+        <tr><td><code>run_tests</code></td><td>nothing</td><td><code>PASS 19  FAIL 2</code>, then one line per failing test</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <figure class="fig wide">
+    <svg viewBox="0 0 760 300" role="img" aria-labelledby="tl-t tl-d">
+      <title id="tl-t">One tool call from request to result</title>
+      <desc id="tl-d">Step 1: the model sends a tool request, run_tests, to the harness function run_tool. Step 2: run_tool runs pytest on the project, 21 tests. Step 3: pytest's full log goes to summarize_tests, which keeps only the counts and the failures. Step 4: the harness sends the short result back to the model: PASS 19 FAIL 2, then one line naming the failing coupon test, which expected 45.0 and got 5.0.</desc>
+      <defs><marker id="tl-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#16191f"/></marker></defs>
+      <rect x="20" y="30" width="140" height="200" rx="10" fill="#1e293b"/>
+      <text x="90" y="125" text-anchor="middle" font-family="Overpass, sans-serif" font-weight="800" font-size="18" fill="#ffffff">MODEL</text>
+      <text x="90" y="147" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13.5" fill="#e2e8f0">asks, then reads</text>
+      <g fill="#ffffff" stroke="#15803d" stroke-width="2">
+        <rect x="300" y="30" width="180" height="60" rx="8"/><rect x="600" y="30" width="140" height="60" rx="8"/>
+        <rect x="300" y="170" width="180" height="60" rx="8"/>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-weight="700" font-size="14" fill="#16191f">
+        <text x="312" y="54">run_tool()</text><text x="612" y="54">pytest</text><text x="312" y="194">summarize_tests()</text>
+      </g>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" fill="#4a5160">
+        <text x="312" y="76">checks walls, then runs it</text><text x="612" y="76">runs all 21 tests</text>
+        <text x="312" y="216">keeps counts + failures</text>
+      </g>
+      <g stroke="#16191f" stroke-width="2" fill="none">
+        <path d="M162 60 H296" marker-end="url(#tl-a)"/><path d="M480 60 H596" marker-end="url(#tl-a)"/>
+        <path d="M670 92 V200 H484" marker-end="url(#tl-a)"/><path d="M298 200 H164" marker-end="url(#tl-a)"/>
+      </g>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" font-weight="700" fill="#16191f">
+        <text x="229" y="50" text-anchor="middle">1 tool request</text><text x="538" y="50" text-anchor="middle">2 runs</text>
+        <text x="575" y="190" text-anchor="middle">3 full log</text><text x="231" y="190" text-anchor="middle">4 tool result</text>
+      </g>
+      <text x="229" y="80" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#4a5160">run_tests {}</text>
+      <rect x="170" y="246" width="570" height="46" rx="6" fill="#ece8dd" stroke="#16191f" stroke-width="1.5"/>
+      <g font-family="IBM Plex Mono, monospace" font-size="12.5" fill="#16191f">
+        <text x="182" y="265">PASS 19  FAIL 2</text>
+        <text x="182" y="284">FAIL test_cart.py::test_ten_percent_coupon -&gt; assert 5.0 == 45.0</text>
+      </g>
+      <path d="M178 246 L165 232" stroke="#16191f" stroke-width="1.5"/>
+    </svg>
+    <figcaption><span class="fignum">Figure 3.8</span>One call to <code>run_tests</code>. The model asks for the tool by name; code runs pytest and shortens the log; the model reads only the short result at the bottom (shown here with one of the two failures).</figcaption>
+  </figure>
+  <p>The model reads every character a tool returns, and pays for it in tokens, so the harness shapes each result. Each tool has a specific name. It returns only the useful fields and caps the size. When something fails, it says what went wrong and what to try next. Anthropic reported that when their model kept breaking relative file paths, they changed the tool to require absolute paths, and the mistakes stopped without any change to the prompt. Interactive 3.2 shows the same test run returned by a raw tool and by IssueBot's summary tool.</p>
   <div class="panel wide" role="group" aria-labelledby="tool-h">
     <h4 class="panel-h" id="tool-h"><span class="num">Interactive 3.2</span>One test run, two tools</h4>
     <div class="row" role="group" aria-label="Choose a tool">
@@ -558,60 +662,216 @@
     <p class="help">Measured on this unit's sample project (21 tests, 2 failing). Token figures are rough estimates at 4 characters per token; demo step 2 gets exact counts for free.</p>
   </div>
 
-  <h3>Job 4: Choose What the Model Reads</h3>
-  <p>This is the work you did in Unit 2: picking what goes into the context window on each call, in what order, and what stays out. The harness is the code that does it, every turn. In Figure 3.4 every other job feeds into this box: the contract, the map and the memory at the start, and the sensor results after each action.</p>
-
-  <h3>Job 5: Keep Memory Outside the Model</h3>
-  <p>The context window is like a computer's RAM: fast, small, and wiped when the run ends. Files are the disk. The model forgets; files do not. So the harness keeps the agent's memory in plain files. IssueBot's is a short <code>PROGRESS.md</code> written by the harness at the end of each run:</p>
-  <figure>
-<pre><code class="language-plaintext">goal      A percent-off coupon takes the discount off the total
-tried     wrote cart.py
-rejected  write_file shipping.py (deny: not in the contract's files_to_change)
-verdict   PASS - the contract is met
-next      nothing; the contract is met</code></pre>
-    <figcaption><span class="fignum">Figure 3.6</span>A progress file. The "rejected" line saves the most money: after a restart, the agent sees that the idea was already refused and does not try it again.</figcaption>
-  </figure>
-
-  <h3>Job 6: Add Sensors Before Autonomy</h3>
-  <p>An agent cannot fix what it cannot see. A <dfn>sensor</dfn> is any check that reports whether the work is right: tests, a type checker and a linter for code; starting the app and taking a screenshot for a user interface; real requests for an API. IssueBot's main sensor is the test runner from Job 3, reported as a short summary, plus a check of which files changed. Know your blind spots too. If no test covers a feature, a green test run says nothing about that feature.</p>
-
-  <h3>Job 7: Walls, Not Wishes</h3>
-  <p>"Please don't touch the database migrations" in a prompt is a wish. A permission the agent does not have is a wall. Walls are everything that still holds when the model is wrong: tools that refuse paths outside the project, a list of allowed commands, a hard budget, a separate copy of the code to work in. In IssueBot, every tool call passes through a policy check before anything runs, and the decision is written to the trace.</p>
-  <figure class="fig">
-    <svg viewBox="0 0 760 170" role="img" aria-labelledby="pol-t pol-d">
-      <title id="pol-t">Every action passes through the policy before it runs</title>
-      <desc id="pol-d">A line with four stations from left to right: the model proposes an action, the policy checks it, the tool runs, the result is logged. At the policy station a branch drops down to a red stop labeled deny, which goes straight to the log without running. A note under the policy station says the rules are checked in order: deny first, then ask a person, then allow.</desc>
-      <g fill="none" stroke-width="6" stroke-linecap="round">
-        <path d="M70 60 H690" stroke="#15803d"/>
-        <path d="M270 60 V105 L295 130 H660 L690 100 V60" stroke="#be123c" stroke-dasharray="1 11"/>
+  <h3>Job 4: Build What the Model Reads on Each Call</h3>
+  <p>Each call to the model is one request that carries everything the model will see. Building that request is the context work from Unit 2, and in a harness, code does it on every turn. Figure 3.9 shows IssueBot's request on turn 3, block by block, with the job that supplies each block.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 760 440" role="img" aria-labelledby="cx-t cx-d">
+      <title id="cx-t">The parts of one request to the model</title>
+      <desc id="cx-d">One request, turn 3. The system prompt holds a short job description, the project map from AGENTS.md (job 2) and the contract (job 1). Next come the four tool definitions (job 3). These parts are the same on every call. Then the messages: the first user message holds the issue plus the notes from PROGRESS.md (job 5); then the model's read_file request, the file text that came back, the model's write_file request, and the result. The messages grow by two on every turn. A box on the right lists what is left out on purpose: the raw pytest log, config.local.ini, and files the agent never opened.</desc>
+      <rect x="20" y="20" width="470" height="410" rx="10" fill="#ffffff" stroke="#16191f" stroke-width="2"/>
+      <text x="36" y="44" font-family="Overpass, sans-serif" font-weight="800" font-size="15" fill="#16191f">ONE REQUEST TO THE MODEL (TURN 3)</text>
+      <g font-family="Overpass, sans-serif" font-weight="700" font-size="12.5" fill="#4a5160" letter-spacing="1">
+        <text x="36" y="70">SYSTEM</text><text x="36" y="188">TOOLS</text><text x="36" y="240">MESSAGES</text>
       </g>
-      <g stroke-width="6" fill="#ffffff">
-        <circle cx="70" cy="60" r="18" stroke="#1e293b"/>
-        <circle cx="270" cy="60" r="18" stroke="#13213a"/>
-        <circle cx="480" cy="60" r="18" stroke="#15803d"/>
-        <circle cx="690" cy="60" r="18" stroke="#15803d"/>
+      <g stroke-width="1.75">
+        <rect x="36" y="76" width="438" height="28" rx="5" fill="#f1f5f9" stroke="#1e293b"/>
+        <rect x="36" y="108" width="438" height="28" rx="5" fill="#f0fdf4" stroke="#15803d"/>
+        <rect x="36" y="140" width="438" height="28" rx="5" fill="#f0fdf4" stroke="#15803d"/>
+        <rect x="36" y="194" width="438" height="28" rx="5" fill="#f0fdf4" stroke="#15803d"/>
+        <rect x="36" y="246" width="438" height="28" rx="5" fill="#f0fdf4" stroke="#15803d"/>
+        <rect x="36" y="278" width="438" height="28" rx="5" fill="#f1f5f9" stroke="#1e293b"/>
+        <rect x="36" y="310" width="438" height="28" rx="5" fill="#f0fdf4" stroke="#15803d"/>
+        <rect x="36" y="342" width="438" height="28" rx="5" fill="#f1f5f9" stroke="#1e293b"/>
+        <rect x="36" y="374" width="438" height="28" rx="5" fill="#f0fdf4" stroke="#15803d"/>
       </g>
-      <g font-family="Overpass, sans-serif" font-weight="800" font-size="15" fill="#16191f" text-anchor="middle">
-        <text x="70" y="25">Model proposes</text>
-        <text x="270" y="25">Policy checks</text>
-        <text x="480" y="25">Tool runs</text>
-        <text x="690" y="25">Result logged</text>
-        <text x="470" y="152" fill="#9f1239">DENY: refused, logged, never run</text>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13.5" fill="#16191f">
+        <text x="46" y="95">job description: fix one bug, smallest change</text>
+        <text x="46" y="127">PROJECT MAP: the text of AGENTS.md</text>
+        <text x="46" y="159">CONTRACT: the text of contract.json</text>
+        <text x="46" y="213">4 tool definitions: name, description, inputs</text>
+        <text x="46" y="265">user: the issue + notes from PROGRESS.md</text>
+        <text x="46" y="297">model: read_file cart.py</text>
+        <text x="46" y="329">user: tool result, the text of cart.py</text>
+        <text x="46" y="361">model: write_file cart.py</text>
+        <text x="46" y="393">user: tool result, "Wrote cart.py..."</text>
       </g>
-      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" fill="#4a5160" text-anchor="middle">
-        <text x="256" y="98" text-anchor="end">deny, then ask,</text>
-        <text x="256" y="114" text-anchor="end">then allow</text>
-        <text x="70" y="98">MODEL WORK</text>
-        <text x="480" y="98">CODE WORK</text>
+      <g font-family="Overpass, sans-serif" font-weight="700" font-size="12.5" fill="#4a5160" text-anchor="end">
+        <text x="466" y="127">Job 2</text><text x="466" y="159">Job 1</text><text x="466" y="213">Job 3</text>
+        <text x="466" y="265">Job 5</text><text x="466" y="329">Job 3</text><text x="466" y="393">Job 3</text>
+      </g>
+      <text x="255" y="420" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" fill="#4a5160">turn 4 adds two more blocks: the next request and its result</text>
+      <!-- brackets -->
+      <g stroke="#16191f" stroke-width="2" fill="none"><path d="M496 76 H504 V222 H496"/><path d="M496 246 H504 V402 H496"/></g>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13.5" fill="#16191f">
+        <text x="514" y="140" font-weight="700">The same on</text><text x="514" y="157" font-weight="700">every call</text>
+        <text x="514" y="262" font-weight="700">Grows by two</text><text x="514" y="279" font-weight="700">blocks each turn</text>
+      </g>
+      <rect x="514" y="300" width="226" height="104" rx="8" fill="#fef2f2" stroke="#be123c" stroke-width="1.5"/>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" fill="#16191f">
+        <text x="526" y="320" font-weight="700" fill="#9f1239">LEFT OUT ON PURPOSE</text>
+        <text x="526" y="340">raw pytest log (summary instead)</text>
+        <text x="526" y="360">config.local.ini (a wall blocks it)</text>
+        <text x="526" y="380">files the agent never opened</text>
       </g>
     </svg>
-    <figcaption><span class="fignum">Figure 3.7</span>The model proposes; deterministic code decides. Claude Code checks its permission rules the same way: deny first, then ask, then allow, and the first match wins. A broad deny cannot be undone by a narrower allow.</figcaption>
+    <figcaption><span class="fignum">Figure 3.9</span>IssueBot's request on turn 3. Gray blocks are the model's own replies; green blocks come from harness jobs. The whole request is the model's context window for this call.</figcaption>
   </figure>
-  <p>The article's best advice is a habit: move rules down a level, from something the agent has to remember to something the environment enforces. Table 3.1 shows what that looks like over two weeks. Do it once a week for a month and most of a project's prose rules turn into checks. What stays in prose is what really needs judgment.</p>
+  <p>In IssueBot, <code>run_agent()</code> builds the system prompt once, from the job description, the map and the contract. It starts the message list with the issue and the notes from <code>PROGRESS.md</code>. After each turn it adds two blocks: the model's reply and the tool results. Because the list grows on every turn, long runs need the trimming and summarizing you saw in Unit 2.</p>
+
+  <h3>Job 5: Save What the Agent Learned in a File</h3>
+  <p>The model keeps nothing between runs. When a run ends, everything in its context window is gone. <dfn>Memory</dfn> in a harness is a file that code writes at the end of one run and reads at the start of the next. In IssueBot that file is <code>workspace/PROGRESS.md</code>. Figure 3.10 shows where it comes from and where it goes.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 760 340" role="img" aria-labelledby="mem-t mem-d">
+      <title id="mem-t">How PROGRESS.md carries facts from one run to the next</title>
+      <desc id="mem-d">Run 1 records events in its trace: read_file cart.py allowed, write_file test_cart.py denied, write_file cart.py allowed, run_tests PASS 21 FAIL 0, verdict PASS. At the end of the run, code (write_progress) turns those events into PROGRESS.md, five lines: goal, tried, rejected, verdict and next. At the start of run 2, code puts PROGRESS.md into the first message, under the heading Notes from the previous run. Below: PROGRESS.md lives in workspace, outside the project folder, so the agent cannot edit it. It is written by code from the trace at the end of every run, and read by code at the start of the next run.</desc>
+      <defs><marker id="mem-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#16191f"/></marker></defs>
+      <g font-family="Overpass, sans-serif" font-weight="800" font-size="14" fill="#4a5160" letter-spacing="1">
+        <text x="20" y="26">RUN 1: THE TRACE</text><text x="252" y="26">WORKSPACE/PROGRESS.MD</text><text x="600" y="26">RUN 2: MESSAGE 1</text>
+      </g>
+      <rect x="20" y="38" width="196" height="172" rx="8" fill="#ece8dd" stroke="#16191f" stroke-width="1.5"/>
+      <g font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#16191f">
+        <text x="30" y="64">read_file cart.py</text><text x="30" y="80" fill="#166534">  ALLOW</text>
+        <text x="30" y="100">write_file test_cart.py</text><text x="30" y="116" fill="#9f1239">  DENY</text>
+        <text x="30" y="136">write_file cart.py</text><text x="30" y="152" fill="#166534">  ALLOW</text>
+        <text x="30" y="172">run_tests PASS 21 FAIL 0</text>
+        <text x="30" y="194" font-weight="700">verdict PASS</text>
+      </g>
+      <rect x="252" y="38" width="310" height="172" rx="8" fill="#ffffff" stroke="#15803d" stroke-width="2.5"/>
+      <g font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#16191f">
+        <text x="264" y="66">goal</text><text x="338" y="66">10% off $50.00 gives $45.00</text>
+        <text x="264" y="96">tried</text><text x="338" y="96">wrote cart.py</text>
+        <text x="264" y="126" fill="#9f1239">rejected</text><text x="338" y="126" fill="#9f1239">write_file test_cart.py</text>
+        <text x="338" y="142" fill="#9f1239">(deny: tests are the judge)</text>
+        <text x="264" y="172">verdict</text><text x="338" y="172">PASS - the contract is met</text>
+        <text x="264" y="198">next</text><text x="338" y="198">nothing; the contract is met</text>
+      </g>
+      <rect x="600" y="38" width="140" height="172" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" fill="#16191f">
+        <text x="612" y="64">the issue</text><text x="612" y="94">+ "Notes from</text><text x="612" y="112">the previous</text>
+        <text x="612" y="130">run":</text><text x="612" y="148">the text of</text><text x="612" y="166">PROGRESS.md</text>
+      </g>
+      <g stroke="#16191f" stroke-width="2" fill="none"><path d="M216 124 H248" marker-end="url(#mem-a)"/><path d="M562 124 H596" marker-end="url(#mem-a)"/></g>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12" fill="#4a5160" text-anchor="middle">
+        <text x="233" y="232">end of run:</text><text x="233" y="248">write_progress()</text>
+        <text x="580" y="232">start of</text><text x="580" y="248">next run</text>
+      </g>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" fill="#16191f">
+        <text x="20" y="290" font-weight="700">WHERE</text><text x="20" y="308">workspace/, outside the project</text><text x="20" y="326">folder, so the agent can't edit it</text>
+        <text x="282" y="290" font-weight="700">WRITTEN</text><text x="282" y="308">by code, from the trace,</text><text x="282" y="326">at the end of every run</text>
+        <text x="530" y="290" font-weight="700">READ</text><text x="530" y="308">by code, at the start of</text><text x="530" y="326">the next run, into message 1</text>
+      </g>
+      <path d="M20 268 H740" stroke="#d9d4c7" stroke-width="1.5"/>
+    </svg>
+    <figcaption><span class="fignum">Figure 3.10</span>Memory in IssueBot. Every line of <code>PROGRESS.md</code> comes from the trace, not from the model's own account of what it did. The goal is shortened here to fit.</figcaption>
+  </figure>
+  <p>Each of the five lines has one use on the next run. <code>goal</code> repeats the target. <code>tried</code> lists the files the agent wrote. <code>rejected</code> lists every action a wall refused, with the reason. <code>verdict</code> says whether the contract passed. <code>next</code> is set by a fixed rule: nothing if the verdict passed, "read the failing test output in trace.jsonl, then try again" if it failed. The <code>rejected</code> line saves the most money: on the next run the model reads that editing <code>test_cart.py</code> was refused, so it does not spend a turn trying again. Anthropic's long-running harness keeps the same kind of files: a progress file, the feature list, the git log, and a script that starts the app.</p>
+
+  <h3>Job 6: Give the Agent Sensors</h3>
+  <p>A <dfn>sensor</dfn> is a check that code runs to measure whether the work is right, with a result the agent or the harness can read. For code, the sensors are tests, a type checker and a linter. For a user interface, a sensor starts the app and takes a screenshot. For an API, it sends real requests to a running server. For data, it checks the schema and the value ranges. IssueBot has two kinds of sensor, shown in Figure 3.11.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 760 320" role="img" aria-labelledby="sen-t sen-d">
+      <title id="sen-t">IssueBot's sensors during and after the run</title>
+      <desc id="sen-d">Top row, during the run: each time the model calls run_tests, pytest runs all 21 tests on the agent's copy of the project, the summary reads PASS 19 FAIL 2 with one line per failure, and the model reads it and tries again. Bottom row, after the run: check_contract runs three checks. Does the full suite pass? Does the test_first test pass? Did the agent change only the files in the contract? The third check compares the agent's copy with the original sample, byte by byte. The verdict is PASS only if all three say yes.</desc>
+      <defs><marker id="sen-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#16191f"/></marker></defs>
+      <g font-family="Overpass, sans-serif" font-weight="800" font-size="13.5" fill="#4a5160" letter-spacing="1">
+        <text x="20" y="22">DURING THE RUN: EACH TIME THE MODEL CALLS RUN_TESTS</text>
+        <text x="20" y="150">AFTER THE RUN: CHECK_CONTRACT() GIVES THE VERDICT</text>
+      </g>
+      <g fill="#ffffff" stroke-width="2">
+        <rect x="20" y="36" width="170" height="60" rx="8" stroke="#16191f"/>
+        <rect x="225" y="36" width="150" height="60" rx="8" stroke="#15803d"/>
+        <rect x="410" y="36" width="190" height="60" rx="8" stroke="#15803d"/>
+        <rect x="20" y="190" width="170" height="70" rx="8" stroke="#16191f"/>
+        <rect x="245" y="164" width="300" height="38" rx="6" stroke="#15803d"/>
+        <rect x="245" y="208" width="300" height="38" rx="6" stroke="#15803d"/>
+        <rect x="245" y="252" width="300" height="38" rx="6" stroke="#15803d"/>
+        <rect x="600" y="196" width="140" height="58" rx="8" stroke="#16191f" stroke-width="2.5"/>
+      </g>
+      <rect x="635" y="36" width="105" height="60" rx="8" fill="#1e293b"/>
+      <g font-family="Overpass, sans-serif" font-weight="700" font-size="14" fill="#16191f">
+        <text x="32" y="60">agent's copy</text><text x="237" y="60">pytest</text>
+        <text x="32" y="214">agent's copy</text><text x="612" y="218">VERDICT</text>
+        <text x="687" y="62" text-anchor="middle" fill="#ffffff">MODEL</text>
+      </g>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" fill="#4a5160">
+        <text x="32" y="80">of the project</text><text x="237" y="80">all 21 tests</text>
+        <text x="32" y="234">and the original</text><text x="32" y="250">sample project</text>
+        <text x="612" y="236">PASS only if all</text><text x="612" y="249">three say yes</text>
+        <text x="687" y="82" text-anchor="middle" fill="#e2e8f0">tries again</text>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="12" fill="#16191f">
+        <text x="422" y="60">PASS 19  FAIL 2</text><text x="422" y="80" fill="#4a5160">+ one line per failure</text>
+      </g>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" fill="#16191f">
+        <text x="257" y="188">full suite passes?</text><text x="257" y="232">test_first test passes?</text><text x="257" y="276">only contract files changed?</text>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#4a5160" text-anchor="end">
+        <text x="535" y="188">pytest</text><text x="535" y="232">pytest</text><text x="535" y="276">changed_files()</text>
+      </g>
+      <g stroke="#16191f" stroke-width="2" fill="none">
+        <path d="M190 66 H221" marker-end="url(#sen-a)"/><path d="M375 66 H406" marker-end="url(#sen-a)"/><path d="M600 66 H631" marker-end="url(#sen-a)"/>
+        <path d="M190 225 H215 M215 183 V271 M215 183 H241 M215 227 H241 M215 271 H241"/>
+        <path d="M545 183 H570 V271 H545 M545 227 H570 M570 225 H596" marker-end="url(#sen-a)"/>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 3.11</span>Top: a sensor the model reads while it works. Bottom: three sensors code reads to decide the verdict, with no model involved. The verdict is PASS only if all three say yes.</figcaption>
+  </figure>
+  <p>Unit 4 builds the loop around the top row: run the sensor, feed the result back, try again. Every sensor also has blind spots. IssueBot's tests check prices and coupons but never check how the receipt looks, so a green run says nothing about the receipt. Before you trust an agent with a feature, check that a sensor covers it.</p>
+
+  <h3>Job 7: Block Actions with Walls in Code</h3>
+  <p>A <dfn>wall</dfn> is a permission check that code runs before every tool call. If the check says no, the action never runs. In IssueBot the wall is the function <code>check_policy(tool, path, contract)</code>. <code>run_agent()</code> calls it after the model asks for a tool and before <code>run_tool()</code> does anything. It returns one of three decisions: allow, ask (a person at the keyboard decides) or deny. Figure 3.12 shows the order it checks the rules in, with the demo's own examples.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 760 360" role="img" aria-labelledby="wl-t wl-d">
+      <title id="wl-t">The order check_policy uses for every tool call</title>
+      <desc id="wl-d">Five steps, top to bottom. Step 1, deny rules: editing test files, reading or editing config.local.ini, or editing migrations. A match is denied; examples are write_file test_cart.py, read_file config.local.ini and write_file migrations/001_create_orders.sql. Step 2, the contract's files_to_change: a match is allowed; example write_file cart.py. Step 3, ask rules: any other write goes to a person; example write_file shipping.py. Step 4, allow rules: reading any other file is allowed; example read_file cart.py. Step 5, nothing matched: deny. A call moves down a step only when the step above has no match. A denied call never runs; the model gets an error message and the trace records the decision.</desc>
+      <defs><marker id="wl-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#16191f"/></marker></defs>
+      <g font-family="Overpass, sans-serif" font-weight="800" font-size="13.5" fill="#4a5160" letter-spacing="1">
+        <text x="20" y="22">CHECK_POLICY(): FIRST MATCH WINS</text><text x="530" y="22">DEMO EXAMPLES</text>
+      </g>
+      <g fill="#ffffff" stroke="#13213a" stroke-width="2">
+        <rect x="20" y="34" width="360" height="50" rx="8"/><rect x="20" y="100" width="360" height="50" rx="8"/>
+        <rect x="20" y="166" width="360" height="50" rx="8"/><rect x="20" y="232" width="360" height="50" rx="8"/>
+        <rect x="20" y="298" width="360" height="50" rx="8"/>
+      </g>
+      <g font-family="Overpass, sans-serif" font-weight="700" font-size="14" fill="#16191f">
+        <text x="32" y="54">1 Deny rules</text><text x="32" y="120">2 The contract's files_to_change</text>
+        <text x="32" y="186">3 Ask rules</text><text x="32" y="252">4 Allow rules</text><text x="32" y="318">5 Nothing matched</text>
+      </g>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" fill="#4a5160">
+        <text x="32" y="74">edit test_*.py, touch config.local.ini, edit migrations/</text>
+        <text x="32" y="140">write to a file the contract lists</text>
+        <text x="32" y="206">write to any other file: a person decides</text>
+        <text x="32" y="272">read any other file</text>
+        <text x="32" y="338">fail closed: refuse what no rule allows</text>
+      </g>
+      <g stroke="#16191f" stroke-width="1.5" fill="none">
+        <path d="M60 84 V96" marker-end="url(#wl-a)"/><path d="M60 150 V162" marker-end="url(#wl-a)"/>
+        <path d="M60 216 V228" marker-end="url(#wl-a)"/><path d="M60 282 V294" marker-end="url(#wl-a)"/>
+        <path d="M380 59 H404" marker-end="url(#wl-a)"/><path d="M380 125 H404" marker-end="url(#wl-a)"/>
+        <path d="M380 191 H404" marker-end="url(#wl-a)"/><path d="M380 257 H404" marker-end="url(#wl-a)"/><path d="M380 323 H404" marker-end="url(#wl-a)"/>
+      </g>
+      <g font-family="Overpass, sans-serif" font-weight="800" font-size="13" text-anchor="middle">
+        <rect x="408" y="46" width="90" height="26" rx="13" fill="#be123c"/><text x="453" y="64" fill="#ffffff">DENY</text>
+        <rect x="408" y="112" width="90" height="26" rx="13" fill="#15803d"/><text x="453" y="130" fill="#ffffff">ALLOW</text>
+        <rect x="408" y="178" width="90" height="26" rx="13" fill="#b45309"/><text x="453" y="196" fill="#ffffff">ASK</text>
+        <rect x="408" y="244" width="90" height="26" rx="13" fill="#15803d"/><text x="453" y="262" fill="#ffffff">ALLOW</text>
+        <rect x="408" y="310" width="90" height="26" rx="13" fill="#be123c"/><text x="453" y="328" fill="#ffffff">DENY</text>
+      </g>
+      <g font-family="IBM Plex Mono, monospace" font-size="11.5" fill="#16191f">
+        <text x="530" y="46">write_file test_cart.py</text><text x="530" y="62">read_file config.local.ini</text><text x="530" y="78">write_file migrations/001...</text>
+        <text x="530" y="129">write_file cart.py</text>
+        <text x="530" y="195">write_file shipping.py</text>
+        <text x="530" y="261">read_file cart.py</text>
+        <text x="530" y="327" fill="#4a5160">(no demo call gets here)</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 3.12</span>A call moves down only when the step above has no match. Deny comes first, so nothing below it can undo a deny. Claude Code checks its own permission rules in the same order: deny, then ask, then allow.</figcaption>
+  </figure>
+  <p>A denied call is not run. <code>run_agent()</code> sends the model an error, "Refused by the permission rules," with the reason, and writes the decision to the trace. A second wall, <code>safe_path()</code>, refuses any path that leads outside the project folder, such as <code>../contract.json</code>. Both are plain Python <code>if</code> checks, so the model's wording cannot change the result. Compare a sentence in the prompt such as "don't edit the database migrations": the model reads it and usually follows it, but nothing stops the write if it does not. Table 3.2 shows four rules moved from the prompt into code.</p>
   <div class="tablewrap">
     <table>
-      <caption><span class="fignum">Table 3.1</span>From wish to wall</caption>
-      <thead><tr><th scope="col">What went wrong</th><th scope="col">Week 1: a wish in prose</th><th scope="col">Week 2: a wall in code</th></tr></thead>
+      <caption><span class="fignum">Table 3.2</span>Rules moved from the prompt into code</caption>
+      <thead><tr><th scope="col">What went wrong</th><th scope="col">Rule in the prompt (the model can ignore it)</th><th scope="col">Rule in code (the action is blocked)</th></tr></thead>
       <tbody>
         <tr><td>The agent edited a database migration</td><td>"No schema changes" in the project notes</td><td>A deny rule blocks writes to <code>migrations/</code></td></tr>
         <tr><td>The agent "fixed" a test instead of the code</td><td>"Never edit existing tests"</td><td>A deny rule on <code>test_*.py</code>, and CI fails if old tests change</td></tr>
@@ -624,11 +884,60 @@ next      nothing; the contract is met</code></pre>
   <aside class="callout callout-tip" aria-label="Best practice">
     <svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>
     <span class="callout-label">Best practice: every bug becomes a check</span>
-    <p>The article tells of one developer who built a whole game in four days with an agent, using one habit: every time she found a bug, she asked the agent to write a lint rule that catches it. The rule then lives in the linter, and the agent has nothing to remember. When you catch your agent doing something wrong twice, stop rewording the prompt and add a wall.</p>
+    <p>When you catch your agent making the same mistake twice, add a check in code instead of rewording the prompt. The article tells of one developer who built a whole game in four days with an agent this way: for every bug she found, she had the agent write a lint rule that catches it. What stays in the prompt is only what needs judgment.</p>
   </aside>
 
   <h3>Job 8: Record a Trace of Every Run</h3>
-  <p>A <dfn>trace</dfn> is the full record of one run: the contract, every model call, every tool call and what the walls decided, every test result, and the token counts. IssueBot writes one JSON object per line to <code>trace.jsonl</code>, so the file grows while the run is going and a crash still leaves everything up to the crash. This is the session from Figure 3.3. Without a trace, a failed run is a mystery. With a trace, a failed run is information. Demo step 4 reads one back.</p>
+  <p>A <dfn>trace</dfn> is a file with one line for every event in a run. In IssueBot it is <code>workspace/trace.jsonl</code>. The format is JSON Lines: each line is one complete JSON object. Code adds a line after each event and never changes an old one, so if the run crashes, the file still holds everything up to the crash. This is the session from Figure 3.3. Figure 3.13 is a real trace from a practice run of the demo.</p>
+  <figure>
+<pre><code class="language-json">{"t": 0.0,  "kind": "start", "model_turn_limit": 12, "contract": {...}, "had_notes": false}
+{"t": 2.1,  "kind": "model", "turn": 1, "stop_reason": "tool_use", "tokens_in": 1180, "tokens_out": 64}
+{"t": 2.1,  "kind": "tool",  "turn": 1, "name": "read_file", "path": "cart.py", "decision": "allow", "reason": "reading project files is safe"}
+{"t": 4.6,  "kind": "model", "turn": 2, "stop_reason": "tool_use", "tokens_in": 1890, "tokens_out": 120}
+{"t": 4.6,  "kind": "tool",  "turn": 2, "name": "write_file", "path": "test_cart.py", "decision": "deny", "reason": "tests are the judge; the agent may not edit them"}
+{"t": 8.3,  "kind": "model", "turn": 3, "stop_reason": "tool_use", "tokens_in": 1990, "tokens_out": 410}
+{"t": 8.3,  "kind": "tool",  "turn": 3, "name": "write_file", "path": "cart.py", "decision": "allow", "reason": "listed in the contract's files_to_change"}
+{"t": 10.2, "kind": "tool",  "turn": 4, "name": "run_tests", "path": null, "decision": "allow", "reason": "this tool touches no file"}
+{"t": 10.6, "kind": "check", "turn": 4, "summary": "PASS 21  FAIL 0"}
+{"t": 12.0, "kind": "stop",  "why": "model said done", "turn": 5}
+{"t": 12.3, "kind": "verdict", "verdict": "PASS - the contract is met", "loop_ended_because": "model said done"}</code></pre>
+    <figcaption><span class="fignum">Figure 3.13</span>A trace from IssueBot, shortened: the contract is cut and two model lines are left out. <code>t</code> is seconds since the start. The times and token counts are examples; yours will differ.</figcaption>
+  </figure>
+  <figure class="fig wide">
+    <svg viewBox="0 0 760 270" role="img" aria-labelledby="tr-t tr-d">
+      <title id="tr-t">What writes the trace and what reads it</title>
+      <desc id="tr-d">Left: the seven kinds of event and when each is written. start, when the run begins. model, after each model call, with token counts. tool, for each tool call, with the wall's decision. check, after each run_tests, with the pass and fail counts. tool_error, when a tool fails. stop, with the reason the loop ended. verdict, with the contract check. All go into trace.jsonl, one line each. Two things read the file: step4_read_trace.py, so a person can read the run in five minutes, and write_progress, which turns it into PROGRESS.md for job 5.</desc>
+      <defs><marker id="tr-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#16191f"/></marker></defs>
+      <g font-family="Overpass, sans-serif" font-weight="800" font-size="13.5" fill="#4a5160" letter-spacing="1">
+        <text x="20" y="22">EVENT KINDS: WHEN EACH LINE IS WRITTEN</text><text x="560" y="22">READ BY</text>
+      </g>
+      <rect x="20" y="32" width="330" height="226" rx="8" fill="#ffffff" stroke="#16191f" stroke-width="1.5"/>
+      <g font-family="IBM Plex Mono, monospace" font-size="12.5" font-weight="700" fill="#16191f">
+        <text x="32" y="60">start</text><text x="32" y="90">model</text><text x="32" y="120">tool</text><text x="32" y="150">check</text>
+        <text x="32" y="180">tool_error</text><text x="32" y="210">stop</text><text x="32" y="240">verdict</text>
+      </g>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="13" fill="#4a5160">
+        <text x="125" y="60">the run begins</text><text x="125" y="90">after each model call</text><text x="125" y="120">each tool call + decision</text>
+        <text x="125" y="150">after each run_tests</text><text x="125" y="180">a tool raised an error</text><text x="125" y="210">why the loop ended</text>
+        <text x="125" y="240">the contract check</text>
+      </g>
+      <rect x="390" y="110" width="130" height="70" rx="8" fill="#ece8dd" stroke="#16191f" stroke-width="2"/>
+      <text x="455" y="140" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-weight="700" font-size="13.5" fill="#16191f">trace.jsonl</text>
+      <text x="455" y="162" text-anchor="middle" font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12" fill="#4a5160">one line per event</text>
+      <g fill="#ffffff" stroke="#15803d" stroke-width="2"><rect x="560" y="40" width="180" height="70" rx="8"/><rect x="560" y="180" width="180" height="70" rx="8"/></g>
+      <g font-family="IBM Plex Mono, monospace" font-weight="700" font-size="12.5" fill="#16191f"><text x="572" y="64">step4_read_trace.py</text><text x="572" y="204">write_progress()</text></g>
+      <g font-family="Atkinson Hyperlegible Next, sans-serif" font-size="12.5" fill="#4a5160">
+        <text x="572" y="84">a person reads the run</text><text x="572" y="100">in five minutes</text>
+        <text x="572" y="224">makes PROGRESS.md</text><text x="572" y="240">for the next run (Job 5)</text>
+      </g>
+      <g stroke="#16191f" stroke-width="2" fill="none">
+        <path d="M350 145 H386" marker-end="url(#tr-a)"/>
+        <path d="M520 130 C540 130 535 75 556 75" marker-end="url(#tr-a)"/><path d="M520 160 C540 160 535 215 556 215" marker-end="url(#tr-a)"/>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 3.14</span>Code writes every line of the trace; the model never touches it. A person reads it to find which layer failed, and memory (Job 5) is built from it.</figcaption>
+  </figure>
+  <p>When a run fails, the trace answers the questions you would otherwise guess at: what the contract said, which files the model read, which actions the walls refused, what the tests reported after each change, how many tokens each turn used, and why the loop stopped. Demo step 4 prints a trace as a short timeline. Unit 7 uses traces to find which layer is broken.</p>
 
   <h3>Harness Decay: Re-check the Bets</h3>
   <p>Every part of a harness was added because the model could not do something on its own. Models improve, so parts of the harness stop being needed, while new weak spots appear. The article calls this decay. When you switch to a newer model, take each part in turn, write down the weakness it was added for, remove it on a branch, and run your checks. Same or better without it: delete it. Worse: keep it, and write down why. A harness is a set of bets about the model, and bets need re-checking.</p>
@@ -637,7 +946,7 @@ next      nothing; the contract is met</code></pre>
   <p>The harness is almost all code work. That is not an accident. It is the part of the agent that has to hold when the model is wrong, so it is built from things with one right answer.</p>
   <div class="tablewrap">
     <table>
-      <caption><span class="fignum">Table 3.2</span>Who does each harness job in this week's demo</caption>
+      <caption><span class="fignum">Table 3.3</span>Who does each harness job in this week's demo</caption>
       <thead><tr><th scope="col">Job</th><th scope="col">Done by</th><th scope="col">Why</th></tr></thead>
       <tbody>
         <tr><td>Write the contract from a messy bug report</td><td><span class="chip c-model">Model</span></td><td>Reading a human's report and deciding what "fixed" means is judgment</td></tr>
@@ -658,7 +967,7 @@ next      nothing; the contract is met</code></pre>
   <p>Unit 1 gave the agent a tiny harness without naming every part: four tools, a <code>safe_path()</code> check that kept the agent inside its folder, a rule that refused edits to test files, and a stop after ten turns. Unit 2 was harness job 4: choosing what goes into the context window. This week you name all eight jobs and build most of them properly. You have also met most of these ideas outside of AI, in tools you already use.</p>
   <div class="tablewrap">
     <table>
-      <caption><span class="fignum">Table 3.3</span>What you already know, and what it becomes in a harness</caption>
+      <caption><span class="fignum">Table 3.4</span>What you already know, and what it becomes in a harness</caption>
       <thead><tr><th scope="col">What you know</th><th scope="col">What it becomes</th></tr></thead>
       <tbody>
         <tr><td>A ticket with acceptance criteria</td><td>The contract (job 1): a goal and a "done when" list a program can check</td></tr>
@@ -746,7 +1055,7 @@ next      nothing; the contract is met</code></pre>
   <p>You will add a wall of your own to IssueBot's harness, prove it works with a test, run the agent twice to see memory and traces at work, and run a small decay check on one part of the harness. You need the demo code from <code>units/03-harness/demo</code> and the class key.</p>
   <div class="tablewrap">
     <table>
-      <caption><span class="fignum">Table 3.4</span>At a glance</caption>
+      <caption><span class="fignum">Table 3.5</span>At a glance</caption>
       <tbody>
         <tr><th scope="row">Time</th><td>About 2 to 3 hours</td></tr>
         <tr><th scope="row">You need</th><td>Python 3.10+, the repo, the class key in <code>.env</code>, the starter report <code>demo/assignment/REPORT-TEMPLATE.md</code></td></tr>
@@ -756,7 +1065,7 @@ next      nothing; the contract is met</code></pre>
     </table>
   </div>
 
-  <h3>Part A: Move a rule from a wish to a wall</h3>
+  <h3>Part A: Move a rule from the prompt into code</h3>
   <ol class="steps">
     <li>Pick a rule that someone might write in a prompt for IssueBot. Examples: "never change the project map," "don't touch the shipping code," "never write a file bigger than 5,000 characters."</li>
     <li>Write the rule as a sentence in Part A of your report.</li>
@@ -814,7 +1123,7 @@ next      nothing; the contract is met</code></pre>
 <aside class="callout callout-dyk" aria-labelledby="dyk-h">
   <svg class="ic" aria-hidden="true"><use href="#i-question"/></svg>
   <h2 id="dyk-h" class="callout-label">Did you know?</h2>
-  <p>The locked levers in Figure 3.1 have an inventor. In 1856, a British railway worker named John Saxby patented a way to link signal levers and track points mechanically, so a signalman physically could not set a signal that disagreed with the points. His early interlocking frame went in at Bricklayers Arms junction in south London. Railways did not make signalmen smarter. They made the wrong move impossible. That is a wall, not a wish, built 170 years before the first coding agent.</p>
+  <p>The locked levers in Figure 3.1 have an inventor. In 1856, a British railway worker named John Saxby patented a way to link signal levers and track points mechanically, so a signalman physically could not set a signal that disagreed with the points. His early interlocking frame went in at Bricklayers Arms junction in south London. Railways did not make signalmen smarter. They made the wrong move impossible. That is a rule enforced by the machine, built 170 years before the first coding agent.</p>
 </aside>
 
 <section class="takeaway" aria-labelledby="key-h">
@@ -880,11 +1189,11 @@ function pressGroup(buttons, onPick) {
   const JOBS = [
     { n: 1, name: 'Contract', what: 'Turn the request into a goal, limits and a checkable rule for done.', bot: 'contract.json: goal, constraints, files_to_change, test_first, done_when. Stored outside the agent\'s folder.', miss: 'The agent solves an easier problem and says "done." Nobody can prove otherwise.', who: 'Model writes it; code checks it.' },
     { n: 2, name: 'Map', what: 'A short file that says what the project is, how to test it, where things live and what is off limits.', bot: 'AGENTS.md, five lines, placed in the system prompt.', miss: 'The agent spends its first ten tool calls working out where it is, and pays for every one.', who: 'Written by people, loaded by code.' },
-    { n: 3, name: 'Tools', what: 'Tools designed like a user interface for the model: clear names, useful fields only, capped size, helpful errors.', bot: 'run_tests returns "PASS 19  FAIL 2" and one line per failure.', miss: 'The real error hides on line 4,812 of a log, and the model reads all of it, on every turn.', who: 'Code.' },
-    { n: 4, name: 'Context', ctx: true, what: 'Choose what goes into the context window on every call. You did this in Unit 2.', bot: 'Rules first, the right file, real test output, nothing secret.', miss: 'The model works from a guess, or from a pile of noise that buries the rule.', who: 'Code builds the package.' },
-    { n: 5, name: 'Memory', what: 'Keep what the agent learned in files, outside the model, so it survives a restart.', bot: 'PROGRESS.md: goal, tried, rejected, verdict, next. Read at the start of the next run.', miss: 'After a restart the agent tries an idea that was already refused, and you pay for it twice.', who: 'Code writes it from the trace.' },
-    { n: 6, name: 'Sensors', what: 'Ways for the agent to see that something is wrong: tests, types, lint, a running app.', bot: 'The test suite, through the run_tests tool.', miss: 'The agent cannot fix what it cannot see. Green tests say nothing about code they never run.', who: 'Code. (Unit 4 builds the loop around it.)' },
-    { n: 7, name: 'Walls', what: 'Rules the environment enforces, so they hold even when the model is wrong.', bot: 'check_policy(): deny tests, secrets and migrations; ask for files outside the contract; allow the rest.', miss: 'A rule in a prompt is a wish. One day the model ignores it, and the damage is real.', who: 'Code. Only a person can turn an ASK into yes.' },
+    { n: 3, name: 'Tools', what: 'Functions the model can ask the harness to run. Each returns short text: specific names, useful fields only, capped size, errors that say what to try next.', bot: 'run_tests returns "PASS 19  FAIL 2" and one line per failure.', miss: 'The real error hides on line 4,812 of a log, and the model reads all of it, on every turn.', who: 'Code.' },
+    { n: 4, name: 'Context', ctx: true, what: 'Build the request the model reads on each call: system prompt, tools and messages. You did this in Unit 2.', bot: 'System prompt = job + map + contract; messages = issue + PROGRESS.md notes, then two blocks per turn.', miss: 'The model works from a guess, or from a pile of noise that buries the rule.', who: 'Code builds the package.' },
+    { n: 5, name: 'Memory', what: 'A file code writes at the end of a run and reads at the start of the next one.', bot: 'PROGRESS.md: goal, tried, rejected, verdict, next. Read at the start of the next run.', miss: 'After a restart the agent tries an idea that was already refused, and you pay for it twice.', who: 'Code writes it from the trace.' },
+    { n: 6, name: 'Sensors', what: 'Checks code runs to measure whether the work is right: tests, types, lint, a running app.', bot: 'run_tests during the run; check_contract() (tests plus changed_files()) after it.', miss: 'The agent cannot fix what it cannot see. Green tests say nothing about code they never run.', who: 'Code. (Unit 4 builds the loop around it.)' },
+    { n: 7, name: 'Walls', what: 'Permission checks that code runs before every tool call. A denied action never runs.', bot: 'check_policy(): deny tests, secrets and migrations; ask for files outside the contract; allow the rest.', miss: 'A rule that lives only in the prompt can be ignored by the model, and nothing stops the action.', who: 'Code. Only a person can turn an ASK into yes.' },
     { n: 8, name: 'Traces', what: 'A record of every run you can read in five minutes: contract, calls, decisions, checks, tokens.', bot: 'trace.jsonl, one JSON event per line, read back by step 4.', miss: 'A failed run is a mystery. You can\'t tell which layer broke.', who: 'Code.' }
   ];
   const line = document.getElementById('jobline');

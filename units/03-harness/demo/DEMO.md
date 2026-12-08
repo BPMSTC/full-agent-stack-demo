@@ -41,7 +41,7 @@ memory in a file, and a trace.
 
 ### Step 1: the contract (about 6 minutes)
 
-1. Open `sample_project/ISSUE.md`. Say: "This is a wish. Nothing in it says when we are done."
+1. Open `sample_project/ISSUE.md`. Say: "This bug report has no finish line a program can check. The contract adds one."
 2. Run `python step1_contract.py`.
 3. Read the contract aloud: goal, constraints, files to change, test first, done when.
 4. Point at `CHECK: PASS`. Open `validate_contract()` in `harness.py` and read the five checks.
@@ -60,7 +60,7 @@ memory in a file, and a trace.
 
 1. Open `sample_project/AGENTS.md`. Say: "Five lines. A map, not a manual."
 2. Open `step3_harness_agent.py` and show `SYSTEM_PROMPT`. Ask: "What is missing?"
-   (Answer: there is no "do not edit the tests". That rule is a wall, not a wish.)
+   (Answer: there is no "do not edit the tests". That rule is enforced in code by check_policy(), not written in the prompt.)
 3. Run `python step3_harness_agent.py`.
 4. Point at the five wall-drill lines. Three are DENY, one is ASK, one is ALLOW. No model was called.
 5. Watch the agent run. If an ASK line stops the run, ask the class to vote, then type `y` or `n`.
@@ -78,7 +78,7 @@ memory in a file, and a trace.
 
 ### Wrap up (about 2 minutes)
 
-1. Show the "wish or wall" table on the lesson page.
+1. Show Table 3.2, "Rules moved from the prompt into code," on the lesson page.
 2. Say: "The harness made the agent capable. Nothing in it makes the agent correct. Next week: the loop, and checks that can fail."
 
 ## If something goes wrong
