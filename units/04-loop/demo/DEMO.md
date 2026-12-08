@@ -68,18 +68,23 @@ lists the three bugs. The model never sees that file or `test_cart.py`.
 3. Point at "getting worse" (9, 3, 5, 6). Ask: "Why is this a STALL and not progress?"
 4. Point at the two fingerprints. Say: "The script edited `test_cart.py` on purpose. The fingerprint changed, so the run is VOID."
 
-### Step 4: the loop, all seven parts (about 11 minutes)
+### Step 4: the loop, all seven parts (about 12 minutes)
 
 1. Open `step4_verify_loop.py`. Read the seven parts in the docstring.
-2. Run `python step4_verify_loop.py`.
-3. Point at the first four lines: Parts 1, 2, 4 and 5 (round 0) are set before the model is called.
-4. Point at round 1. The model usually fixes only the reported coupon bug, because that is all it was told.
-5. Point at "Part 6 FEEDBACK for round 2". It shows EXPECTED and SAW for the other two tests.
-6. Point at round 2, then the EXIT line and the VERDICT line. Code decided, from the judge's numbers.
-7. Run `python step4_verify_loop.py --vague`.
-8. Compare the two runs: rounds, tokens and the exit. With only a verdict, the model often stalls.
+2. Ask the class to predict: "The report names one bug. What will round 1 fix?" Write the guesses on the board.
+3. Run `python step4_verify_loop.py`.
+4. Point at the first four lines: Parts 1, 2, 4 and 5 (round 0) are set before the model is called.
+5. Point at round 1. The model usually fixes only the reported coupon bug, because that is all it was told. Compare it with the guesses.
+6. Point at "Part 6 FEEDBACK for round 2". It shows EXPECTED and SAW for the other two tests.
+7. Point at round 2, then the EXIT line and the VERDICT line. Code decided, from the judge's numbers.
+8. Show the model's fix next to the original code:
+   `git diff --no-index sample_project/cart.py workspace/cart.py`
+   Each `-` line is the buggy original and each `+` line is the model's change. Match each change to one failing test.
+9. Ask the class to predict: "With only 'The tests failed. Try again.', will it still find all three bugs?"
+10. Run `python step4_verify_loop.py --vague`. (It makes a fresh `workspace`, so the diff from step 8 is gone.)
+11. Compare the two runs: rounds, tokens and the exit. With only a verdict, the model often stalls.
 
-### Wrap up (about 3 minutes)
+### Wrap up (about 2 minutes)
 
 1. Show the "evidence ladder" figure on the lesson page.
 2. Ask: "In our loop, where is each of the seven parts?" Point at the "Part N" banners in `loop.py`.
@@ -92,8 +97,10 @@ lists the three bugs. The model never sees that file or `test_cart.py`.
 | `No ANTHROPIC_API_KEY found.` | Check that `.env` is in the repo root, not in the demo folder |
 | `authentication_error` | The key is wrong or was revoked. Get a new key from the Console |
 | An error that says the spend limit was reached | The class workspace hit its cap. Raise the limit in the Console, or wait for the next month |
+| Step 1: `BROKEN CHECK` | The model's test file did not import or held no tests (often a wrong import name). Read the error aloud, then run the step again. A broken check is also a useless check: it can't fail for the right reason |
 | Step 1: `USELESS CHECK` | Use it. The model's test passed on buggy code. Read it and find why it tests the wrong thing |
 | Step 4: SUCCESS in round 1 | The model guessed all three bugs from the code. Say so, then run `--vague`, and show step 3's output for the other exits |
+| Step 4: `BUDGET` instead of SUCCESS | The loop used all 6 rounds or 60,000 tokens while the count was still shrinking. Read the failing counts aloud: it was making progress, and code stopped it on the limit you set. Run the diff in step 8 to see how far it got |
 | Step 4: `--vague` also succeeds | Possible: the model can guess. Compare tokens and rounds. Ask: "Would you bet a budget on a guess?" |
 | Step 4: `VOID` | Something changed the judge's test files during the run. Delete the `workspace` folder and run again. (In step 3, VOID is expected.) |
 
