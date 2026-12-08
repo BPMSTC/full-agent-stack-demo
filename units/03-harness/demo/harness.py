@@ -3,20 +3,29 @@
 Unit 3 is about the space the agent works in. This file builds that space,
 one job at a time, as small plain functions the step scripts use:
 
-  Job 1  CONTRACT   validate_contract()  - is the model's contract usable?
-  Job 2  MAP        read_map()           - the short AGENTS.md the agent reads first
-  Job 3  TOOLS      summarize_tests()    - a test tool that reports like a UI, not a log
-  Job 5  MEMORY     write_progress()     - a PROGRESS.md file that outlives the run
-  Job 7  WALLS      check_policy()       - deny, then ask, then allow, in code
-  Job 8  TRACES     Trace                - a JSON Lines log of every event in a run
+  Job 1  CONTRACT  the request as a JSON file with a checkable finish line
+                   validate_contract(), parse_contract()
+  Job 2  MAP       a short index file (AGENTS.md) that says where things are
+                   read_map()
+  Job 3  TOOLS     functions the model can ask the harness to run; each one
+                   returns short, clear text. run_pytest(), summarize_tests()
+  Job 4  CONTEXT   the request the model reads on each call. Built in
+                   step3_harness_agent.py, run_agent(), not in this file.
+  Job 5  MEMORY    a file code writes at the end of one run and reads at the
+                   start of the next. write_progress()
+  Job 6  SENSORS   checks code runs to measure whether the work is right.
+                   summarize_tests() during the run, changed_files() after it
+  Job 7  WALLS     a permission check code runs before every tool call; a
+                   denied action never runs. check_policy(), safe_path()
+  Job 8  TRACES    a file with one line for every event in a run.
+                   Trace, read_trace()
 
-(Job 4, context, was Unit 2. Job 6, sensors, is the test runner here, and
-Unit 4 makes it the heart of the loop.)
+The names and definitions match the Unit 3 lesson page, section 3.1.
 
 MODEL WORK vs CODE WORK
   Nothing in this file calls the model. Every function here is deterministic:
-  same input, same output, every time. That is the point. The harness is the
-  part of the agent that still holds when the model is wrong.
+  same input, same output, every time. Whatever the model says, these
+  functions give the same answer.
 
 This file is imported by the step scripts; it does nothing if you run it.
 """
@@ -33,7 +42,8 @@ from pathlib import Path      # file paths that work on Windows, macOS and Linux
 
 
 # =============================================================================
-# Job 1: CONTRACT. Turn the request into something you can check.
+# Job 1: CONTRACT. The request as a JSON file with five fields: goal,
+# constraints, files_to_change, test_first, done_when. Page: Figure 3.5.
 # =============================================================================
 
 # The keys every contract must have, and the type each value must be.
@@ -151,20 +161,23 @@ SAMPLE_CONTRACT = {
 
 
 # =============================================================================
-# Job 2: MAP. A short file that points, instead of a manual that explains.
+# Job 2: MAP. A short index file (AGENTS.md) that says where things are.
+# Page: Figures 3.6 and 3.7.
 # =============================================================================
 
 def read_map(project):
     """Return the text of AGENTS.md, the five-line map of the project.
 
-    The harness puts this in the system prompt, so the agent does not spend
-    its first ten tool calls working out where it is.
+    run_agent() puts this text in the system prompt under PROJECT MAP, so the
+    agent knows how to test the project, where the code lives and what is off
+    limits before its first tool call.
     """
     return (project / "AGENTS.md").read_text()
 
 
 # =============================================================================
-# Job 3: TOOLS. Design the tool's output for the model, like a UI.
+# Job 3: TOOLS. Functions the model can ask the harness to run. Each returns
+# short, clear text. Page: Table 3.1 and Figure 3.8.
 # =============================================================================
 
 def run_pytest(project, *extra_args):
@@ -203,6 +216,9 @@ def raw_test_output(project):
 
 def summarize_tests(project, max_failures=10):
     """The GOOD tool: one summary line, then only the failures, one line each.
+
+    It is also IssueBot's main sensor (Job 6) during the run: the model reads
+    this summary after every change it makes.
 
     Output looks like:
         PASS 19  FAIL 2
@@ -250,7 +266,70 @@ def summarize_tests(project, max_failures=10):
 
 
 # =============================================================================
-# Job 7: WALLS. Permission rules enforced by code, not requested in a prompt.
+# Job 5: MEMORY. A file code writes at the end of one run (PROGRESS.md) and
+# reads at the start of the next. Page: Figure 3.10.
+# =============================================================================
+
+def write_progress(path, contract, events, verdict):
+    """Job 5 memory: write PROGRESS.md from the run's trace: goal, tried, rejected, verdict, next.
+
+    Where: workspace/PROGRESS.md, outside the project folder, so the agent's
+    tools cannot edit it. When: at the end of every run. Read: by step 3 at the
+    start of the next run, into the first message.
+
+    CODE WORK: every line comes from the trace, not from the model's memory
+    of what it did. The "rejected" lines are the most valuable: they stop the
+    next run from trying an idea that was already refused.
+    """
+    # Pull out the facts we want from the list of events.
+    writes = [e["path"] for e in events if e["kind"] == "tool" and e["name"] == "write_file" and e["decision"] == "allow"]
+    refused = [e for e in events if e["kind"] == "tool" and e["decision"] != "allow"]
+    lines = [
+        "# PROGRESS (written by the harness, not the model)",
+        "",
+        f"goal      {contract['goal']}",
+        # dict.fromkeys keeps the order but drops repeats, e.g. two writes to cart.py.
+        f"tried     wrote {', '.join(dict.fromkeys(writes)) or 'nothing'}",
+    ]
+    for event in refused:
+        lines.append(f"rejected  {event['name']} {event['path']} ({event['decision']}: {event['reason']})")
+    lines.append(f"verdict   {verdict}")
+    # The "next" line is a plain rule, not a guess: pass means stop, fail means look again.
+    lines.append("next      nothing; the contract is met" if verdict.startswith("PASS")
+                 else "next      read the failing test output in trace.jsonl, then try again")
+    Path(path).write_text("\n".join(lines) + "\n")
+    return "\n".join(lines)
+
+
+# =============================================================================
+# Job 6: SENSORS. Checks code runs to measure whether the work is right.
+# summarize_tests() (Job 3) is the sensor during the run; changed_files() is
+# one of the three checks after it. Page: Figure 3.11.
+# =============================================================================
+
+def changed_files(original, project):
+    """Job 6 sensor: list files that differ between the original sample and the agent's copy.
+
+    CODE WORK: compare bytes, file by file. This is how the final check knows
+    "only files in files_to_change were changed" without asking anyone.
+    """
+    changed = []
+    # rglob("*") walks every file in every folder of the agent's copy.
+    for path in sorted(project.rglob("*")):
+        # Skip folders and Python's own cache files; they are not "changes".
+        if not path.is_file() or "__pycache__" in path.parts:
+            continue
+        relative = path.relative_to(project).as_posix()  # e.g. "migrations/001_create_orders.sql"
+        before = original / relative
+        # A new file, or one whose bytes differ, counts as changed.
+        if not before.exists() or before.read_bytes() != path.read_bytes():
+            changed.append(relative)
+    return changed
+
+
+# =============================================================================
+# Job 7: WALLS. A permission check that code runs before every tool call.
+# A denied action never runs. Page: Figure 3.12.
 # =============================================================================
 
 # Each rule is (decision, tools it covers, path pattern, reason).
@@ -317,7 +396,7 @@ def check_policy(tool, path, contract):
 
 
 def safe_path(project, name):
-    """Wall: refuse any path that points outside the project folder.
+    """Job 7 wall: refuse any path that points outside the project folder.
 
     resolve() collapses tricks like "../" before we compare, so
     "../contract.json" (the harness's own file) is refused here.
@@ -329,7 +408,8 @@ def safe_path(project, name):
 
 
 # =============================================================================
-# Job 8: TRACES. Every run leaves a trail you can read in five minutes.
+# Job 8: TRACES. A file with one line for every event in a run.
+# Page: Figures 3.13 and 3.14.
 # =============================================================================
 
 class Trace:
@@ -359,54 +439,3 @@ def read_trace(path):
     """Read a .jsonl trace back into a list of dicts, one per event."""
     # splitlines() gives one string per line; skip blank lines.
     return [json.loads(line) for line in Path(path).read_text().splitlines() if line.strip()]
-
-
-# =============================================================================
-# Job 5: MEMORY. The context window is RAM; files are the disk.
-# =============================================================================
-
-def changed_files(original, project):
-    """List files that differ between the original sample and the agent's copy.
-
-    CODE WORK: compare bytes, file by file. This is how the final check knows
-    "only files in files_to_change were changed" without asking anyone.
-    """
-    changed = []
-    # rglob("*") walks every file in every folder of the agent's copy.
-    for path in sorted(project.rglob("*")):
-        # Skip folders and Python's own cache files; they are not "changes".
-        if not path.is_file() or "__pycache__" in path.parts:
-            continue
-        relative = path.relative_to(project).as_posix()  # e.g. "migrations/001_create_orders.sql"
-        before = original / relative
-        # A new file, or one whose bytes differ, counts as changed.
-        if not before.exists() or before.read_bytes() != path.read_bytes():
-            changed.append(relative)
-    return changed
-
-
-def write_progress(path, contract, events, verdict):
-    """Write PROGRESS.md from the run's trace: goal, tried, rejected, verdict, next.
-
-    CODE WORK: every line comes from the trace, not from the model's memory
-    of what it did. The "rejected" lines are the most valuable: they stop the
-    next run from trying an idea that was already refused.
-    """
-    # Pull out the facts we want from the list of events.
-    writes = [e["path"] for e in events if e["kind"] == "tool" and e["name"] == "write_file" and e["decision"] == "allow"]
-    refused = [e for e in events if e["kind"] == "tool" and e["decision"] != "allow"]
-    lines = [
-        "# PROGRESS (written by the harness, not the model)",
-        "",
-        f"goal      {contract['goal']}",
-        # dict.fromkeys keeps the order but drops repeats, e.g. two writes to cart.py.
-        f"tried     wrote {', '.join(dict.fromkeys(writes)) or 'nothing'}",
-    ]
-    for event in refused:
-        lines.append(f"rejected  {event['name']} {event['path']} ({event['decision']}: {event['reason']})")
-    lines.append(f"verdict   {verdict}")
-    # The "next" line is a plain rule, not a guess: pass means stop, fail means look again.
-    lines.append("next      nothing; the contract is met" if verdict.startswith("PASS")
-                 else "next      read the failing test output in trace.jsonl, then try again")
-    Path(path).write_text("\n".join(lines) + "\n")
-    return "\n".join(lines)

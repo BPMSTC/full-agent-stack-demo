@@ -62,7 +62,7 @@ class FakeClient:
         return self.replies.pop(0)
 
 
-# --- Job 1: the contract ----------------------------------------------------
+# --- Job 1: the contract -----------------------------------------------------
 
 def test_sample_contract_is_valid():
     assert harness.validate_contract(harness.SAMPLE_CONTRACT, SAMPLE_PROJECT) == []
@@ -95,7 +95,7 @@ def test_step1_returns_none_for_prose():
     assert contract is None
 
 
-# --- Job 3: the test tools --------------------------------------------------
+# --- Jobs 3 and 6: the test tool, which is also the sensor -------------------
 
 def test_summary_is_short_and_names_the_failures():
     passed, summary, counts = harness.summarize_tests(SAMPLE_PROJECT)
@@ -110,7 +110,7 @@ def test_raw_output_is_many_times_bigger():
     assert len(raw) > 20 * len(summary)
 
 
-# --- Job 7: the walls -------------------------------------------------------
+# --- Job 7: the walls --------------------------------------------------------
 
 def test_deny_beats_everything():
     # Even a contract that lists the test file cannot unlock it.
@@ -138,7 +138,7 @@ def test_safe_path_refuses_the_harness_files(tmp_path):
     raise AssertionError("a path outside the project was allowed")
 
 
-# --- The agent inside the harness -------------------------------------------
+# --- The agent inside the harness: Jobs 4, 5, 7 and 8 together ---------------
 
 def test_agent_is_walled_and_traced_and_fixes_the_bug(tmp_path):
     project = copy_project(tmp_path)

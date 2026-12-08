@@ -3,17 +3,19 @@
 **Time:** about 30 minutes. **Cost:** about 10 to 30 cents on the default model (estimate, not measured yet; steps 2 and 4 are free).
 
 The class sees the same model and the same loop as Unit 1 work inside a real
-harness: a contract, a map, a tool that reports like a UI, walls in code,
-memory in a file, and a trace.
+harness that does all eight jobs: a contract, a map, tools with short output,
+context built by code, memory in a file, sensors, walls in code, and a trace.
 
 | Script | Harness job | What the class sees |
 |---|---|---|
 | `step1_contract.py` | 1. Contract | The model turns the bug report into a JSON contract. Code checks it: keys, real files, a real test, nothing off limits |
 | `step2_tool_output.py` | 3. Tools | The same tests reported two ways. The raw log is about 80 times the size of the summary. Free |
-| `step3_harness_agent.py` | 2, 5, 7, 8 | Five actions through the walls with no model, then the agent run. Every tool call shows ALLOW, ASK or DENY. Code checks the contract and writes `PROGRESS.md` |
+| `step3_harness_agent.py` | 1 to 8 together | Five actions through the walls with no model, then the agent run. Every tool call shows ALLOW, ASK or DENY. Code checks the contract and writes `PROGRESS.md` |
 | `step4_read_trace.py` | 8. Traces | The run, read back from `trace.jsonl` in one screen. Free |
 
-`harness.py` holds the harness itself. Each job is one short, commented function.
+`harness.py` holds the harness itself, one labeled section per job (Job 4,
+context, is built in `run_agent()` in step 3). The labels and definitions match
+the lesson page.
 
 ## Before class: set up (once)
 
@@ -67,7 +69,7 @@ memory in a file, and a trace.
 6. Point at the CHECK lines. Each one is a `done_when` item that code tested.
 7. Point at `PROGRESS.md`. Say: "The harness wrote this from the trace, not from the model's memory."
 8. Run `python step3_harness_agent.py` again.
-9. Point at "Memory: notes from the last run". The second run starts with what the first run learned.
+9. Point at "Job 5 MEMORY: notes from the last run". The second run starts with what the first run learned.
 
 ### Step 4: read the trace (about 5 minutes)
 
