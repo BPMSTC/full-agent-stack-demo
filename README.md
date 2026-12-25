@@ -11,7 +11,8 @@ prompt, context, harness, loop and graph. One unit per week, nine weeks.
 | 4 | [04 Loop: checks, feedback and stop rules](units/04-loop/) | Draft for review (design trial: The Patent Plate) |
 | 5 | [05 Graph: the route, and the 7-level ladder](units/05-graph/) | Approved |
 | 6 | [06 Build-along: IssueBot from issue to pull request](units/06-build-along/) | Draft for review (first unit on the Claude Agent SDK) |
-| 7–9 | Debugging by layer · Security and money · Evals and capstone | Not started |
+| 7 | [07 Which layer is broken? Debugging by layer](units/07-which-layer/) | Draft for review |
+| 8–9 | Security and money · Evals and capstone | Not started |
 
 - `units/NN-topic/index.html` is the lesson page. Open it in a browser.
 - `units/NN-topic/demo/DEMO.md` is the live-demo run sheet.
