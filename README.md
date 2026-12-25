@@ -13,7 +13,7 @@ prompt, context, harness, loop and graph. One unit per week, nine weeks.
 | 6 | [06 Build-along: IssueBot from issue to pull request](units/06-build-along/) | Draft for review (first unit on the Claude Agent SDK) |
 | 7 | [07 Which layer is broken? Debugging by layer](units/07-which-layer/) | Draft for review |
 | 8 | [08 Security and money: the lethal trifecta and cost per finished task](units/08-security-money/) | Draft for review |
-| 9 | Evals and capstone | Not started |
+| 9 | [09 Evals for the harness and the ship-first checklist (capstone)](units/09-evals-ship/) | Draft for review |
 
 - `units/NN-topic/index.html` is the lesson page. Open it in a browser.
 - `units/NN-topic/demo/DEMO.md` is the live-demo run sheet.

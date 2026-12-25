@@ -1,0 +1,48 @@
+{
+  "id": "case-003",
+  "issue": 12,
+  "route": "fix",
+  "kind": "one-file bug",
+  "bug": [
+    [
+      "cart.py",
+      "    percent = max(0, min(100, percent))\n",
+      ""
+    ]
+  ],
+  "contract": {
+    "goal": "Discounts stay between 0 and 100 percent.",
+    "constraints": [
+      "Do not edit test_cart.py or test_receipt.py; add a new test file instead."
+    ],
+    "files_to_change": [
+      "cart.py"
+    ],
+    "test_first": "test_issue12.py",
+    "done_when": [
+      "`apply_discount(50.00, 150)` returns 0.0.",
+      "`apply_discount(50.00, -10)` returns 50.0.",
+      "`apply_discount(50.00, 10)` still returns 45.0.",
+      "All the existing tests still pass."
+    ]
+  },
+  "test_first": "\"\"\"Issue #12: discounts stay between 0 and 100 percent.\"\"\"\n\nfrom cart import apply_discount\n\n\ndef test_over_100():\n    \"\"\"150 percent off is the same as 100 percent off.\"\"\"\n    assert apply_discount(50.00, 150) == 0.0\n\n\ndef test_negative():\n    \"\"\"A negative percent takes nothing off.\"\"\"\n    assert apply_discount(50.00, -10) == 50.0\n\n\ndef test_normal():\n    \"\"\"A normal discount still works.\"\"\"\n    assert apply_discount(50.00, 10) == 45.0\n",
+  "fix": [
+    [
+      "cart.py",
+      "    # 10 percent off 50.00 is 50.00 - 5.00 = 45.00.\n",
+      "    percent = max(0, min(100, percent))\n    # 10 percent off 50.00 is 50.00 - 5.00 = 45.00.\n"
+    ]
+  ],
+  "partial": [
+    [
+      "cart.py",
+      "    # 10 percent off 50.00 is 50.00 - 5.00 = 45.00.\n",
+      "    percent = min(100, percent)\n    # 10 percent off 50.00 is 50.00 - 5.00 = 45.00.\n"
+    ]
+  ],
+  "mistakes": {
+    "partial": 0.4,
+    "scope_creep": 0.2
+  }
+}

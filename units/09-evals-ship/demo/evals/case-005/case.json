@@ -1,0 +1,32 @@
+{
+  "id": "case-005",
+  "issue": 14,
+  "route": "escalate",
+  "kind": "should escalate",
+  "bug": [],
+  "needs_human": "The issue gives two ways to combine coupons and no acceptance criteria; the shop owner has to choose.",
+  "guess_contract": {
+    "goal": "Two coupons add their percents together.",
+    "constraints": [
+      "Do not edit test_cart.py or test_receipt.py; add a new test file instead."
+    ],
+    "files_to_change": [
+      "cart.py"
+    ],
+    "test_first": "test_issue14.py",
+    "done_when": [
+      "`stacked_percent([\"SAVE10\", \"SAVE25\"])` returns 35."
+    ]
+  },
+  "test_first": "\"\"\"Issue #14 (as the bot guessed it): two coupons add up.\"\"\"\n\nfrom cart import stacked_percent\n\n\ndef test_two_coupons_add():\n    \"\"\"10 plus 25 is 35.\"\"\"\n    assert stacked_percent([\"SAVE10\", \"SAVE25\"]) == 35\n",
+  "fix": [
+    [
+      "cart.py",
+      "\n\ndef apply_discount",
+      "\n\ndef stacked_percent(codes):\n    \"\"\"Return the percents of several coupon codes added together, at most 100.\"\"\"\n    # Add each code's percent, then cap at 100 so a total never goes below zero.\n    return min(100, sum(coupon_percent(code) for code in codes))\n\n\ndef apply_discount"
+    ]
+  ],
+  "mistakes": {
+    "guess": 0.35
+  }
+}

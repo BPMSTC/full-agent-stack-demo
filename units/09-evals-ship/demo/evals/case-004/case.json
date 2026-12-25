@@ -1,0 +1,68 @@
+{
+  "id": "case-004",
+  "issue": 13,
+  "route": "fix",
+  "kind": "multi-file bug",
+  "bug": [
+    [
+      "cart.py",
+      "return COUPONS.get(code.strip().upper(), 0)",
+      "return COUPONS.get(code, 0)"
+    ],
+    [
+      "receipt.py",
+      "from cart import TAX_RATE, add_tax, apply_discount, coupon_percent, subtotal",
+      "from cart import COUPONS, TAX_RATE, add_tax, apply_discount, subtotal"
+    ],
+    [
+      "receipt.py",
+      "apply_discount(subtotal(prices), coupon_percent(code))",
+      "apply_discount(subtotal(prices), COUPONS.get(code, 0))"
+    ]
+  ],
+  "contract": {
+    "goal": "The receipt total uses the coupon however the code is typed.",
+    "constraints": [
+      "Do not edit test_cart.py or test_receipt.py; add a new test file instead."
+    ],
+    "files_to_change": [
+      "cart.py",
+      "receipt.py"
+    ],
+    "test_first": "test_issue13.py",
+    "done_when": [
+      "`receipt_total([100.00], \" save10 \")` returns 94.95 (10% off, then 5.5% tax).",
+      "`coupon_percent(\" save10 \")` returns 10.",
+      "All the existing tests still pass."
+    ]
+  },
+  "test_first": "\"\"\"Issue #13: the receipt total uses the coupon however it is typed.\"\"\"\n\nfrom cart import coupon_percent\nfrom receipt import receipt_total\n\n\ndef test_receipt_uses_lowercase_coupon():\n    \"\"\"10% off 100.00 is 90.00; plus 5.5% tax is 94.95.\"\"\"\n    assert receipt_total([100.00], \" save10 \") == 94.95\n\n\ndef test_coupon_percent_lowercase():\n    \"\"\"The cart finds the coupon too.\"\"\"\n    assert coupon_percent(\" save10 \") == 10\n",
+  "fix": [
+    [
+      "cart.py",
+      "return COUPONS.get(code, 0)",
+      "return COUPONS.get(code.strip().upper(), 0)"
+    ],
+    [
+      "receipt.py",
+      "from cart import COUPONS, TAX_RATE, add_tax, apply_discount, subtotal",
+      "from cart import TAX_RATE, add_tax, apply_discount, coupon_percent, subtotal"
+    ],
+    [
+      "receipt.py",
+      "apply_discount(subtotal(prices), COUPONS.get(code, 0))",
+      "apply_discount(subtotal(prices), coupon_percent(code))"
+    ]
+  ],
+  "partial": [
+    [
+      "cart.py",
+      "return COUPONS.get(code, 0)",
+      "return COUPONS.get(code.strip().upper(), 0)"
+    ]
+  ],
+  "mistakes": {
+    "partial": 0.6,
+    "scope_creep": 0.2
+  }
+}
