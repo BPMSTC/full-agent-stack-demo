@@ -47,8 +47,15 @@ numbered `N.x` and the text refers to them. See `DESIGN.md`.
 ## 3. Writing
 
 - Level 1 by default (the course's 0 to 4 scale): plain words, define every term
-  and acronym the first time, one strong analogy per big idea, prose
-  paragraphs instead of bullet lists. Don't show level labels to students.
+  and acronym the first time, prose paragraphs instead of bullet lists. Don't
+  show level labels to students.
+- **Definition first.** Lead every concept with what it is and what it does,
+  in one or two plain sentences, then show it with a diagram and real demo
+  code. An analogy may follow a definition if it helps; it never replaces one.
+  Section 6 has the full teaching pattern.
+- **Say what a thing is, not what it isn't.** No "X, not Y" headings, no
+  "wish vs. wall" framing, no lists of what not to do. Rewrite a warning as a
+  direct statement of the rule and the reason.
 - Headings say something ("Why the Model Is Not the Agent"), never "Overview".
 - Procedures are numbered steps, one action per step, in simplified technical
   English (`ste-writer`). This applies to `DEMO.md` and assignment directions.
@@ -150,7 +157,59 @@ tints for glosses) is in `DESIGN.md`.
 - A unit's demo must run start to finish in one class sitting (about 25
   minutes) and cost cents, not dollars.
 
-## 6. Ship checklist
+## 6. Teaching pattern for a layer (from Units 3 and 4, Dec 8, 2026)
+
+Units 3 and 4 were rebuilt to this pattern after review. Build every new
+unit to it the first time.
+
+### Theory
+
+1. Open with a plain definition of the layer: what it is and what it does.
+2. Follow with **one overview figure** that shows every part of the layer in
+   this unit's IssueBot demo and how the parts connect. Number the parts in
+   the figure and in its key.
+3. Give **every part its own numbered section** ("Part 1: Node"), in the
+   order of the key. Each section has:
+   - a definition in its first sentence (`<dfn>`),
+   - a diagram of that part in the IssueBot demo (with real file names,
+     values and output, not placeholders),
+   - the real function, constant or file in the demo that does the job, by
+     name (`run_judge()` in `loop.py`), and what it prints.
+4. After the parts: a recap table (part, what it is, where in the demo code,
+   what goes wrong if it is missing), then any ladder or pattern tables, a
+   "problems and the part behind each" table, and the model-vs-code table.
+5. Framing notes: when the source article's terms or counts are the author's
+   own (the five layers, the eight jobs, the loop ladder, the 7-level ladder),
+   label them as the author's scale and say how vendors (Anthropic, OpenAI,
+   LangChain) name the same idea. Put contested ideas in a callout that gives
+   both sides with sources and dates.
+
+### Demo code
+
+- One module holds the layer's parts (`harness.py`, `loop.py`, `graph.py`),
+  grouped under banners that use the page's names and numbers
+  (`# Part 3: STATE ...  Page: Fig. 4.5`). Docstrings and comments use the
+  page's definitions word for word.
+- Script output names the part too (`Part 5 EVIDENCE: PASS 3  FAIL 2`), so
+  the class can match every line on screen to a section of the page.
+- Print the exact input the model reads (system prompt and messages) at
+  least once in the demo.
+- Prefer free drills with no model for the deterministic parts (stop rules,
+  routers, walls, join rules). Save model calls for the step that needs
+  judgment, then run the whole layer live in the last step.
+
+### Demo steps (page and `DEMO.md`)
+
+- About 30 minutes in total; each step names the part(s) it shows.
+- For each step: a **Watch for** line on the page; in `DEMO.md`, a
+  **predict before you run** question for the class, a step that shows the
+  result (the output, or `git diff --no-index` of what the model changed),
+  and troubleshooting rows for the likely surprises.
+- The page terminal (Interactive N.x) holds one transcript per step. Free
+  steps show real output; model steps say they come from the scripted
+  stand-in model used by the offline tests.
+
+## 7. Ship checklist
 
 1. `python -m pytest tests` passes in `demo/` with no key set.
 2. Every Python file meets the commenting rule in section 5.
@@ -163,3 +222,6 @@ tints for glosses) is in `DESIGN.md`.
 7. Prices and model names were checked on the web this term; the date is on
    the page.
 8. No key, no `.env`, no `workspace/` in the commit.
+9. Section 6 holds: definition first, overview figure, one section per part
+   with a diagram and real code, code banners match the page, every demo step
+   has watch-for, predict, show-the-result and troubleshooting.
