@@ -125,6 +125,16 @@ tints for glosses) is in `DESIGN.md`.
 - Python 3.10+, plain Anthropic Python SDK. Students write the agent loop
   themselves; later units move to the Claude Agent SDK. Claude Code is the tool
   the instructor uses to build and run the work.
+- From Unit 6 on (proposed switch point, not yet confirmed), demos run the
+  model through the **Claude Agent SDK** (`claude-agent-sdk`): one
+  `common.run_agent(prompt, options)` call per model step, with a
+  `ClaudeAgentOptions` object as that step's harness (tools, permission mode,
+  hooks, `max_turns`, `max_budget_usd`). Hooks are plain async functions, so
+  offline tests and free drills call them directly. Agent SDK workspaces live
+  in the system temp folder, not `demo/workspace/`, because Claude Code loads
+  every `CLAUDE.md` above its working folder and would read the course's own.
+  A scripted stand-in model (`standin.py`) lets the instructor rehearse with
+  `--stand-in` and backs the offline tests.
 - The key comes from `ANTHROPIC_API_KEY`, read from the repo-root `.env`
   (`python-dotenv`). Ship `.env.example`, never a key. The class key's
   workspace has a spend limit in the Anthropic Console.

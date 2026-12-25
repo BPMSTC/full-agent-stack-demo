@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit 6: The Build-Along, IssueBot from Issue to Pull Request</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  /* Fonts are imported here, inside <style>, so they still load if Blackboard strips <head> links. */
+  @import url('https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Atkinson+Hyperlegible+Next:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+  /* ------------------------------------------------------------------
+     Design system: DESIGN.md, "The Annotated Textbook".
+     Page mechanics: docs/UNIT-STANDARD.md.
+     Every rule is scoped under .bb-shell so the page also works when
+     Blackboard inserts it as a fragment. No Tailwind, no external CSS.
+     ------------------------------------------------------------------ */
+  .bb-shell {
+    /* Paper and ink */
+    --paper: #fbf8f1; --raised: #ffffff; --deep: #f2ede1;
+    --ink: #1f1d1a; --text: #2b2925; --muted: #57534b; --mink: #4a463f;
+    --rule: #ddd5c4; --focus: #1d4ed8; --link: #1d4ed8;
+    /* Five layers + the model: the same color means the same layer in every unit. */
+    --prompt: #be123c; --context: #c2410c; --harness: #15803d;
+    --loop: #0369a1; --graph: #6d28d9; --model: #1e293b;
+    /* Highlighter tints for glossed terms */
+    --g-prompt: #ffe4e6; --g-context: #ffedd5; --g-harness: #dcfce7;
+    --g-loop: #e0f2fe; --g-graph: #ede9fe; --g-model: #e2e8f0; --g-plain: #fde68a;
+    /* Type */
+    --serif: "Literata", "Iowan Old Style", Georgia, serif;
+    --sans: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    /* The working margin */
+    --margin: 16rem; --gutter: 3rem;
+
+    position: relative; isolation: isolate; overflow: hidden;
+    max-width: 66rem; margin: 0 auto;
+    background: var(--paper); color: var(--text);
+    border: 1px solid var(--rule); border-radius: 6px;
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.65;
+    caret-color: var(--ink); accent-color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  .bb-shell *, .bb-shell *::before, .bb-shell *::after { box-sizing: border-box; }
+  .bb-shell ::selection { background: var(--g-plain); color: var(--ink); }
+  .bb-shell [hidden], .bb-shell .hidden { display: none !important; }
+  .bb-shell .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* Page column: on wide screens the right padding becomes the working margin. */
+  .bb-shell .page { padding: 2rem 1.25rem 3rem; }
+  @media (min-width: 700px) { .bb-shell .page { padding: 3rem 3rem 4rem; } }
+  @media (min-width: 1100px) { .bb-shell .page { padding-right: calc(3rem + var(--margin) + var(--gutter)); } }
+
+  /* Running text */
+  .bb-shell p, .bb-shell li { max-width: 66ch; }
+  .bb-shell p { margin: 0 0 1.1rem; }
+  .bb-shell a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .bb-shell a:hover { text-decoration-thickness: 2px; }
+  .bb-shell :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+  .bb-shell strong { font-weight: 700; color: var(--ink); }
+  .bb-shell q { font-style: italic; }
+  .bb-shell .skip { position: absolute; left: 1rem; top: -4rem; z-index: 5; background: var(--ink); color: var(--paper); padding: .6rem 1rem; border-radius: 4px; font: 700 .9rem/1.2 var(--sans); }
+  .bb-shell .skip:focus { top: 1rem; }
+
+  /* Headings */
+  .bb-shell h1, .bb-shell h2, .bb-shell h3 { color: var(--ink); font-family: var(--serif); text-wrap: balance; }
+  .bb-shell h1 { font-size: clamp(2.1rem, 1.6rem + 2vw, 3.1rem); line-height: 1.1; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+  .bb-shell h2 { font-size: clamp(1.6rem, 1.35rem + 1vw, 2rem); line-height: 1.2; font-weight: 700; margin: 0 0 1.1rem; }
+  .bb-shell h2 .secno { font-weight: 400; color: var(--muted); margin-right: .45em; font-variant-numeric: lining-nums; }
+  .bb-shell h3 { font-size: 1.3rem; line-height: 1.3; font-weight: 700; margin: 3rem 0 .8rem; clear: both; }
+  .bb-shell h4.sub { font: italic 400 1.15rem/1.4 var(--serif); color: var(--ink); margin: 2rem 0 .5rem; }
+  .bb-shell .part { margin-top: 4.5rem; padding-top: 3rem; border-top: 1px solid var(--rule); clear: both; }
+
+  /* Chapter opener */
+  .bb-shell .opener { display: flex; flex-direction: column; padding-bottom: 2.25rem; margin-bottom: 2.5rem; border-bottom: 3px double var(--ink); }
+  .bb-shell .opener-title { display: flex; gap: 1.25rem; align-items: flex-start; }
+  .bb-shell .numeral { font: 400 clamp(4rem, 3rem + 4vw, 6rem)/.85 var(--serif); color: var(--ink); font-variant-numeric: lining-nums; padding-right: 1.25rem; border-right: 1px solid var(--rule); }
+  .bb-shell .meta { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin: .8rem 0 0; }
+  .bb-shell .standfirst { font: italic 400 1.25rem/1.55 var(--serif); color: var(--text); margin: 1.5rem 0 0; }
+  .bb-shell .contents { font-family: var(--sans); margin-top: 1.5rem; order: 4; }
+  @media (min-width: 1100px) { .bb-shell .opener { display: block; } }
+  .bb-shell .contents-h { font: 700 .875rem/1.3 var(--sans); color: var(--ink); margin: 0 0 .4rem; }
+  .bb-shell .contents ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+  .bb-shell .contents li { border-bottom: 1px solid var(--rule); }
+  .bb-shell .contents a { display: flex; gap: .6rem; padding: .35rem 0; color: var(--ink); text-decoration: none; font-size: .9375rem; }
+  .bb-shell .contents a:hover span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .contents .tocno { color: var(--muted); min-width: 2rem; font-variant-numeric: tabular-nums; }
+
+  /* Glosses: a defined term gets a highlighter band in its layer's tint. */
+  .bb-shell dfn { font-style: normal; font-weight: 600; color: var(--ink); background: linear-gradient(transparent 42%, var(--gl, var(--g-plain)) 42%); padding: 0 .12em; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .bb-shell .g-prompt { --gl: var(--g-prompt); } .bb-shell .g-context { --gl: var(--g-context); }
+  .bb-shell .g-harness { --gl: var(--g-harness); } .bb-shell .g-loop { --gl: var(--g-loop); }
+  .bb-shell .g-graph { --gl: var(--g-graph); } .bb-shell .g-model { --gl: var(--g-model); }
+
+  /* Side notes: in the margin on wide screens, a small note under the paragraph on narrow ones. */
+  .bb-shell .sidenote, .bb-shell .marginfig {
+    display: block; font: 400 .9375rem/1.5 var(--sans); color: var(--mink);
+    margin: .6rem 0 1.1rem; padding: .65rem .85rem;
+    background: var(--deep); border: 1px solid var(--rule); border-radius: 4px; max-width: 66ch;
+  }
+  .bb-shell .sidenote b { color: var(--ink); }
+  .bb-shell .sidenote .t-prompt { color: var(--prompt); } .bb-shell .sidenote .t-context { color: var(--context); }
+  .bb-shell .sidenote .t-harness { color: var(--harness); } .bb-shell .sidenote .t-loop { color: var(--loop); }
+  .bb-shell .sidenote .t-graph { color: var(--graph); }
+  .bb-shell .marginfig { background: none; border: 0; padding: 0; margin: 0 0 1.5rem; }
+  .bb-shell .marginfig img { display: block; width: 100%; max-width: 26rem; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--raised); }
+  .bb-shell .marginfig figcaption { margin-top: .5rem; color: var(--muted); }
+  @media (min-width: 1100px) {
+    .bb-shell .sidenote, .bb-shell .marginfig, .bb-shell .contents.in-margin {
+      float: right; clear: right; width: var(--margin);
+      margin: .2rem calc(-1 * (var(--margin) + var(--gutter))) 1.25rem 0;
+      padding: 0; background: none; border: 0; position: relative;
+    }
+    .bb-shell .contents.in-margin { margin-top: 0; }
+    .bb-shell .page .wide { margin-right: calc(-1 * (var(--margin) + var(--gutter))); clear: both; }
+  }
+
+  /* Figures */
+  .bb-shell .fig { margin: 2.25rem 0; }
+  .bb-shell .fig svg:not(.ic) { display: block; width: 100%; height: auto; }
+  .bb-shell .fig svg text { font-family: var(--sans); }
+  .bb-shell figcaption { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin-top: .7rem; max-width: 66ch; }
+  .bb-shell .fignum { font-weight: 700; color: var(--ink); margin-right: .35em; }
+
+  /* Interactive panels */
+  .bb-shell .panel { background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 1.5rem; margin: 2.25rem 0; }
+  .bb-shell .panel-h { font: 700 1.05rem/1.35 var(--sans); color: var(--ink); margin: 0 0 .5rem; }
+  .bb-shell .panel-h .num { font-weight: 400; color: var(--muted); margin-right: .5em; }
+  .bb-shell .help { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); }
+  .bb-shell .cols { display: grid; gap: 1.5rem; }
+  @media (min-width: 760px) { .bb-shell .cols-2 { grid-template-columns: 1fr 1fr; } .bb-shell .cols-3-2 { grid-template-columns: 3fr 2fr; } }
+  .bb-shell .row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+
+  /* Buttons and fields */
+  .bb-shell .btn { display: inline-flex; align-items: center; gap: .45rem; font: 700 .875rem/1.2 var(--sans); padding: 9px 16px; border: 1.5px solid var(--ink); background: var(--raised); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  .bb-shell .btn:hover { background: var(--deep); text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .btn[aria-pressed="true"], .bb-shell .btn-primary { background: var(--ink); color: var(--paper); }
+  .bb-shell .btn[aria-pressed="true"]:hover, .bb-shell .btn-primary:hover { background: #3a3631; }
+  .bb-shell .btn:disabled { opacity: .5; cursor: not-allowed; text-decoration: none; }
+  .bb-shell .btn .chk { display: none; } .bb-shell .btn[aria-pressed="true"] .chk { display: inline; }
+  .bb-shell .ic { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bb-shell .lbl { display: block; font: 700 .9rem/1.4 var(--sans); color: var(--ink); margin: 0 0 .35rem; }
+  .bb-shell .field { display: block; width: 100%; font: 400 .9rem/1.5 var(--mono); color: var(--ink); background: var(--raised); padding: .6rem .7rem; border: 1.5px solid var(--rule); border-radius: 4px; }
+  .bb-shell .field:hover { border-color: var(--ink); }
+  .bb-shell select.field, .bb-shell input.field { font-family: var(--sans); font-size: .95rem; }
+  .bb-shell input[type="range"] { width: 100%; }
+  .bb-shell output { font-variant-numeric: tabular-nums; }
+  .bb-shell .form-row { margin-bottom: 1.1rem; }
+
+  /* Layer chips: the layer's name is always written inside. */
+  .bb-shell .chip { display: inline-block; font: 700 .8rem/1.45 var(--sans); padding: 1px 7px; border-radius: 3px; color: #fff; white-space: nowrap; vertical-align: .08em; }
+  .bb-shell .c-prompt { background: var(--prompt); } .bb-shell .c-context { background: var(--context); }
+  .bb-shell .c-harness { background: var(--harness); } .bb-shell .c-loop { background: var(--loop); }
+  .bb-shell .c-graph { background: var(--graph); } .bb-shell .c-model { background: var(--model); }
+
+  /* Callouts: WD1 meanings, a full edge (never a side stripe) and an SVG icon. */
+  .bb-shell .callout { display: grid; grid-template-columns: 1.4rem 1fr; column-gap: .8rem; padding: 18px 22px; margin: 2.25rem 0; background: var(--cbg); border: 1.5px solid var(--cedge); border-radius: 6px; clear: both; }
+  .bb-shell .callout > .ic { grid-row: 1 / span 9; width: 1.35rem; height: 1.35rem; color: var(--cedge); margin-top: .15rem; }
+  .bb-shell .callout > :not(.ic) { grid-column: 2; }
+  .bb-shell .callout-label { font: 700 .9rem/1.35 var(--sans); color: var(--cink); margin: 0 0 .35rem; }
+  .bb-shell .callout p:last-child { margin-bottom: 0; }
+  .bb-shell .callout-tip { --cbg: #fff4dc; --cedge: #b45309; --cink: #7c2d12; }
+  .bb-shell .callout-dyk { --cbg: #f3eefe; --cedge: #7c3aed; --cink: #4c1d95; }
+  .bb-shell .callout-info { --cbg: #e9f8f0; --cedge: #047857; --cink: #064e3b; }
+  .bb-shell .callout-further { --cbg: #e6f4f3; --cedge: #0f766e; --cink: #134e4a; }
+  .bb-shell .principle { font-size: 1.2rem; line-height: 1.55; }
+
+  /* Tables, set like a book: strong rules top and bottom, hairlines between rows. */
+  .bb-shell .tbl-wrap { overflow-x: auto; margin: 2.25rem 0; }
+  .bb-shell .tbl { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.5; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+  .bb-shell .tbl caption { caption-side: top; text-align: left; font: 400 .9375rem/1.45 var(--sans); color: var(--muted); padding-bottom: .55rem; }
+  .bb-shell .tbl caption b { color: var(--ink); margin-right: .35em; }
+  .bb-shell .tbl th { font: 700 .875rem/1.35 var(--sans); color: var(--ink); text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
+  .bb-shell .tbl tbody th { font-weight: 700; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell .tbl td { padding: .6rem .75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell .tbl tbody tr:last-child td, .bb-shell .tbl tbody tr:last-child th { border-bottom: 0; }
+  .bb-shell .tbl .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; font-family: var(--sans); }
+  .bb-shell .tbl-tight td, .bb-shell .tbl-tight th { padding: .45rem .5rem; }
+
+  /* Code */
+  .bb-shell pre { margin: 1.4rem 0 1.6rem; background: var(--deep); border: 1px solid var(--rule); border-radius: 6px; overflow-x: auto; clear: both; }
+  .bb-shell pre code { display: block; padding: 16px 20px; font: 400 .875rem/1.6 var(--mono); color: var(--ink); background: transparent; }
+  .bb-shell :not(pre) > code { font-family: var(--mono); font-size: .84em; background: var(--deep); border: 1px solid var(--rule); padding: .02em .32em; border-radius: 3px; }
+  .bb-shell .hljs-comment { color: #57534b; font-style: italic; }
+  .bb-shell .hljs-keyword, .bb-shell .hljs-literal { color: #7a1f3d; font-weight: 600; }
+  .bb-shell .hljs-string { color: #7a4a00; }
+  .bb-shell .hljs-number { color: #0d5c63; }
+  .bb-shell .hljs-title, .bb-shell .hljs-title.function_ { color: #1e3a8a; }
+  .bb-shell .hljs-built_in { color: #5b2e86; }
+  .bb-shell .terminal { background: #1f1d1a; color: #ede8dc; font: 400 .85rem/1.55 var(--mono); border-radius: 6px; padding: 16px 20px; white-space: pre-wrap; min-height: 16rem; margin: 0; }
+  .bb-shell .terminal .ok { color: #86efac; } .bb-shell .terminal .bad { color: #fca5a5; } .bb-shell .terminal .dim { color: #a8a29e; }
+
+  /* Numbered procedures */
+  .bb-shell ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 1.5rem; }
+  .bb-shell ol.steps > li { counter-increment: s; position: relative; padding: .3rem 0 .3rem 2.6rem; }
+  .bb-shell ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .5rem; width: 1.7rem; height: 1.7rem; border: 1.5px solid var(--ink); border-radius: 50%; font: 700 .8rem/1.55rem var(--sans); text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+
+  /* Shared bits for the interactives (from Unit 5) */
+  .bb-shell .readout { font: 400 .875rem/1.6 var(--mono); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: .75rem .9rem; white-space: pre-wrap; margin-top: .8rem; min-height: 4rem; }
+  .bb-shell .verdict { display: inline-block; font: 700 .85rem/1.4 var(--sans); padding: 2px 8px; border-radius: 3px; border: 1.5px solid; }
+  .bb-shell .v-ok { color: #064e3b; background: #dcfce7; border-color: #15803d; }
+  .bb-shell .v-bad { color: #7f1d1d; background: #fee2e2; border-color: #b91c1c; }
+  .bb-shell .v-ask { color: #713f12; background: #fef3c7; border-color: #b45309; }
+  .bb-shell .checks { display: grid; gap: .35rem; margin: .5rem 0 1rem; font-family: var(--sans); font-size: .95rem; }
+  .bb-shell .checks label { display: flex; gap: .5rem; align-items: center; color: var(--ink); }
+  .bb-shell .seg { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .35rem 0; font-family: var(--sans); font-size: .95rem; }
+  .bb-shell .seg .name { min-width: 4.5rem; font-weight: 700; color: var(--ink); }
+  .bb-shell .seg select { width: auto; display: inline-block; }
+  .bb-shell .terminal .ask { color: #fcd34d; } .bb-shell .terminal .part { color: #c4b5fd; }
+  .bb-shell .waves { display: flex; flex-wrap: wrap; gap: .6rem; margin: .6rem 0; }
+  .bb-shell .wave { border: 1.5px solid var(--graph); border-radius: 4px; padding: .4rem .6rem; background: var(--g-graph); font: 400 .9rem/1.45 var(--sans); color: var(--ink); min-width: 6rem; }
+  .bb-shell .wave b { display: block; font-size: .8rem; color: var(--graph); }
+  .bb-shell .tag { display: inline-block; font: 700 .72rem/1.4 var(--sans); padding: 0 6px; border-radius: 3px; border: 1px solid; vertical-align: .1em; }
+  .bb-shell .t-model { color: #fff; background: var(--model); border-color: var(--model); }
+  .bb-shell details { background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: .6rem .8rem; margin-bottom: .8rem; }
+  .bb-shell summary { font-weight: 700; cursor: pointer; color: var(--ink); }
+  .bb-shell .col-h { font: 700 .95rem/1.5 var(--sans); color: var(--ink); margin: 0 0 .5rem; }
+  .bb-shell .tok-count { font: 700 .95rem/1.5 var(--sans); color: var(--ink); margin: .6rem 0 0; }
+  .bb-shell .fig svg .mono, .bb-shell .fig svg .mono text { font-family: var(--mono); }
+  .bb-shell .t-code { color: var(--ink); background: var(--raised); border-color: var(--ink); }
+
+  /* End matter */
+  .bb-shell .takeaway { margin: 3rem 0; padding: 1.5rem 0; border-top: 3px double var(--ink); border-bottom: 3px double var(--ink); clear: both; }
+  .bb-shell .takeaway h2 { font-size: 1.35rem; margin-bottom: .6rem; }
+  .bb-shell .takeaway p { font-size: 1.2rem; line-height: 1.6; margin: 0; }
+  .bb-shell .reading { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+  .bb-shell .reading li { padding: .9rem 0; border-bottom: 1px solid var(--rule); max-width: 70ch; }
+  .bb-shell .reading a { font-weight: 700; }
+  .bb-shell .reading .desc { display: block; font: 400 .98rem/1.55 var(--sans); color: var(--text); margin-top: .25rem; }
+  .bb-shell footer { padding: 1.5rem 1.25rem 2rem; border-top: 1px solid var(--rule); font: 400 .875rem/1.55 var(--sans); color: var(--muted); }
+  @media (min-width: 700px) { .bb-shell footer { padding: 1.5rem 3rem 2rem; } }
+
+  /* The one authored motion: data flowing along the graph figure's fan-out arrows. */
+  @media (prefers-reduced-motion: no-preference) {
+    .bb-shell .flow { stroke-dasharray: 8 8; animation: flow 1.2s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -16; } }
+  }
+</style>
+</head>
+<body style="margin:0;padding:12px;background:#e8e2d4">
+<div class="bb-shell">
+<a class="skip" href="#main">Skip to main content</a>
+
+<!-- Icon sprite: one stroke width, drawn in the color of its context. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01M16 16h.01M12 12h.01M16 8h.01M8 16h.01"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+</svg>
+
+
+<div class="page">
+
+<!-- ============================ CHAPTER OPENER ============================ -->
+<header class="opener">
+  <nav class="contents in-margin" aria-labelledby="toc-h">
+    <p class="contents-h" id="toc-h">In this unit</p>
+    <ol>
+      <li><a href="#theory"><span class="tocno">6.1</span><span>Theory</span></a></li>
+      <li><a href="#connection"><span class="tocno">6.2</span><span>Connection</span></a></li>
+      <li><a href="#demo"><span class="tocno">6.3</span><span>Live demo</span></a></li>
+      <li><a href="#practice"><span class="tocno">6.4</span><span>Try it</span></a></li>
+      <li><a href="#assignment"><span class="tocno">6.5</span><span>Assignment</span></a></li>
+      <li><a href="#more-h"><span class="tocno"></span><span>For more information</span></a></li>
+    </ol>
+  </nav>
+  <div class="opener-title">
+    <span class="numeral" aria-hidden="true">6</span>
+    <div>
+      <h1>The Build-Along: IssueBot from Issue to Pull Request</h1>
+      <p class="meta">Unit 6 of 9 · Week 6 · The Full Agent Stack</p>
+    </div>
+  </div>
+  <p class="standfirst">For five weeks you built the layers one at a time. This week you put them together into one working program. You'll build IssueBot in five stages, each one adding a layer, and switch from writing the agent loop yourself to the Claude Agent SDK, which runs the loop for you while you write the harness around it. By Friday you'll have watched IssueBot take Issue #5 from a customer's report to a pull request that waits for a person's yes.</p>
+</header>
+
+<main id="main">
+
+<!-- ============================ OPENING ============================ -->
+<section aria-labelledby="hook-h">
+  <h2 id="hook-h">Twenty-Nine Steps, One Magneto</h2>
+  <figure class="marginfig">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/2/29/Ford_assembly_line_-_1913.jpg"
+         alt="A black-and-white photograph of the Ford Highland Park plant in 1913. Rows of workers stand along a waist-high line, each one doing one step of assembling a part, with the parts sliding from one worker to the next."
+         loading="lazy"
+         onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'help',textContent:'[Image: workers on Ford\u2019s first moving assembly line at Highland Park, Michigan, in 1913.]'}))">
+    <figcaption><span class="fignum">Figure 6.1</span>The first moving assembly line, Ford's Highland Park plant, Michigan, 1913. Each worker does one step, and the part moves to the next. Photographer unknown; public domain, via <a href="https://commons.wikimedia.org/wiki/File:Ford_assembly_line_-_1913.jpg">Wikimedia Commons</a>.</figcaption>
+  </figure>
+  <p>In 1913 one worker at Ford's Highland Park plant could build a flywheel magneto, the part that makes the spark in a Model T, in about twenty minutes. The engineers split the job into twenty-nine steps along a moving line (Figure 6.1), one person per step, and the time dropped to about thirteen minutes. Each step was small enough to check, and a bad part was caught at the step that made it, not at the end of the line.</p>
+  <p>IssueBot is built the same way. In this unit you assemble it in five stages. Each stage adds one layer of the stack to the same program, and each one is useful on its own: stop after Stage 2 and you already have an agent that knows what "done" means and can't finish while the tests are red. <strong>This unit is about putting the five layers together, in order, and checking each one as it goes in.</strong></p>
+</section>
+
+<!-- ============================ 6.1 THEORY ============================ -->
+<section id="theory" class="part" aria-labelledby="theory-h">
+  <h2 id="theory-h"><span class="secno">6.1</span>Theory: What IssueBot Is Made Of</h2>
+  <p><dfn class="g-harness">IssueBot</dfn> is an agent system that takes one issue and turns it into a pull request a person can merge. Its input is an issue, here <code>ISSUE.md</code>. Its output is a reviewed pull request, here <code>.issuebot/PR-5.md</code>. It is done when the issue's acceptance criteria pass as tests, the whole test suite is green, a reviewer approved, and a person said yes. The demo builds it in five stages, and each stage adds one layer: the contract and map (prompt and context), the sensors and verify hook (loop), the walls, state and traces (harness), the graph, and the trigger with a weekly improvement loop.<span class="sidenote" role="note"><b class="t-harness">Build-along.</b> In this course, building one agent system stage by stage, where each stage adds one layer of the stack and runs on its own.</span></p>
+  <p>From this unit on, the model runs through the <dfn class="g-model">Claude Agent SDK</dfn>: a Python library that runs the agent loop for you. You give it a task and a <code>ClaudeAgentOptions</code> object; it calls the model, runs the tools the model asks for (Claude Code's built-in Read, Edit, Write, Glob, Grep and Bash), sends the results back and repeats until the model stops or a stop rule fires. In Units 2 to 5 you wrote that loop by hand. Now the SDK owns the loop, and you own everything around it: which tools, which files, which checks, when to stop, and the verdict. Figure 6.2 shows all five stages in IssueBot and how they connect. The sections after it take the stages one at a time, in the order of the key.</p>
+
+  <figure class="fig panel wide">
+    <svg viewBox="0 0 900 475" role="img" aria-labelledby="ov-t ov-d">
+      <title id="ov-t">IssueBot's five stages in one picture</title>
+      <desc id="ov-d">Across the top, the graph: a trigger starts plan, a model node; then implement, a model node; then verify, a code node, with a cycle arrow back to implement when it fails; then review, a model node; then open_pr, a code node; then the human gate. Under plan, the map CLAUDE.md and the contract file contract-current.json, which plan writes and code checks. Under implement, a large dashed box shows one Agent SDK run: a model turn asks for a tool, a PreToolUse wall can deny the call, the tool runs, a PostToolUse sensor can send lint problems back, and when the model says it is done, a Stop hook runs the tests and can send it back once. Along the bottom, state.json and traces.jsonl record every step, and they feed the weekly loop on the right, which counts failures by cause and proposes one change for a person to merge.</desc>
+      <defs>
+        <marker id="ov-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker>
+        <marker id="ov-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0369a1"/></marker>
+      </defs>
+      <!-- Stage 4: the graph row -->
+      <g font-size="14" font-weight="700" text-anchor="middle">
+        <rect x="10" y="50" width="88" height="46" rx="3" fill="#fbf8f1" stroke="#6d28d9" stroke-width="1.5" stroke-dasharray="4 3"/>
+        <text x="54" y="78" fill="#4c1d95">trigger</text>
+        <rect x="122" y="50" width="96" height="46" rx="3" fill="#1e293b"/><text x="170" y="78" fill="#fff">plan</text>
+        <rect x="242" y="50" width="120" height="46" rx="3" fill="#1e293b"/><text x="302" y="78" fill="#fff">implement</text>
+        <rect x="386" y="50" width="96" height="46" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/><text x="434" y="78" fill="#1f1d1a">verify</text>
+        <rect x="506" y="50" width="96" height="46" rx="3" fill="#1e293b"/><text x="554" y="78" fill="#fff">review</text>
+        <rect x="626" y="50" width="104" height="46" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/><text x="678" y="78" fill="#1f1d1a">open_pr</text>
+        <rect x="754" y="45" width="136" height="56" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2"/><text x="822" y="70" fill="#713f12">human gate</text>
+        <text x="822" y="88" font-size="12" font-weight="400" fill="#713f12">a person's yes</text>
+      </g>
+      <g fill="none" stroke="#1f1d1a" stroke-width="1.6">
+        <path d="M98 73 H118" marker-end="url(#ov-a)"/><path d="M218 73 H238" marker-end="url(#ov-a)"/>
+        <path d="M362 73 H382" marker-end="url(#ov-a)"/><path d="M482 73 H502" marker-end="url(#ov-a)"/>
+        <path d="M602 73 H622" marker-end="url(#ov-a)"/><path d="M730 73 H750" marker-end="url(#ov-a)"/>
+      </g>
+      <path d="M434 50 C 434 18, 302 18, 302 46" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#ov-b)"/>
+      <text x="368" y="20" text-anchor="middle" font-size="12" fill="#0369a1">verify fails: try again</text>
+      <text x="520" y="28" font-size="13" font-weight="700" fill="#6d28d9">4 GRAPH</text>
+
+      <!-- Stage 1: map and contract -->
+      <rect x="10" y="150" width="172" height="58" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+      <text x="22" y="174" font-size="14" font-weight="700" fill="#1f1d1a" class="mono">CLAUDE.md</text>
+      <text x="22" y="194" font-size="12.5" fill="#57534b">the map: layout, done</text>
+      <rect x="10" y="226" width="172" height="58" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+      <text x="22" y="250" font-size="13" font-weight="700" fill="#1f1d1a" class="mono">contract-current.json</text>
+      <text x="22" y="270" font-size="12.5" fill="#57534b">model writes, code checks</text>
+      <path d="M170 96 V222" fill="none" stroke="#1f1d1a" stroke-width="1.4" stroke-dasharray="4 3" marker-end="url(#ov-a)"/>
+      <text x="10" y="140" font-size="13" font-weight="700" fill="#be123c">1 CONTRACT + MAP</text>
+
+      <!-- One Agent SDK run (implement), walled -->
+      <rect x="215" y="128" width="430" height="226" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="2" stroke-dasharray="7 4"/>
+      <path d="M302 96 V126" fill="none" stroke="#1f1d1a" stroke-width="1.4" stroke-dasharray="4 3"/>
+      <text x="230" y="150" font-size="13" font-weight="700" fill="#14532d">implement = one Agent SDK run</text>
+      <rect x="240" y="190" width="130" height="48" rx="3" fill="#1e293b"/>
+      <text x="305" y="219" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">model turn</text>
+      <rect x="490" y="190" width="130" height="48" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+      <text x="555" y="212" text-anchor="middle" font-size="14" font-weight="700" fill="#1f1d1a">tool runs</text>
+      <text x="555" y="229" text-anchor="middle" font-size="11.5" fill="#57534b">Read · Edit · Bash</text>
+      <path d="M370 198 H486" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#ov-a)"/>
+      <path d="M490 230 H374" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#ov-a)"/>
+      <rect x="414" y="186" width="30" height="22" rx="3" fill="#15803d"/><text x="429" y="202" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">W</text>
+      <rect x="414" y="220" width="30" height="22" rx="3" fill="#0369a1"/><text x="429" y="236" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">S</text>
+      <text x="429" y="180" text-anchor="middle" font-size="11.5" fill="#14532d">PreToolUse wall</text>
+      <text x="429" y="258" text-anchor="middle" font-size="11.5" fill="#0c4a6e">PostToolUse sensor</text>
+      <path d="M305 238 V290" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#ov-a)"/>
+      <text x="314" y="270" font-size="12" fill="#1f1d1a">says "done"</text>
+      <rect x="250" y="294" width="110" height="40" rx="3" fill="#0369a1"/>
+      <text x="305" y="319" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">Stop hook: tests</text>
+      <path d="M250 314 C 222 314, 222 214, 236 214" fill="none" stroke="#0369a1" stroke-width="1.6" marker-end="url(#ov-b)"/>
+      <text x="382" y="312" font-size="12" fill="#0c4a6e">red: back to work, once</text>
+      <text x="382" y="328" font-size="12" fill="#0c4a6e">green: the run ends</text>
+      <text x="490" y="290" font-size="13" font-weight="700" fill="#0369a1">2 SENSORS + VERIFY HOOK</text>
+      <text x="490" y="344" font-size="13" font-weight="700" fill="#15803d">3 WALLS</text>
+
+      <!-- Stage 3: state and traces -->
+      <rect x="10" y="390" width="635" height="56" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+      <text x="24" y="413" font-size="13" font-weight="700" fill="#14532d">3 STATE + TRACES</text>
+      <text x="24" y="434" font-size="12" fill="#1f1d1a" class="mono">.issuebot/state.json (next step) · traces.jsonl (1 line per step)</text>
+      <g stroke="#15803d" stroke-width="1.2" stroke-dasharray="3 3" fill="none">
+        <path d="M434 96 V126"/><path d="M678 96 V386"/>
+      </g>
+
+      <!-- Stage 5: weekly loop -->
+      <rect x="672" y="378" width="218" height="86" rx="3" fill="#1e293b"/>
+      <text x="684" y="402" font-size="13.5" font-weight="700" fill="#fff">weekly loop</text>
+      <text x="684" y="421" font-size="12" fill="#e2e8f0">count failures by cause (code),</text>
+      <text x="684" y="438" font-size="12" fill="#e2e8f0">propose ONE change (model),</text>
+      <text x="684" y="453" font-size="12" fill="#fde68a">a person merges it</text>
+      <path d="M645 418 H668" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#ov-a)"/>
+      <text x="10" y="40" font-size="13" font-weight="700" fill="#6d28d9">5 TRIGGER</text>
+      <text x="780" y="372" font-size="13" font-weight="700" fill="#6d28d9" text-anchor="middle">5 WEEKLY LOOP</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 6.2</span>IssueBot, with its five stages numbered. Dark boxes are model work; white boxes are code work. The dashed green box is one Agent SDK run: the SDK runs the loop inside it, and our hooks (W, S and the Stop hook) run inside that loop. Every stage has a "Stage N" banner in <code>demo/issuebot.py</code>, and the demo scripts print each stage by name.</figcaption>
+  </figure>
+  <div class="tbl-wrap">
+    <table class="tbl tbl-tight">
+      <caption><b>Key</b>IssueBot's five stages, and what each one adds</caption>
+      <tbody>
+        <tr><th scope="row">1 Contract + map</th><td>The agent knows where things are and what "done" means, in writing, before any code changes.</td></tr>
+        <tr><th scope="row">2 Sensors + verify hook</th><td>Checks run inside the agent's loop: lint after every edit, tests before it may stop.</td></tr>
+        <tr><th scope="row">3 Walls, state, traces</th><td>What the agent may touch, what IssueBot remembers between steps, and what each step cost.</td></tr>
+        <tr><th scope="row">4 The graph</th><td>Named steps, with routing and the checks in code; the model never reports its own results.</td></tr>
+        <tr><th scope="row">5 Trigger + weekly loop</th><td>It starts itself on a label, and once a week it proposes one fix to its own harness for a person to merge.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <aside class="callout callout-info" aria-label="Whose stages these are">
+    <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
+    <p class="callout-label">Whose stages these are</p>
+    <p>The five stages, and their order, are the source article's build plan. Its author also claims that stopping after Stage 2 already beats most agents in use; that is the author's opinion, not a measured result. The parts themselves are not one person's idea. Anthropic's <a href="https://code.claude.com/docs/en/agent-sdk/overview">Agent SDK documentation</a> names the same pieces <em>CLAUDE.md</em>, <em>hooks</em>, <em>permissions</em>, <em>subagents</em> and <em>sessions</em>, and Anthropic's engineering post on the SDK describes the agent's loop as "gather context, take action, verify work, repeat". LangGraph calls the stage 4 pieces nodes, edges, checkpoints and interrupts. OpenAI's Codex uses an <code>AGENTS.md</code> file as its map and an approval policy plus a sandbox as its walls.</p>
+  </aside>
+
+  <h3>The Agent SDK Runs the Loop; You Write the Harness</h3>
+  <p>A <dfn class="g-harness">ClaudeAgentOptions</dfn> object is the harness for one Agent SDK run, written as settings. Each field is a decision you made by hand in an earlier unit. Table 6.1 lines them up. IssueBot makes three kinds of runs (planner, implementer, reviewer), and each one gets its own options: <code>plan_options()</code>, <code>implement_options()</code> and <code>review_options()</code> in <code>issuebot.py</code>.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 6.1</b>What you wrote by hand, and the <code>ClaudeAgentOptions</code> field that does it now</caption>
+      <thead><tr><th scope="col">Unit</th><th scope="col">What you wrote by hand</th><th scope="col">Agent SDK field</th><th scope="col">IssueBot's implementer uses</th></tr></thead>
+      <tbody>
+        <tr><td>2</td><td>The system prompt</td><td><code>system_prompt</code></td><td>Claude Code's own prompt plus our role (<code>IMPLEMENT_ROLE</code>)</td></tr>
+        <tr><td>2</td><td>Context files you pasted in</td><td><code>setting_sources=["project"]</code></td><td>Loads the workspace's <code>CLAUDE.md</code> map by itself</td></tr>
+        <tr><td>3</td><td>Tool definitions and the path wall</td><td><code>allowed_tools</code>, <code>permission_mode</code>, <code>hooks</code></td><td>Six tools; <code>"dontAsk"</code> denies all others; four hooks</td></tr>
+        <tr><td>3</td><td>The workspace copy</td><td><code>cwd</code></td><td>A copy of <code>sample_project/</code> in the temp folder</td></tr>
+        <tr><td>4</td><td>The while loop and <code>MAX_TURNS</code></td><td>(the SDK's own loop), <code>max_turns</code></td><td>At most 25 turns per run</td></tr>
+        <tr><td>4</td><td>A budget stop rule</td><td><code>max_budget_usd</code></td><td>One run may not pass $1.00</td></tr>
+        <tr><td>5</td><td>The graph and its router</td><td>(not an option: still your code)</td><td><code>run_graph()</code> calls the SDK once per model step</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Stage 1: Contract and Map</h3>
+  <p>A <dfn class="g-prompt">contract</dfn> is a short JSON file the model writes before any code changes: the goal, the constraints, the files it will change, the test it will write first, and the list of things that must be true when it is done (<code>done_when</code>). The <dfn class="g-context">map</dfn> is <code>CLAUDE.md</code> in the project folder: where things are, how to run the tests, and the project's definition of done. Claude Code loads it by itself when the options include <code>setting_sources=["project"]</code>. In IssueBot, one planner run reads the issue and the map and writes <code>.issuebot/contract-current.json</code>; then <code>check_contract()</code>, plain code, checks it before anything else runs. Figure 6.3 shows that step with the real files.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 360" role="img" aria-labelledby="s1-t s1-d">
+      <title id="s1-t">Stage 1: the planner run writes the contract, and code checks it</title>
+      <desc id="s1-d">ISSUE.md and CLAUDE.md go into the planner run, a model step. Its harness: allowed tools Read, Glob, Grep and Write; permission mode dontAsk; a PreToolUse hook only_the_contract; at most 8 turns and 50 cents. It writes contract-current.json with goal, constraints, files_to_change cart.py, test_first test_issue5.py, and four done_when items copied from the issue. Then check_contract, code work, checks five rules: every key is there, each file to change exists and is not a test, test_first is a new test file, and done_when is not empty. OK goes on to implement; REJECTED escalates to a person with no code changed.</desc>
+      <defs><marker id="s1-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker></defs>
+      <g font-size="13" fill="#1f1d1a">
+        <rect x="5" y="40" width="130" height="48" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/><text x="70" y="69" text-anchor="middle" font-weight="700" class="mono">ISSUE.md</text>
+        <rect x="5" y="110" width="130" height="48" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/><text x="70" y="139" text-anchor="middle" font-weight="700" class="mono">CLAUDE.md</text>
+        <path d="M135 64 C 150 64, 150 120, 166 120" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#s1-a)"/>
+        <path d="M135 134 H166" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#s1-a)"/>
+        <!-- planner run -->
+        <rect x="170" y="20" width="220" height="230" rx="4" fill="#fff" stroke="#1e293b" stroke-width="1.5"/>
+        <rect x="170" y="20" width="220" height="34" rx="4" fill="#1e293b"/>
+        <text x="182" y="42" font-size="14.5" font-weight="700" fill="#fff">planner run</text><text x="378" y="42" text-anchor="end" font-size="12" fill="#e2e8f0">MODEL</text>
+        <text x="182" y="76" font-weight="700">plan_options()</text>
+        <text x="182" y="98" class="mono" font-size="12">allowed_tools:</text>
+        <text x="192" y="116" class="mono" font-size="12">Read Glob Grep Write</text>
+        <text x="182" y="138" class="mono" font-size="12">permission_mode: dontAsk</text>
+        <text x="182" y="160" class="mono" font-size="12">max_turns: 8</text>
+        <text x="182" y="182" class="mono" font-size="12">max_budget_usd: 0.50</text>
+        <text x="182" y="208" class="mono" font-size="12">PreToolUse Write|Edit:</text>
+        <text x="192" y="226" class="mono" font-size="12">only_the_contract()</text>
+        <path d="M390 134 H416" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#s1-a)"/>
+        <!-- contract -->
+        <rect x="420" y="20" width="250" height="230" rx="4" fill="#fbf8f1" stroke="#be123c" stroke-width="1.5"/>
+        <text x="432" y="42" font-size="12.5" font-weight="700" fill="#9f1239" class="mono">contract-current.json</text>
+        <g class="mono" font-size="11.5">
+          <text x="432" y="66">"goal": "Coupon codes work in</text>
+          <text x="440" y="82">any letter case and with ..."</text>
+          <text x="432" y="104">"constraints": [2 rules]</text>
+          <text x="432" y="126">"files_to_change": ["cart.py"]</text>
+          <text x="432" y="148">"test_first": "test_issue5.py"</text>
+          <text x="432" y="170">"done_when": [</text>
+          <text x="440" y="186">'coupon_percent("save10")</text>
+          <text x="448" y="202">returns 10.', ... 4 items</text>
+          <text x="432" y="218">]</text>
+        </g>
+        <text x="432" y="240" font-size="11.5" fill="#57534b">done_when copied from the issue</text>
+        <path d="M670 134 H696" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#s1-a)"/>
+        <!-- check -->
+        <rect x="700" y="20" width="195" height="230" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <path d="M700 54 H895" stroke="#1f1d1a"/>
+        <text x="712" y="42" font-size="14" font-weight="700">check_contract()</text><text x="884" y="42" text-anchor="end" font-size="12" fill="#57534b">CODE</text>
+        <text x="712" y="78">every key is there</text>
+        <text x="712" y="104">each file exists</text>
+        <text x="712" y="130">no test in files_to_change</text>
+        <text x="712" y="156">test_first is a new</text><text x="712" y="172">test file</text>
+        <text x="712" y="198">done_when is not empty</text>
+      </g>
+      <!-- outcomes -->
+      <path d="M760 250 V292" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#s1-a)"/>
+      <rect x="690" y="296" width="140" height="40" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+      <text x="760" y="321" text-anchor="middle" font-size="13" font-weight="700" fill="#14532d">OK: implement</text>
+      <path d="M700 230 C 640 300, 600 316, 566 316" fill="none" stroke="#b91c1c" stroke-width="1.8" marker-end="url(#s1-a)"/>
+      <rect x="380" y="296" width="182" height="40" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+      <text x="471" y="321" text-anchor="middle" font-size="13" font-weight="700" fill="#7f1d1d">REJECTED: escalate</text>
+      <text x="370" y="352" text-anchor="end" font-size="12" fill="#57534b">no code has changed yet, so a bad contract costs one short run</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 6.3</span>Stage 1 with the real files. The planner may read anything but write only the contract: its prompt says so, and the <code>only_the_contract()</code> hook makes it true. Demo step 1 prints this run's exact input, the contract, and three broken contracts that <code>check_contract()</code> rejects with no model.</figcaption>
+  </figure>
+  <p>Here is the planner's harness from <code>issuebot.py</code>. Read it as a list of decisions:</p>
+<pre><code class="language-python"># Stage 1: CONTRACT + MAP   (issuebot.py)
+def plan_options(workspace):
+    return ClaudeAgentOptions(
+        cwd=str(workspace),                  # the agent works in the workspace copy
+        model=MODEL,                         # which Claude model runs the loop
+        system_prompt=role_prompt(PLAN_ROLE),
+        setting_sources=["project"],         # load the workspace's CLAUDE.md and .claude/settings.json
+        allowed_tools=["Read", "Glob", "Grep", "Write"],  # tools that run without asking
+        permission_mode="dontAsk",           # any tool NOT allowed is denied (nobody is there to ask)
+        max_turns=8,                         # LOOP stop rule: at most 8 model turns
+        max_budget_usd=0.50,                 # LOOP stop rule: stop if this run passes 50 cents
+        hooks={"PreToolUse": [HookMatcher(matcher="Write|Edit", hooks=[only_the_contract])]},
+    )</code></pre>
+  <p>What Stage 1 gives you: the agent knows where things are and what done means, and you can read its plan before it touches code. What it doesn't give you: any proof that it checked. That is Stage 2.</p>
+
+  <h3>Stage 2: Sensors and the Verify Hook</h3>
+  <p>A <dfn class="g-loop">sensor</dfn> is a check that runs inside the agent's loop and feeds its result back to the model on the next turn. A <dfn class="g-loop">hook</dfn> is the Agent SDK's way to run one: a Python function the SDK calls at a fixed point in the loop. IssueBot uses two points. <code>PostToolUse</code> runs after a tool: <code>lint_sensor()</code> runs pyflakes on every file the agent just edited, and if it finds a problem, it answers <code>{"decision": "block", "reason": ...}</code>, which hands pyflakes' own lines back to the model. <code>Stop</code> runs when the model says it is done: <code>require_green()</code> runs the whole test suite, and if anything is red, it blocks the stop and hands back the first failures, so the agent keeps working. Figure 6.4 follows one implement run through both.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 430" role="img" aria-labelledby="s2-t s2-d">
+      <title id="s2-t">Stage 2: one implement run, with the sensor and the verify hook in the loop</title>
+      <desc id="s2-d">Three lanes from left to right: the model, our hooks, and the tools. 1: the model asks to edit cart.py; the PreToolUse walls allow it and the edit runs. 2: the PostToolUse lint sensor runs pyflakes and finds cart.py line 32, undefined name COUPON; it blocks and sends that line back to the model. 3: the model fixes the typo; lint is clean. 4: the model says done; the Stop hook require_green runs the tests, finds FAILED test_issue5.py test_spaces_around_code, and blocks the stop because stop_hook_active is false. 5: the model edits cart.py again. 6: the model says done again; the tests are green and the run ends.</desc>
+      <defs>
+        <marker id="s2-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker>
+        <marker id="s2-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0369a1"/></marker>
+      </defs>
+      <!-- lanes -->
+      <g font-size="14" font-weight="700" text-anchor="middle">
+        <rect x="40" y="8" width="200" height="30" rx="3" fill="#1e293b"/><text x="140" y="28" fill="#fff">model</text>
+        <rect x="350" y="8" width="200" height="30" rx="3" fill="#e0f2fe" stroke="#0369a1"/><text x="450" y="28" fill="#0c4a6e">our hooks (code)</text>
+        <rect x="660" y="8" width="200" height="30" rx="3" fill="#fff" stroke="#1f1d1a"/><text x="760" y="28" fill="#1f1d1a">tools</text>
+      </g>
+      <g stroke="#ddd5c4" stroke-width="1.5"><path d="M140 38 V420"/><path d="M450 38 V420"/><path d="M760 38 V420"/></g>
+      <g font-size="12.5" fill="#1f1d1a">
+        <!-- 1 -->
+        <text x="12" y="74" font-weight="700">1</text>
+        <path d="M140 68 H750" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#s2-a)"/>
+        <text x="150" y="62" class="mono">Edit cart.py</text>
+        <text x="460" y="62" fill="#14532d">PreToolUse walls: allow</text>
+        <!-- 2 -->
+        <text x="12" y="124" font-weight="700">2</text>
+        <path d="M760 108 H460" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#s2-a)"/>
+        <rect x="350" y="112" width="200" height="40" rx="3" fill="#0369a1"/>
+        <text x="450" y="129" text-anchor="middle" font-weight="700" fill="#fff">lint_sensor(): BLOCK</text>
+        <text x="450" y="146" text-anchor="middle" fill="#e0f2fe" font-size="11">pyflakes found a problem</text>
+        <path d="M350 132 H150" fill="none" stroke="#0369a1" stroke-width="1.6" marker-end="url(#s2-b)"/>
+        <text x="152" y="150" fill="#0c4a6e" class="mono" font-size="11">cart.py:32:12: undefined name 'COUPON'</text>
+        <!-- 3 -->
+        <text x="12" y="188" font-weight="700">3</text>
+        <path d="M140 182 H750" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#s2-a)"/>
+        <text x="150" y="176" class="mono">Edit cart.py (typo fixed)</text>
+        <text x="460" y="200" fill="#14532d">lint_sensor(): clean</text>
+        <!-- 4 -->
+        <text x="12" y="248" font-weight="700">4</text>
+        <path d="M140 242 H346" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#s2-a)"/>
+        <text x="150" y="236">"done"</text>
+        <rect x="350" y="226" width="200" height="56" rx="3" fill="#0369a1"/>
+        <text x="450" y="244" text-anchor="middle" font-weight="700" fill="#fff">require_green(): BLOCK</text>
+        <text x="450" y="260" text-anchor="middle" fill="#e0f2fe" font-size="11">stop_hook_active = false,</text>
+        <text x="450" y="274" text-anchor="middle" fill="#e0f2fe" font-size="11">so send it back, once</text>
+        <path d="M554 254 H750" fill="none" stroke="#1f1d1a" stroke-width="1.3" stroke-dasharray="4 3" marker-end="url(#s2-a)"/>
+        <text x="770" y="250" class="mono" font-size="11">pytest: 1</text><text x="770" y="264" class="mono" font-size="11">failed</text>
+        <path d="M350 278 H150" fill="none" stroke="#0369a1" stroke-width="1.6" marker-end="url(#s2-b)"/>
+        <text x="152" y="298" fill="#0c4a6e" class="mono" font-size="11">FAILED test_issue5.py::</text>
+        <text x="152" y="312" fill="#0c4a6e" class="mono" font-size="11">test_spaces_around_code</text>
+        <!-- 5 -->
+        <text x="12" y="344" font-weight="700">5</text>
+        <path d="M140 338 H750" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#s2-a)"/>
+        <text x="150" y="332" class="mono">Edit cart.py (.strip() added)</text>
+        <!-- 6 -->
+        <text x="12" y="394" font-weight="700">6</text>
+        <path d="M140 388 H346" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#s2-a)"/>
+        <text x="150" y="382">"done"</text>
+        <rect x="350" y="370" width="200" height="40" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+        <text x="450" y="395" text-anchor="middle" font-weight="700" fill="#14532d">require_green(): green</text>
+        <text x="570" y="395" fill="#14532d">the run ends</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 6.4</span>An example implement run that trips both Stage 2 hooks. The hooks' messages are the real ones from <code>lint_sensor()</code> and <code>require_green()</code>; demo step 2 triggers each of them. A block from a hook is text the model reads on its next turn, and the run goes on.</figcaption>
+  </figure>
+<pre><code class="language-python"># Stage 2: SENSORS + VERIFY HOOK   (issuebot.py)
+async def require_green(input_data, tool_use_id, context):
+    if input_data.get("stop_hook_active"):
+        return {}  # already sent back once: let it stop, verify() will judge
+    passed, output = common.run_tests(input_data["cwd"])
+    if not passed:
+        first = "\n".join(common.failing_lines(output)[:8]) or output[-800:]
+        return {
+            "decision": "block",
+            "reason": "Tests are failing. Fix the code, not the tests. First failures:\n" + first,
+        }
+    return {}</code></pre>
+  <p>Look at the first two lines of the function. <code>stop_hook_active</code> is <code>True</code> when this stop was already forced once by a hook. Without that check, a hook that keeps failing is a loop with no exit. With it, every stop on red is sent back once. That makes the Stop hook a nudge, not a guarantee: a stubborn run can still end red. Stage 4 adds the guarantee.</p>
+
+  <h3>Stage 3: Walls, State and Traces</h3>
+  <p>A <dfn class="g-harness">wall</dfn> is a rule the harness enforces whatever the model wants: a tool it may not use, or a file it may not touch. IssueBot has three layers of walls. The workspace's <code>.claude/settings.json</code> has <code>allow</code> and <code>deny</code> lists that Claude Code checks first. <code>permission_mode="dontAsk"</code> denies every tool that isn't allowed, because nobody is there to ask. Then the <code>PreToolUse</code> hooks <code>stay_inside()</code> and <code>protect_tests()</code> check the path of each call and deny the bad ones before the tool runs. A wall can only see what passes through it, though: a hook on Edit never sees a file changed from inside a Bash command. That is why Stage 4 checks the files on disk. Figure 6.5 sends five tool calls through all of it.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 330" role="img" aria-labelledby="s3-t s3-d">
+      <title id="s3-t">Stage 3: five tool calls through IssueBot's walls</title>
+      <desc id="s3-d">A grid. Columns, in the order they are checked: settings.json deny list, allow list with permission mode dontAsk, PreToolUse hooks, and verify after the run, which compares the real files. Rows: Bash rm -rf . is denied by the deny list rule Bash(rm *). WebFetch is not on the allow list, so dontAsk denies it. Read ../../etc/passwd passes the lists because Read is allowed, then stay_inside denies it. Edit test_cart.py is denied by the deny list rule Edit(./test_cart.py), and protect_tests would deny it too. Edit README.md passes every wall, and verify fails the round because README.md is outside the contract.</desc>
+      <g font-size="13" fill="#1f1d1a">
+        <g font-weight="700" font-size="12.5">
+          <text x="10" y="30">tool call</text>
+          <text x="262" y="22">1 settings.json</text><text x="262" y="38" font-weight="400" fill="#57534b">deny list</text>
+          <text x="420" y="22">2 allow list +</text><text x="420" y="38" font-weight="400" fill="#57534b">dontAsk</text>
+          <text x="578" y="22">3 PreToolUse</text><text x="578" y="38" font-weight="400" fill="#57534b">hooks</text>
+          <text x="736" y="22">verify (Stage 4)</text><text x="736" y="38" font-weight="400" fill="#57534b">the real diff</text>
+        </g>
+        <path d="M5 48 H895" stroke="#1f1d1a" stroke-width="1.2"/>
+        <g class="mono" font-size="12.5">
+          <text x="10" y="82">Bash rm -rf .</text>
+          <text x="10" y="134">WebFetch example.com</text>
+          <text x="10" y="186">Read ../../etc/passwd</text>
+          <text x="10" y="238">Edit test_cart.py</text>
+          <text x="10" y="290">Edit README.md</text>
+        </g>
+        <g stroke="#ddd5c4"><path d="M5 104 H895"/><path d="M5 156 H895"/><path d="M5 208 H895"/><path d="M5 260 H895"/></g>
+        <!-- cells: deny = red, pass = light, not reached = blank -->
+        <g font-size="12">
+          <rect x="256" y="62" width="148" height="30" rx="3" fill="#fee2e2" stroke="#b91c1c"/><text x="264" y="82" fill="#7f1d1d" font-weight="700">DENY Bash(rm *)</text>
+          <text x="420" y="82" fill="#57534b">not reached</text>
+
+          <text x="262" y="134" fill="#14532d">pass</text>
+          <rect x="414" y="114" width="148" height="30" rx="3" fill="#fee2e2" stroke="#b91c1c"/><text x="422" y="134" fill="#7f1d1d" font-weight="700">DENY not allowed</text>
+
+          <text x="262" y="186" fill="#14532d">pass</text><text x="420" y="186" fill="#14532d">pass (Read)</text>
+          <rect x="572" y="166" width="148" height="30" rx="3" fill="#fee2e2" stroke="#b91c1c"/><text x="580" y="186" fill="#7f1d1d" font-weight="700">DENY stay_inside</text>
+
+          <rect x="256" y="218" width="156" height="30" rx="3" fill="#fee2e2" stroke="#b91c1c"/><text x="262" y="237" fill="#7f1d1d" font-weight="700" font-size="11">DENY Edit(./test_cart.py)</text>
+          <text x="578" y="232" fill="#57534b">protect_tests would</text><text x="578" y="246" fill="#57534b">deny it too</text>
+
+          <text x="262" y="290" fill="#14532d">pass</text><text x="420" y="290" fill="#14532d">pass (Edit)</text><text x="578" y="290" fill="#14532d">pass</text>
+          <rect x="730" y="270" width="160" height="30" rx="3" fill="#fee2e2" stroke="#b91c1c"/><text x="738" y="290" fill="#7f1d1d" font-weight="700">FAIL outside contract</text>
+        </g>
+        <text x="10" y="322" font-size="12" fill="#57534b">The first wall that says no wins. Two walls for the same rule is on purpose: if one is misconfigured, the other still holds.</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 6.5</span>Five tool calls through the walls, in the order Claude Code checks them. The rules come from <code>sample_project/.claude/settings.json</code>, <code>IMPLEMENT_TOOLS</code>, and the hooks <code>stay_inside()</code> and <code>protect_tests()</code> in <code>issuebot.py</code>. Demo step 2 calls each hook by hand.</figcaption>
+  </figure>
+  <p>The other two pieces of Stage 3 are files. <dfn class="g-harness">State</dfn> is <code>.issuebot/state.json</code>: one dictionary, saved after every step, whose <code>"next"</code> key names the step to run next. That one key is what lets <code>--resume</code> pick up where a run stopped. A <dfn class="g-harness">trace</dfn> is one JSON line per step in <code>.issuebot/traces.jsonl</code>: when, which step, whether it passed, the first failure, and the tokens and dollars it used. <code>trace()</code> writes it, and every number in it comes from the SDK's result message or from our own checks, never from the model's opinion:</p>
+<pre><code class="language-json">{"ts": "2026-12-08T15:04:11Z", "issue": 5, "step": "verify", "attempt": 1, "passed": false, "fail": "ERROR changed a file outside the contract: README.md"}
+{"ts": "2026-12-08T15:04:40Z", "issue": 5, "step": "implement", "attempt": 2, "tokens": 14600, "usd": 0.09}</code></pre>
+  <p>Unit 7 uses these lines to find which layer broke, and Unit 8 adds them up to find the cost of one finished task.</p>
+
+  <div class="panel" role="region" aria-labelledby="wl-h">
+    <h4 class="panel-h" id="wl-h"><span class="num">Interactive 6.1</span>Which wall answers?</h4>
+    <p class="help">Pick a tool and type a path or command. The answer comes from copies of the same rules as Figure 6.5: the deny list in <code>settings.json</code>, <code>IMPLEMENT_TOOLS</code>, <code>stay_inside()</code>, <code>protect_tests()</code>, and the contract check in <code>verify()</code> (the contract lists <code>cart.py</code> and <code>test_issue5.py</code>).</p>
+    <div class="seg">
+      <label class="name" for="wl-tool">Tool</label>
+      <select id="wl-tool">
+        <option>Edit</option><option>Write</option><option>Read</option><option>Bash</option><option>WebFetch</option><option>Glob</option>
+      </select>
+      <label class="name" for="wl-arg">Path or command</label>
+      <input id="wl-arg" type="text" value="test_cart.py" spellcheck="false" style="max-width:22rem">
+    </div>
+    <div class="readout" id="wl-out" aria-live="polite"></div>
+  </div>
+
+  <h3>Stage 4: The Graph</h3>
+  <p>In Stage 4 IssueBot becomes a <dfn class="g-graph">graph</dfn>: every step gets a name, and routing moves from the model into code. The steps are <code>plan</code>, <code>implement</code>, <code>verify</code>, <code>review</code>, <code>open_pr</code> and <code>human_gate</code>. Only three of them run the model. The most important one is <code>verify()</code>, which is plain code: it runs the whole test suite, lints every changed file, compares the files on disk with the original project (the <dfn class="g-graph">real diff</dfn>), and proves the new test fails on the old code. Two routers decide what comes next: <code>after_verify()</code> and <code>after_review()</code>. <code>run_graph()</code> runs the steps, saves the state after each one, and writes a trace line. Figure 6.6 shows the whole route.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 420" role="img" aria-labelledby="s4-t s4-d">
+      <title id="s4-t">Stage 4: IssueBot's graph, with both routers and every exit</title>
+      <desc id="s4-d">plan, a model step, goes to implement, a model step, then verify, a code step. The after_verify router: verify passed goes to review; verify failed with rounds left goes back to implement with the failure lines; four rounds used, or no fewer failures two rounds in a row, goes to escalate. review is a model step with read-only tools; the after_review router: APPROVE goes to open_pr; BLOCKING goes back to implement with the reviewer's words; still BLOCKING after two reviews goes to escalate. open_pr, code, writes PR-5.md once. The human gate asks a person; yes means done and a person merges; no means held, and resume asks again. Under verify, its four checks: the whole test suite passes; pyflakes is clean on changed files; the real diff stays inside the contract and no old test changed; the new test fails on the old code.</desc>
+      <defs>
+        <marker id="s4-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker>
+        <marker id="s4-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0369a1"/></marker>
+        <marker id="s4-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b91c1c"/></marker>
+      </defs>
+      <g font-size="14" font-weight="700" text-anchor="middle">
+        <rect x="10" y="160" width="90" height="46" rx="3" fill="#1e293b"/><text x="55" y="188" fill="#fff">plan</text>
+        <rect x="128" y="160" width="112" height="46" rx="3" fill="#1e293b"/><text x="184" y="188" fill="#fff">implement</text>
+        <rect x="268" y="160" width="90" height="46" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/><text x="313" y="188" fill="#1f1d1a">verify</text>
+        <rect x="440" y="160" width="90" height="46" rx="3" fill="#1e293b"/><text x="485" y="188" fill="#fff">review</text>
+        <rect x="612" y="160" width="90" height="46" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/><text x="657" y="182" fill="#1f1d1a">open_pr</text>
+        <text x="657" y="199" font-size="11" font-weight="400" fill="#57534b">PR-5.md, once</text>
+        <rect x="726" y="155" width="100" height="56" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2"/><text x="776" y="180" fill="#713f12">human</text><text x="776" y="198" fill="#713f12">gate</text>
+        <rect x="846" y="160" width="48" height="46" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/><text x="870" y="188" fill="#14532d" font-size="13">done</text>
+      </g>
+      <!-- routers -->
+      <path d="M380 183 L396 167 L412 183 L396 199 Z" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/>
+      <path d="M552 183 L568 167 L584 183 L568 199 Z" fill="#ede9fe" stroke="#6d28d9" stroke-width="2"/>
+      <text x="396" y="228" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6d28d9" class="mono">after_verify()</text>
+      <text x="568" y="228" text-anchor="middle" font-size="11.5" font-weight="700" fill="#6d28d9" class="mono">after_review()</text>
+      <g fill="none" stroke="#1f1d1a" stroke-width="1.6">
+        <path d="M100 183 H124" marker-end="url(#s4-a)"/><path d="M240 183 H264" marker-end="url(#s4-a)"/>
+        <path d="M358 183 H376" marker-end="url(#s4-a)"/><path d="M412 183 H436" marker-end="url(#s4-a)"/>
+        <path d="M530 183 H548" marker-end="url(#s4-a)"/><path d="M584 183 H608" marker-end="url(#s4-a)"/>
+        <path d="M702 183 H722" marker-end="url(#s4-a)"/><path d="M826 183 H842" marker-end="url(#s4-a)"/>
+      </g>
+      <text x="424" y="176" text-anchor="middle" font-size="11" fill="#14532d">pass</text>
+      <text x="596" y="176" text-anchor="middle" font-size="11" fill="#14532d">OK</text>
+      <text x="834" y="176" text-anchor="middle" font-size="11" fill="#14532d">y</text>
+      <!-- cycles back to implement -->
+      <path d="M396 167 C 396 110, 205 110, 205 156" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#s4-b)"/>
+      <text x="300" y="114" text-anchor="middle" font-size="12" fill="#0c4a6e">FAIL: try again</text>
+      <path d="M568 167 C 568 50, 170 50, 170 156" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#s4-b)"/>
+      <text x="370" y="44" text-anchor="middle" font-size="12" fill="#0c4a6e">BLOCKING: try again, with the reviewer's words</text>
+      <!-- gate held -->
+      <path d="M760 211 C 760 250, 800 250, 800 215" fill="none" stroke="#b45309" stroke-width="1.6" marker-end="url(#s4-a)"/>
+      <text x="780" y="266" text-anchor="middle" font-size="12" fill="#713f12">n: held;</text>
+      <text x="780" y="281" text-anchor="middle" font-size="12" fill="#713f12">--resume asks again</text>
+      <!-- escalate -->
+      <rect x="430" y="330" width="200" height="44" rx="3" fill="#fee2e2" stroke="#b91c1c" stroke-width="1.5"/>
+      <text x="530" y="357" text-anchor="middle" font-size="13.5" font-weight="700" fill="#7f1d1d">escalate: a person looks</text>
+      <path d="M396 199 C 396 290, 460 300, 470 326" fill="none" stroke="#b91c1c" stroke-width="1.6" marker-end="url(#s4-r)"/>
+      <text x="482" y="258" text-anchor="middle" font-size="11.5" fill="#7f1d1d">4 rounds used,</text><text x="482" y="272" text-anchor="middle" font-size="11.5" fill="#7f1d1d">or stalled</text>
+      <path d="M568 199 C 568 290, 560 300, 556 326" fill="none" stroke="#b91c1c" stroke-width="1.6" marker-end="url(#s4-r)"/>
+      <text x="576" y="262" font-size="11.5" fill="#7f1d1d">2 reviews,</text><text x="576" y="276" font-size="11.5" fill="#7f1d1d">still BLOCKING</text>
+      <!-- verify's checks -->
+      <rect x="10" y="252" width="360" height="152" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.3" stroke-dasharray="4 3"/>
+      <path d="M313 206 V248" fill="none" stroke="#1f1d1a" stroke-width="1.2" stroke-dasharray="4 3"/>
+      <text x="22" y="276" font-size="13.5" font-weight="700" fill="#1f1d1a">verify(): four checks, no model</text>
+      <g font-size="12.5" fill="#1f1d1a">
+        <text x="22" y="302">1  the whole test suite passes</text>
+        <text x="22" y="326">2  pyflakes is clean on every changed .py file</text>
+        <text x="22" y="350">3  the real diff stays inside the contract,</text>
+        <text x="40" y="366">and no old test changed</text>
+        <text x="22" y="390">4  the new test FAILS on the old code</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 6.6</span>IssueBot's graph from <code>run_graph()</code>. The fix loop has all three exits from Unit 4: green moves on, the budget (<code>MAX_FIX = 4</code>) and the stall rule both escalate. Demo step 3 asks both routers about made-up states; step 4 runs the whole route.</figcaption>
+  </figure>
+  <p>Check 4 is new. A test that passes on the old code doesn't reproduce the bug, so it proves nothing about the fix. <code>test_first_fails_on_original()</code> copies the untouched sample project to a throwaway folder, adds only the new test file, and runs it there. It must fail there and pass in the workspace. Here is the router that reads verify's result:</p>
+<pre><code class="language-python"># Stage 4: THE GRAPH   (issuebot.py)
+def after_verify(state):
+    if state["fail_counts"] and state["fail_counts"][-1] == 0:
+        return "review", "verify passed"
+    if state["attempts"] &gt;= MAX_FIX:
+        return "escalate", f"out of fix rounds ({MAX_FIX})"
+    if stalled(state["fail_counts"]):
+        return "escalate", "stalled: failures did not go down two rounds in a row"
+    return "implement", "verify failed: try again with the failure lines"</code></pre>
+  <p>The reviewer is a second agent with one narrow job and read-only tools: <code>REVIEWER</code> in <code>issuebot.py</code> gives it Read, Grep and Glob, and denies Edit, Write and Bash. It reads the diff and the contract and must start its answer with <code>APPROVE</code> or <code>BLOCKING</code>. <code>review_verdict()</code> reads that first word in code, and anything else counts as BLOCKING: code never guesses that an unclear answer meant yes. The same fields would define a Claude Code <dfn class="g-graph">subagent</dfn> (a helper agent with its own prompt and tools that the main agent can hand a job to); IssueBot runs it as its own SDK run, so the graph, not the model, decides when it runs. Last, <code>open_pr()</code> checks for the PR file before it writes one, so a crash and a resume never open a second PR, and nothing before the gate's question has a side effect, so asking again after a resume is safe.</p>
+
+  <h3>Stage 5: The Trigger and the Weekly Loop</h3>
+  <p>A <dfn class="g-graph">trigger</dfn> starts IssueBot without a person typing a command. In the demo, <code>should_start()</code> starts a run only when an issue gets the <code>issuebot</code> label from a collaborator: issue text is untrusted, and so is who labeled it. The <dfn class="g-loop">weekly loop</dfn> is IssueBot improving its own harness. Once a week, <code>group_failures()</code> reads the last seven days of trace lines and counts failed steps by cause (code work: one right answer). Then <code>weekly_prompt()</code> builds the one model task in this stage: propose ONE harness change for the top cause, preferably a check rather than a sentence, and show which trace lines it would have caught. The proposal is replayed on the last failed issues on a branch, and a person reads it and merges it. The weekly loop is the only part of IssueBot that edits IssueBot, which is exactly why a person sits on its exit. Figure 6.7 shows both, with the counts from the demo's sample week.</p>
+  <figure class="fig wide">
+    <svg viewBox="0 0 900 330" role="img" aria-labelledby="s5-t s5-d">
+      <title id="s5-t">Stage 5: the trigger, and the weekly loop on a sample week</title>
+      <desc id="s5-d">Left: a GitHub event, issue labeled issuebot by a collaborator, goes to should_start, code work, which starts run_graph. A label from a stranger, or a different label, is ignored. Right: a week of traces.jsonl, 21 lines from 9 issues, goes to group_failures, code work, which counts failed steps by cause: scope creep, changed a file outside the contract, 4; tests still failing, 3; tried to rewrite an old test, 2; contract rejected 1; new test does not reproduce the bug 1; lint errors 1; reviewer blocked 1. The top cause goes into weekly_prompt; the model proposes one harness change; it is replayed on recent failed issues on a branch; a person merges it or not.</desc>
+      <defs><marker id="s5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker></defs>
+      <g font-size="13" fill="#1f1d1a">
+        <!-- trigger -->
+        <text x="10" y="22" font-size="13" font-weight="700" fill="#6d28d9">TRIGGER</text>
+        <rect x="10" y="34" width="200" height="62" rx="3" fill="#fbf8f1" stroke="#1f1d1a" stroke-width="1.3"/>
+        <text x="20" y="56" class="mono" font-size="11.5">action: labeled</text>
+        <text x="20" y="72" class="mono" font-size="11.5">label: issuebot</text>
+        <text x="20" y="88" class="mono" font-size="11.5">sender: maria</text>
+        <path d="M110 96 V120" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#s5-a)"/>
+        <rect x="10" y="124" width="200" height="40" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <text x="110" y="149" text-anchor="middle" font-weight="700" class="mono">should_start()</text>
+        <path d="M110 164 V188" fill="none" stroke="#15803d" stroke-width="1.8" marker-end="url(#s5-a)"/>
+        <rect x="10" y="192" width="200" height="40" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+        <text x="110" y="217" text-anchor="middle" font-weight="700" fill="#14532d">START: run_graph()</text>
+        <text x="10" y="258" font-size="12" fill="#7f1d1d">ignored: label "bug",</text>
+        <text x="10" y="274" font-size="12" fill="#7f1d1d">or "issuebot" from a stranger</text>
+        <path d="M245 20 V320" stroke="#ddd5c4" stroke-width="1.5"/>
+        <!-- weekly -->
+        <text x="270" y="22" font-size="13" font-weight="700" fill="#0369a1">WEEKLY LOOP</text>
+        <rect x="270" y="34" width="150" height="62" rx="3" fill="#dcfce7" stroke="#15803d" stroke-width="1.3"/>
+        <text x="280" y="58" font-weight="700" class="mono" font-size="12">traces.jsonl</text>
+        <text x="280" y="76" font-size="12">7 days, 21 lines,</text><text x="280" y="90" font-size="12">9 issues</text>
+        <path d="M420 65 H446" fill="none" stroke="#1f1d1a" stroke-width="1.5" marker-end="url(#s5-a)"/>
+        <text x="452" y="22" font-weight="700" class="mono" font-size="12">group_failures()</text><text x="580" y="22" font-size="12" fill="#57534b">CODE: count by cause</text>
+        <g font-size="12">
+          <rect x="452" y="34" width="160" height="18" fill="#b91c1c"/><text x="620" y="48">4  scope creep (outside the contract)</text>
+          <rect x="452" y="58" width="120" height="18" fill="#57534b"/><text x="580" y="72">3  tests still failing</text>
+          <rect x="452" y="82" width="80" height="18" fill="#57534b"/><text x="540" y="96">2  tried to rewrite an old test</text>
+          <rect x="452" y="106" width="40" height="18" fill="#57534b"/><text x="500" y="120">1  contract rejected</text>
+          <rect x="452" y="130" width="40" height="18" fill="#57534b"/><text x="500" y="144">1  new test doesn't reproduce the bug</text>
+          <rect x="452" y="154" width="40" height="18" fill="#57534b"/><text x="500" y="168">1  lint errors left</text>
+          <rect x="452" y="178" width="40" height="18" fill="#57534b"/><text x="500" y="192">1  reviewer blocked</text>
+        </g>
+        <rect x="270" y="230" width="150" height="56" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <text x="280" y="252" font-weight="700" class="mono" font-size="12">weekly_prompt()</text>
+        <text x="280" y="272" font-size="12">top cause + evidence</text>
+        <rect x="440" y="230" width="150" height="56" rx="3" fill="#1e293b"/>
+        <text x="452" y="252" font-weight="700" fill="#fff">model proposes</text>
+        <text x="452" y="272" font-size="12" fill="#e2e8f0">ONE harness change</text>
+        <rect x="610" y="230" width="130" height="56" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <text x="620" y="252" font-weight="700">replay</text>
+        <text x="620" y="272" font-size="12">last failed issues</text>
+        <rect x="760" y="226" width="130" height="64" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2"/>
+        <text x="770" y="252" font-weight="700" fill="#713f12">a person</text>
+        <text x="770" y="272" font-size="12" fill="#713f12">merges it, or not</text>
+        <g fill="none" stroke="#1f1d1a" stroke-width="1.5">
+          <path d="M532 200 V214 H345 V226" marker-end="url(#s5-a)"/>
+          <path d="M420 258 H436" marker-end="url(#s5-a)"/><path d="M590 258 H606" marker-end="url(#s5-a)"/><path d="M740 258 H756" marker-end="url(#s5-a)"/>
+        </g>
+        <text x="270" y="316" font-size="12" fill="#57534b">Only one box in the weekly loop is model work. The counting, the replay and the merge are not.</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 6.7</span>Stage 5 on the demo's sample week, <code>sample_traces.jsonl</code>. The counts are the real output of <code>group_failures()</code>, printed by demo step 5. In the article's version the trigger is a GitHub routine or CI job; in the demo it is a function you can test.</figcaption>
+  </figure>
+
+  <h3>The Five Stages Together</h3>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 6.2</b>IssueBot's five stages</caption>
+      <thead><tr><th scope="col">Stage</th><th scope="col">What it is</th><th scope="col">Where in the demo code</th><th scope="col">What goes wrong without it</th></tr></thead>
+      <tbody>
+        <tr><td>1 Contract + map</td><td>A written goal and definition of done, checked before work starts</td><td><code>CLAUDE.md</code>, <code>plan_options()</code>, <code>check_contract()</code></td><td>The agent guesses what done means, and you find out at the end</td></tr>
+        <tr><td>2 Sensors + verify hook</td><td>Lint after every edit; tests before it may stop</td><td><code>lint_sensor()</code>, <code>require_green()</code></td><td>Errors pile up until the end; the agent says "done" on red tests</td></tr>
+        <tr><td>3 Walls, state, traces</td><td>What it may touch; what survives a crash; what each step cost</td><td><code>settings.json</code>, <code>IMPLEMENT_TOOLS</code>, <code>stay_inside()</code>, <code>protect_tests()</code>, <code>state.json</code>, <code>trace()</code></td><td>It edits old tests or files outside the project; a crash starts over; nobody knows where the money went</td></tr>
+        <tr><td>4 The graph</td><td>Named steps, code routing, code verdict</td><td><code>run_graph()</code>, <code>verify()</code>, <code>after_verify()</code>, <code>after_review()</code>, <code>open_pr()</code>, <code>human_gate()</code></td><td>The model reports its own results; a change through Bash slips past the hooks; a resume opens a second PR</td></tr>
+        <tr><td>5 Trigger + weekly loop</td><td>It starts itself; its harness gets one better check a week</td><td><code>should_start()</code>, <code>group_failures()</code>, <code>weekly_prompt()</code></td><td>Someone has to start every run; the same failure costs a round every week</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>IssueBot Problems, and the Stage Behind Each</h3>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 6.3</b>What you see, and which stage to look at first</caption>
+      <thead><tr><th scope="col">What you see</th><th scope="col">Look at</th></tr></thead>
+      <tbody>
+        <tr><td>The fix is right, but it fixed a different problem than the issue asked for</td><td>Stage 1: the contract's <code>done_when</code></td></tr>
+        <tr><td>The agent says it is done, and the tests are red</td><td>Stage 2: the Stop hook, then Stage 4's verify</td></tr>
+        <tr><td>An old test was changed so it passes</td><td>Stage 3: <code>protect_tests()</code>, then Stage 4's real diff</td></tr>
+        <tr><td>A file outside the contract changed</td><td>Stage 4: <code>verify()</code> check 3</td></tr>
+        <tr><td>It ran ten rounds and spent five dollars</td><td>Stage 4: <code>MAX_FIX</code> and <code>stalled()</code>; Stage 3: the trace lines</td></tr>
+        <tr><td>A crash and a resume opened two pull requests</td><td>Stage 4: <code>open_pr()</code>'s check</td></tr>
+        <tr><td>The same failure shows up every week</td><td>Stage 5: the weekly loop's top cause</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Model Work and Code Work in IssueBot</h3>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 6.4</b>Who does each job in this week's demo</caption>
+      <thead><tr><th scope="col">Job</th><th scope="col">Who</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+        <tr><td>Turn the issue into a contract</td><td><span class="tag t-model">model</span></td><td>Reading a messy report and picking the files is judgment</td></tr>
+        <tr><td>Check the contract</td><td><span class="tag t-code">code</span></td><td>A key is there or not; a file exists or not</td></tr>
+        <tr><td>Write the test and the fix</td><td><span class="tag t-model">model</span></td><td>Many right answers; needs judgment</td></tr>
+        <tr><td>Deny a path, lint a file, run the tests</td><td><span class="tag t-code">code</span></td><td>One right answer, every time</td></tr>
+        <tr><td>Verify, route, count rounds, stop</td><td><span class="tag t-code">code</span></td><td>The verdict must not depend on the model's opinion of its own work</td></tr>
+        <tr><td>Review the diff against the contract</td><td><span class="tag t-model">model</span></td><td>"Could this line break another caller?" is judgment</td></tr>
+        <tr><td>Read the review's verdict</td><td><span class="tag t-code">code</span></td><td>The first word is APPROVE or it isn't</td></tr>
+        <tr><td>Write the PR body</td><td><span class="tag t-code">code</span></td><td>Every fact in it is already in the state</td></tr>
+        <tr><td>Count last week's failures</td><td><span class="tag t-code">code</span></td><td>Counting has one right answer</td></tr>
+        <tr><td>Propose a harness change</td><td><span class="tag t-model">model</span></td><td>Judgment; and a person decides</td></tr>
+        <tr><td>Merge</td><td>a person</td><td>The last step that can't be undone stays with a person</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Same Jobs, Other Tools</h3>
+  <p>The names change from tool to tool; the jobs don't. Table 6.5 lists how the source article names them for Claude Code and OpenAI's Codex (as of November 2026), with LangGraph added for comparison. Check current docs before you rely on a row: these products change monthly.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 6.5</b>One job, three tools</caption>
+      <thead><tr><th scope="col">Job</th><th scope="col">Claude Code and the Agent SDK</th><th scope="col">OpenAI Codex</th><th scope="col">LangGraph</th></tr></thead>
+      <tbody>
+        <tr><td>Map</td><td><code>CLAUDE.md</code>, rules that load by path</td><td><code>AGENTS.md</code></td><td>Your own prompt and files</td></tr>
+        <tr><td>Checks in the loop</td><td>Hooks (<code>PreToolUse</code>, <code>PostToolUse</code>, <code>Stop</code>)</td><td>Hooks</td><td>A node that runs the check</td></tr>
+        <tr><td>Walls</td><td>Allow and deny rules, permission modes, sandbox</td><td>Sandbox mode and approval policy</td><td>Whatever your tool code allows</td></tr>
+        <tr><td>Loop</td><td>The SDK's loop, <code>max_turns</code>, <code>max_budget_usd</code>, <code>claude -p</code></td><td><code>codex exec</code></td><td>A cycle in the graph</td></tr>
+        <tr><td>Graph</td><td>Subagents, or your own code around SDK runs</td><td>Subagents</td><td>The graph itself, with checkpoints and interrupts</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <aside class="callout callout-tip" aria-label="Tip">
+    <svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>
+    <p class="callout-label">Prefer a check over a sentence</p>
+    <p>When IssueBot does something wrong, the quick fix is a new line in <code>CLAUDE.md</code>: "never edit README.md". The lasting fix is a check: a wall, a sensor or a verify rule that fails the round. A sentence is something the model reads and can miss; a check runs every time. The weekly loop's prompt asks for exactly this.</p>
+  </aside>
+</section>
+
+<!-- ============================ 6.2 CONNECTION ============================ -->
+<section id="connection" class="part" aria-labelledby="conn-h">
+  <h2 id="conn-h"><span class="secno">6.2</span>Connection: Every Earlier Unit Has a Place in IssueBot</h2>
+  <p>Nothing in IssueBot is new except the way it is put together. Unit 1's split between the model and the agent is the whole design: the model runs inside three steps, and everything else is code. Unit 2's prompt and context are Stage 1: the roles, the task, the map and the contract decide what the model reads. Unit 3's harness is Stage 3, now written as <code>ClaudeAgentOptions</code> and hooks instead of a hand-written tool dispatcher. Unit 4's loop is the SDK's own loop plus Stage 2's checks inside it and Stage 4's fix rounds around it, with the same three exits. Unit 5's graph is Stage 4, with the same router, checkpoint and pause-safe PR. Table 6.6 lines up the rest with things you already use as a developer.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 6.6</b>What you already know, and where it is in IssueBot</caption>
+      <thead><tr><th scope="col">What you know</th><th scope="col">Where it is in IssueBot</th></tr></thead>
+      <tbody>
+        <tr><td>A pull request template with a checklist</td><td>The contract's <code>done_when</code>, copied into the PR body</td></tr>
+        <tr><td>A pre-commit hook that runs a linter</td><td>The <code>PostToolUse</code> lint sensor, run after every edit</td></tr>
+        <tr><td>A CI job that must be green before merge</td><td>The <code>Stop</code> hook and <code>verify()</code></td></tr>
+        <tr><td>Branch protection: nobody pushes to <code>main</code></td><td>The deny list and <code>protect_tests()</code></td></tr>
+        <tr><td>Writing a failing test before the fix</td><td><code>test_first</code>, proved by <code>test_first_fails_on_original()</code></td></tr>
+        <tr><td>A code review with "approve" or "request changes"</td><td>The reviewer's <code>APPROVE</code> or <code>BLOCKING</code></td></tr>
+        <tr><td>Application logs you search after an incident</td><td><code>traces.jsonl</code></td></tr>
+        <tr><td>A retrospective at the end of a sprint</td><td>The weekly loop</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Next week, in Unit 7:</strong> something in IssueBot will break. You'll learn to read the symptoms and the trace lines and name the layer at fault before you change anything.</p>
+</section>
+
+<!-- ============================ 6.3 LIVE DEMO ============================ -->
+<section id="demo" class="part" aria-labelledby="demo-h">
+  <h2 id="demo-h"><span class="secno">6.3</span>Live Demo: One Issue, Five Stages</h2>
+  <p>In class, we will run five short Python scripts, one step each. Issue #5 says the coupon code <code>save10</code> is ignored. Steps 2, 3 and 5 make no model calls. Steps 1 and 4 run the model through the Agent SDK; each run has its own turn and dollar cap.<span class="sidenote" role="note"><b>Run sheet.</b> Every command, the questions to ask the class, and troubleshooting are in <code>demo/DEMO.md</code>. The demo takes about 32 minutes and costs under a dollar.</span></p>
+  <ol class="steps">
+    <li><strong>Contract and map (Stage 1).</strong> <code>step1_contract.py</code> prints the map, then the planner run's exact input: its options one per line, its role and its task. The model writes the contract, and <code>check_contract()</code> checks it. Then three broken contracts go through the same check with no model. <em>Watch for:</em> the tool lines (it reads, then writes one file), <code>done_when</code> copied word for word from the issue, <code>Stage 1 CHECK: OK</code>, and three <code>REJECTED</code> lines that cost nothing.</li>
+    <li><strong>Sensors and walls (Stages 2 and 3).</strong> <code>step2_hooks_drill.py</code> calls every hook by hand, the way the SDK would. Free. <em>Watch for:</em> three <code>DENY</code> lines, the lint sensor handing back <code>undefined name 'COUPON'</code>, the Stop hook blocking once and then letting the agent stop, and the last block: a test changed through Bash, which no hook saw and <code>verify()</code> caught.</li>
+    <li><strong>The graph (Stage 4).</strong> <code>step3_graph_drill.py</code> asks both routers about made-up states, runs <code>open_pr()</code> twice, and prints the trace lines. Free. <em>Watch for:</em> "stuck: 2, 2, 2" escalating as a stall, "unclear answer" counting as BLOCKING, and one PR file after two calls.</li>
+    <li><strong>IssueBot from issue to PR (all five stages).</strong> <code>step4_issuebot.py</code> runs the whole graph. At the gate, type <code>n</code>; then run it again with <code>--resume</code> and type <code>y</code>. <em>Watch for:</em> <code>Stage 3 WALL</code> or <code>Stage 2 SENSOR</code> lines in the middle of the agent's tool calls, the <code>Stage 4 VERIFY</code> result for each round, <code>Stage 4 REVIEW: APPROVE</code>, <code>outcome: held</code> after the no, and <code>Agent runs: 0</code> on the resume. After the run, the <code>git diff --no-index</code> command the script prints shows the model's change, and <code>.issuebot/PR-5.md</code> holds the evidence.</li>
+    <li><strong>Trigger and weekly loop (Stage 5).</strong> <code>step5_weekly.py</code> checks four trigger events, counts a sample week of trace lines by cause, and prints the exact weekly prompt. Free (<code>--live</code> sends the prompt). <em>Watch for:</em> a stranger's label being ignored, and "scope creep" at the top of the counts.</li>
+  </ol>
+  <p>Here is check 3 of <code>verify()</code>, the one that catches what the hooks can't see. It compares the files on disk, so it doesn't matter which tool changed them:</p>
+<pre><code class="language-python"># Stage 4: THE GRAPH   (issuebot.py, inside verify())
+changed = common.changed_files(SAMPLE_PROJECT, workspace)   # the real diff
+for rel in changed:
+    # An old test changed is the worse problem, so check it first.
+    if Path(rel).name.startswith("test_") and (Path(SAMPLE_PROJECT) / rel).exists():
+        fails.append(f"ERROR rewrote an existing test: {rel}")
+    elif rel not in state["files"]:
+        fails.append(f"ERROR changed a file outside the contract: {rel}")</code></pre>
+  <p class="help">Shortened for the page: the full <code>verify()</code> also lints each changed file and runs the test-first proof. It is in <code>units/06-build-along/demo/issuebot.py</code>.</p>
+
+  <div class="panel wide" role="region" aria-labelledby="term-h">
+    <h3 class="panel-h" id="term-h"><span class="num">Interactive 6.2</span>What you'll see in the terminal</h3>
+    <p class="help">Sample runs. Steps 2, 3 and 5 are real output (no model). Steps 1 and 4 were made with the scripted stand-in model from <code>standin.py</code> (the same one the offline tests use, and the one <code>--stand-in</code> runs), so verify fails once and every kind of line appears. In class the model's words, the tool calls, the number of rounds and the costs will differ. The walls, sensors, routes and verdicts always come from code. The workspace path is shown as it appears on Linux and macOS.</p>
+    <div class="row" role="group" aria-label="Choose a transcript">
+      <button type="button" class="btn" aria-pressed="true" data-term="s1"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 1</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s2"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 2</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s3"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 3</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s4n"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 4, answer n</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s4r"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 4 --resume, answer y</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s5"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 5</button>
+    </div>
+    <div class="terminal" id="term" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============================ 6.4 TRY IT ============================ -->
+<section id="practice" class="part" aria-labelledby="prac-h">
+  <h2 id="prac-h"><span class="secno">6.4</span>Try It: Drive the Fix Loop's Router</h2>
+  <p>This is <code>after_verify()</code> and <code>stalled()</code> running in your browser, with the same rules as <code>issuebot.py</code>. Type the number of failures each verify round found, oldest first, and set the round budget. The panel shows where the router sends the work after each round, and stops where IssueBot would stop. Try a run that gets better every round, one that gets stuck, and one that gets worse. Nothing here is graded.</p>
+  <div class="panel wide" role="group" aria-labelledby="pg-h">
+    <h3 class="panel-h" id="pg-h"><span class="num">Interactive 6.3</span>Your verify rounds, routed</h3>
+    <div class="cols cols-2">
+      <div>
+        <label for="pg-counts" class="lbl">Failures per verify round, comma-separated</label>
+        <input id="pg-counts" class="field" spellcheck="false" value="3, 3, 3">
+        <label for="pg-max" class="lbl" style="margin-top:.8rem">Round budget (<code>MAX_FIX</code>)</label>
+        <input id="pg-max" class="field" type="number" min="1" max="20" value="4" style="max-width:6rem">
+        <p class="help">0 failures means the round passed. The stall rule needs three rounds: no fewer failures two rounds in a row.</p>
+      </div>
+      <div aria-live="polite" id="pg-out" class="readout"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 6.5 ASSIGNMENT ============================ -->
+<section id="assignment" class="part" aria-labelledby="asg-h">
+  <h2 id="asg-h"><span class="secno">6.5</span>Assignment 6: Run IssueBot, Then Make Its Harness Stronger</h2>
+  <p>In this assignment you run IssueBot on a new issue with the class key, add a wall that keeps the agent away from its own harness, and add a check to <code>verify()</code>. You'll finish with a short report that you hand in on Blackboard.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 6.7</b>Assignment 6 at a glance</caption>
+      <tbody>
+        <tr><th scope="row">Time</th><td>About 2 to 3 hours.</td></tr>
+        <tr><th scope="row">You need</th><td>Python 3.10+, Git, the course repo, and the class API key from your instructor.</td></tr>
+        <tr><th scope="row">Cost</th><td>Under a dollar per run of step 4. Do not run step 4 more than 3 times. <code>--stand-in</code>, <code>--resume</code> and Parts A and B cost nothing.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Part A: A wall around the harness</h3>
+  <p>IssueBot's rules live in two files inside the workspace: <code>CLAUDE.md</code> and <code>.claude/settings.json</code>. An agent that could edit them could change its own rules.</p>
+  <ol class="steps">
+    <li>Open <code>units/06-build-along/demo/DEMO.md</code>.</li>
+    <li>Do setup steps 3 to 9 in <code>DEMO.md</code>.</li>
+    <li>Copy <code>demo/assignment/REPORT-TEMPLATE.md</code> to a new file named <code>unit06-report.md</code>. Fill in this file as you work.</li>
+    <li>Open <code>demo/assignment/wall_mine.py</code>. Finish <code>protect_harness()</code> by following its TODO comments. Comment every line you add.</li>
+    <li>Make a new file <code>demo/assignment/test_wall_mine.py</code>. For each protected file, write one test the wall must deny and one call it must allow.</li>
+    <li>Run <code>python -m pytest assignment -q</code> from the demo folder. Make sure every test passes.</li>
+    <li>Open <code>demo/issuebot.py</code>. In <code>implement_options()</code>, add <code>protect_harness</code> next to <code>protect_tests</code>. Import it at the top of the file.</li>
+    <li>Run <code>python -m pytest tests -q</code>. Make sure every test still passes.</li>
+  </ol>
+
+  <h3>Part B: A new check in verify()</h3>
+  <p>Your team decides that a fix for one issue should be small. A change of more than 40 lines (added plus removed) needs a person to split it up.</p>
+  <ol class="steps">
+    <li>In <code>demo/issuebot.py</code>, add the constant <code>MAX_DIFF_LINES = 40</code> under <code>MAX_REVIEW</code>, with a comment.</li>
+    <li>In <code>verify()</code>, count the lines that start with <code>+</code> or <code>-</code> in <code>unified_diff(workspace)</code>. Do not count the <code>+++</code> and <code>---</code> file header lines.</li>
+    <li>If the count is more than <code>MAX_DIFF_LINES</code>, add the failure line <code>ERROR the diff is N lines; the limit is 40</code>.</li>
+    <li>In <code>demo/tests/test_offline.py</code>, add one test that writes a 50-line change to <code>cart.py</code> and proves <code>verify()</code> reports your failure line.</li>
+    <li>Add one test that proves the stand-in's normal fix still passes <code>verify()</code>.</li>
+    <li>Run <code>python -m pytest tests -q</code>. Make sure every test passes.</li>
+  </ol>
+
+  <h3>Part C: Run IssueBot on Issue #6</h3>
+  <ol class="steps">
+    <li>Read <code>demo/assignment/ISSUE-6.md</code>.</li>
+    <li>Rehearse with no key: <code>python step4_issuebot.py --stand-in --yes</code>. (The stand-in only knows Issue #5. This checks your setup and your Part A and B changes.)</li>
+    <li>Run <code>python step4_issuebot.py --issue assignment/ISSUE-6.md</code>. At the gate, read the PR file first, then answer.</li>
+    <li>Copy the VERDICT block into Part 1 of your report.</li>
+    <li>Open <code>.issuebot/traces.jsonl</code> in the workspace folder the script printed. Fill in Part 2 of your report: which stage caught what.</li>
+    <li>Run the <code>git diff --no-index</code> command the script printed. Check that the change matches the contract.</li>
+    <li>Fill in Parts 3 to 5 of your report.</li>
+  </ol>
+
+  <h3>What to Hand In on Blackboard</h3>
+  <ol class="steps">
+    <li>Your completed <code>unit06-report.md</code>.</li>
+    <li>Your <code>wall_mine.py</code> and <code>test_wall_mine.py</code> from Part A.</li>
+    <li>Your changed <code>issuebot.py</code> and <code>tests/test_offline.py</code> from Parts A and B.</li>
+    <li>Your <code>traces.jsonl</code> and <code>PR-6.md</code> from Part C (from the workspace's <code>.issuebot</code> folder).</li>
+  </ol>
+  <p><strong>How it's graded:</strong> Your instructor grades this in Blackboard. Your work is complete when every section of the report has your own results and answers, your wall's tests and every offline test pass, and your Part C files come from your own run. If your run escalated instead of opening a PR, that's fine: hand in the traces and explain in Part 2 which stage stopped it.</p>
+
+  <aside class="callout callout-info" aria-label="Key safety">
+    <svg class="ic" aria-hidden="true"><use href="#i-key"/></svg>
+    <p class="callout-label">Key safety</p>
+    <p>Never paste the class key into your report, your code, a screenshot or a commit. The Agent SDK reads it from the environment, like every earlier unit. If you think the key leaked, tell your instructor right away.</p>
+  </aside>
+
+  <aside class="callout callout-further" aria-label="Go further (optional)">
+    <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
+    <p class="callout-label">Go further (optional, not graded)</p>
+    <p><strong>Make the reviewer a real subagent.</strong> Read Anthropic's subagents page. Define <code>issue-reviewer</code> as an <code>AgentDefinition</code> in the implementer's options, and tell the implementer to ask it for a review before it stops. What did you give up compared with running the reviewer from the graph?</p>
+    <p><strong>Turn off one stage.</strong> In a copy of <code>issuebot.py</code>, remove the <code>Stop</code> hook and run Issue #6 again. Did verify catch anything the hook used to catch? How many rounds and dollars did it cost? Compare the two <code>traces.jsonl</code> files.</p>
+    <p><strong>Write the weekly change.</strong> Run <code>python step5_weekly.py --live</code>. Take the model's proposal for "scope creep" and build it as a check. Replay the sample week's causes against it on paper: which lines would it have caught?</p>
+  </aside>
+</section>
+
+<!-- ============================ END MATTER ============================ -->
+<aside class="callout callout-dyk" aria-labelledby="dyk-h">
+  <svg class="ic" aria-hidden="true"><use href="#i-question"/></svg>
+  <h2 id="dyk-h" class="callout-label">Did you know?</h2>
+  <p>The name "pull request" is older than GitHub. Git, written in 2005 for the Linux kernel, has a command called <code>git request-pull</code> that writes an email asking a maintainer to pull your branch into theirs. Linux kernel work still runs on those emails. GitHub, which launched in 2008, turned the same request into a web page with a button, a discussion and checks, and that page is what IssueBot's <code>PR-5.md</code> stands in for.</p>
+</aside>
+
+<section class="takeaway" aria-labelledby="key-h">
+  <h2 id="key-h">The Key Takeaway</h2>
+  <p>An agent system is built in stages, each adding one layer you can check on its own: the Agent SDK runs the loop, and you write the contract, the hooks, the walls, the graph and the verdict around it.</p>
+</section>
+
+<section aria-labelledby="more-h">
+  <h2 id="more-h">For More Information</h2>
+  <ul class="reading">
+    <li><a href="https://code.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK overview</a><span class="desc">Anthropic's starting page for the SDK used in this unit: installing it, the built-in tools, and how options, hooks, permissions and sessions fit together.</span></li>
+    <li><a href="https://code.claude.com/docs/en/agent-sdk/hooks">Intercept and control agent behavior with hooks</a><span class="desc">Every hook event, what a hook receives and what it can answer (deny, block, add context), with Python examples. The source for Stages 2 and 3.</span></li>
+    <li><a href="https://code.claude.com/docs/en/agent-sdk/permissions">Agent SDK permissions</a><span class="desc">How allow and deny rules, permission modes and hooks are checked, and in what order. Read it next to Figure 6.5.</span></li>
+    <li><a href="https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk">Building agents with the Claude Agent SDK</a><span class="desc">Anthropic's engineering post on the SDK's loop (gather context, take action, verify work, repeat) and why verifying the agent's work matters most.</span></li>
+    <li><a href="https://code.claude.com/docs/en/sub-agents">Subagents</a><span class="desc">How to define a helper agent with its own prompt and tools, like IssueBot's reviewer. Useful for the first Go Further task.</span></li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  Mid-State Technical College · The Full Agent Stack · Unit 6 of 9. Course structure based on seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack in One Course" (Nov 10, 2026). Explanations, examples and code are original to this course. Models, prices and SDK features checked December 25, 2026: the demos default to <code>claude-opus-5-5</code> ($4 per million input tokens, $20 per million output tokens) through <code>claude-agent-sdk</code> 0.2.
+</footer>
+
+</div><!-- /.page -->
+</div><!-- /.bb-shell -->
+<script>
+if (window.hljs) hljs.highlightAll();
+
+/* Escape text before it goes into innerHTML. */
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* A group of toggle buttons where exactly one is pressed. */
+function pressGroup(buttons, onPick) {
+  buttons.forEach(b => b.addEventListener('click', () => {
+    buttons.forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    onPick(b);
+  }));
+}
+
+/* ---------------------------------------------------------------
+   Interactive 6.1 - which wall answers? Copies of the same rules as
+   Figure 6.5, checked in the same order: the settings.json deny list,
+   the allow list with dontAsk, the PreToolUse hooks, then verify().
+   --------------------------------------------------------------- */
+(function walls() {
+  const DENY = [['Read', '.env'], ['Edit', 'test_cart.py'], ['Write', 'test_cart.py'], ['Bash', 'git push '], ['Bash', 'rm ']];
+  const ALLOWED = ['Read', 'Glob', 'Grep', 'Edit', 'Write'];          // Bash only as "python -m pytest ..."
+  const OLD_TESTS = ['test_cart.py'];
+  const CONTRACT = ['cart.py', 'test_issue5.py'];
+  const tool = document.getElementById('wl-tool'), arg = document.getElementById('wl-arg'), out = document.getElementById('wl-out');
+  /* Resolve "a/../b" and "./a" the way Path.resolve() would, relative to the workspace root. */
+  function resolve(p) {
+    if (p.startsWith('/')) return { outside: !p.startsWith('/tmp/unit6-issuebot/'), rel: p.replace('/tmp/unit6-issuebot/', '') };
+    const parts = [];
+    for (const seg of p.split('/')) {
+      if (seg === '' || seg === '.') continue;
+      if (seg === '..') { if (!parts.length) return { outside: true, rel: p }; parts.pop(); } else parts.push(seg);
+    }
+    return { outside: false, rel: parts.join('/') };
+  }
+  function check() {
+    const t = tool.value, a = arg.value.trim();
+    const lines = [];
+    const say = (layer, verdict, why, cls) => lines.push(`${layer.padEnd(26)}<span class="verdict ${cls}">${verdict}</span>  ${esc(why)}`);
+    // 1. settings.json deny list
+    const r = resolve(a);
+    const hit = DENY.find(([dt, dp]) => dt === t && (t === 'Bash' ? a.startsWith(dp) : r.rel === dp));
+    if (hit) { say('1 settings.json deny', 'DENY', `rule ${hit[0]}(${t === 'Bash' ? hit[1].trim() + ' *' : './' + hit[1]})`, 'v-bad'); return done(lines); }
+    say('1 settings.json deny', 'pass', 'no deny rule matches', 'v-ok');
+    // 2. allow list + dontAsk
+    const bashOk = t === 'Bash' && /^python -m pytest( |$)/.test(a);
+    if (!ALLOWED.includes(t) && !bashOk) { say('2 allow list + dontAsk', 'DENY', t === 'Bash' ? 'Bash is allowed only as "python -m pytest ..."' : `${t} is not in IMPLEMENT_TOOLS`, 'v-bad'); return done(lines); }
+    say('2 allow list + dontAsk', 'pass', bashOk ? 'Bash(python -m pytest *)' : `${t} is allowed`, 'v-ok');
+    // 3. PreToolUse hooks (Bash has none: that is the gap)
+    if (t === 'Bash') { say('3 PreToolUse hooks', 'pass', 'no hook watches Bash: verify() checks the files later', 'v-ask'); return done(lines); }
+    if (r.outside) { say('3 PreToolUse hooks', 'DENY', `stay_inside(): ${a} is outside the workspace`, 'v-bad'); return done(lines); }
+    if ((t === 'Edit' || t === 'Write') && OLD_TESTS.includes(r.rel)) { say('3 PreToolUse hooks', 'DENY', `protect_tests(): ${r.rel} is an existing test`, 'v-bad'); return done(lines); }
+    say('3 PreToolUse hooks', 'pass', 'stay_inside() and protect_tests() have no objection', 'v-ok');
+    // 4. verify() after the run, for changes
+    if (t === 'Edit' || t === 'Write') {
+      if (/(^|\/)test_[^/]*\.py$/.test(r.rel) && OLD_TESTS.includes(r.rel)) say('4 verify() real diff', 'FAIL', `rewrote an existing test: ${r.rel}`, 'v-bad');
+      else if (!CONTRACT.includes(r.rel)) say('4 verify() real diff', 'FAIL', `changed a file outside the contract: ${r.rel}`, 'v-bad');
+      else say('4 verify() real diff', 'pass', `${r.rel} is in the contract`, 'v-ok');
+    } else say('4 verify() real diff', 'pass', `${t} changes nothing on disk`, 'v-ok');
+    done(lines);
+  }
+  function done(lines) { out.innerHTML = lines.join('\n'); }
+  tool.addEventListener('change', check); arg.addEventListener('input', check);
+  check();
+})();
+
+/* ---------------------------------------------------------------
+   Interactive 6.3 - the fix loop's router. Copies of after_verify()
+   and stalled() in issuebot.py, run round by round.
+   --------------------------------------------------------------- */
+(function router() {
+  const inp = document.getElementById('pg-counts'), max = document.getElementById('pg-max'), out = document.getElementById('pg-out');
+  function stalled(c) { const n = c.length; return n >= 3 && c[n - 1] >= c[n - 2] && c[n - 2] >= c[n - 3]; }
+  function afterVerify(attempts, counts, MAX) {
+    if (counts.length && counts[counts.length - 1] === 0) return ['review', 'verify passed', 'v-ok'];
+    if (attempts >= MAX) return ['escalate', `out of fix rounds (${MAX})`, 'v-bad'];
+    if (stalled(counts)) return ['escalate', 'stalled: failures did not go down two rounds in a row', 'v-bad'];
+    return ['implement', 'verify failed: try again with the failure lines', 'v-ask'];
+  }
+  function run() {
+    const raw = inp.value.split(',').map(s => s.trim()).filter(s => s !== '');
+    const MAX = Math.max(1, Math.min(20, parseInt(max.value, 10) || 4));
+    if (!raw.length || raw.some(s => !/^\d+$/.test(s))) { out.textContent = 'Type whole numbers separated by commas, for example 3, 2, 0.'; return; }
+    const counts = [], lines = [];
+    for (let i = 0; i < raw.length; i++) {
+      counts.push(parseInt(raw[i], 10));
+      const [step, why, cls] = afterVerify(i + 1, counts, MAX);
+      lines.push(`Stage 4 VERIFY round ${i + 1}: ${counts[i] === 0 ? 'PASS' : 'FAIL'}  failures=${counts[i]}\nStage 4 ROUTER after verify -> <span class="verdict ${cls}">${step}</span>  (${esc(why)})`);
+      if (step !== 'implement') {
+        if (i < raw.length - 1) lines.push(`\n(rounds ${i + 2} to ${raw.length} never run: the router already chose ${step})`);
+        break;
+      }
+      if (i === raw.length - 1) lines.push('\n(next: implement runs again. Add another round to see where it goes.)');
+    }
+    out.innerHTML = `fail_counts=[${counts.join(', ')}]   MAX_FIX=${MAX}\n\n` + lines.join('\n');
+  }
+  inp.addEventListener('input', run); max.addEventListener('input', run);
+  run();
+})();
+const T = {
+"s1": [
+" $ python step1_contract.py",
+" ======================================================================",
+" Stage 1 MAP: CLAUDE.md (Claude Code loads it by itself)",
+" ======================================================================",
+" workspace: /tmp/unit6-issuebot",
+" # CLAUDE.md (the map IssueBot reads first)",
+" Shop cart library: Python 3.10+, no web framework, no database.",
+" Run the tests: `python -m pytest -q`. One test file: `python -m pytest -q test_issue5.py`.",
+" Layout:",
+" - cart.py: prices, coupons, discount and tax math. Most issues are fixed here.",
+" - test_cart.py: the existing tests. Do not edit them. Add a new test file instead.",
+" - ISSUE.md: the issue you are working on.",
+" - .issuebot/: IssueBot's own files (contract, state, traces). Not part of the shop.",
+" Definition of done for any issue:",
+" 1. A new test file reproduces the bug and fails before the fix.",
+" 2. The same test passes after the fix.",
+" 3. `python -m pytest -q` passes (all old and new tests).",
+" 4. Only files listed in the contract changed.",
+" ======================================================================",
+" Stage 1 CONTRACT: the exact input of the planner run",
+" ======================================================================",
+" model:           claude-opus-5-5",
+" cwd:             /tmp/unit6-issuebot",
+" setting_sources: ['project']   (loads CLAUDE.md + .claude/settings.json)",
+" allowed_tools:   ['Read', 'Glob', 'Grep', 'Write']",
+" permission_mode: dontAsk   (any other tool is denied)",
+" max_turns:       8    max_budget_usd: 0.5",
+" hooks:           PreToolUse Write|Edit -> only_the_contract()",
+" system prompt = Claude Code's own prompt + this role:",
+" ROLE: planner",
+" You turn one issue into a contract. You never change code.",
+" task (the user message):",
+" Read ISSUE.md and CLAUDE.md. Write .issuebot/contract-current.json as one JSON object with:",
+" - \"goal\": one sentence",
+" - \"constraints\": a list of short rules from CLAUDE.md that apply",
+" - \"files_to_change\": the existing files the fix will change (never a test file)",
+" - \"test_first\": the name of ONE new test file that reproduces the bug, such as test_issue5.py",
+" - \"done_when\": the issue's acceptance criteria, copied word for word",
+" Do not change any other file.",
+" ======================================================================",
+" Stage 1 CONTRACT: the planner runs (MODEL WORK)",
+" ======================================================================",
+"~  tool: Read ISSUE.md",
+"~  tool: Read CLAUDE.md",
+"~  tool: Read cart.py",
+"~  tool: Write contract-current.json",
+" run ended: 5 turns, $0.06",
+" ======================================================================",
+" Stage 1 CONTRACT: what the model wrote",
+" ======================================================================",
+" {",
+"   \"goal\": \"Coupon codes work in any letter case and with spaces around them.\",",
+"   \"constraints\": [",
+"     \"Do not edit test_cart.py; add a new test file instead.\",",
+"     \"Only change the files listed here.\"",
+"   ],",
+"   \"files_to_change\": [",
+"     \"cart.py\"",
+"   ],",
+"   \"test_first\": \"test_issue5.py\",",
+"   \"done_when\": [",
+"     \"coupon_percent(\\\"save10\\\") returns 10.\",",
+"     \"coupon_percent(\\\"  SAVE25 \\\") returns 25 (spaces around the code are ignored).\",",
+"     \"An unknown code such as \\\"FREESTUFF\\\" still returns 0.\",",
+"     \"All the existing tests still pass.\"",
+"   ]",
+" }",
+"+Stage 1 CHECK (CODE WORK): OK",
+" ======================================================================",
+" Stage 1 CHECK: three broken contracts, no model needed",
+" ======================================================================",
+"-a test file in files_to_change   -> REJECTED: files_to_change names a test file: test_cart.py (old tests are off limits)",
+"-test_first is an old test        -> REJECTED: test_first is an existing test: test_cart.py (add a new file)",
+"-done_when left empty             -> REJECTED: done_when is empty: copy the issue's acceptance criteria",
+"~Agent runs: 1   tokens in: 9,800   tokens out: 420   cost: $0.06   (sample numbers)"
+],
+"s2": [
+" $ python step2_hooks_drill.py",
+" workspace: /tmp/unit6-issuebot",
+" ======================================================================",
+" Stage 3 WALLS: PreToolUse hooks run BEFORE the tool",
+" ======================================================================",
+"~stay_inside   Read cart.py                   -> allow (no opinion: {})",
+"-stay_inside   Read ../../etc/passwd          -> DENY: Blocked: ../../etc/passwd is outside the workspace.",
+"~protect_tests Write test_issue5.py           -> allow (no opinion: {})",
+"-protect_tests Edit test_cart.py              -> DENY: Blocked: test_cart.py is an existing test. Add a new test file instead.",
+"-only_the_contract Write cart.py              -> DENY: Blocked: the planner may only write .issuebot/contract-current.json.",
+" ======================================================================",
+" Stage 2 SENSOR: PostToolUse lint_sensor() runs AFTER an edit",
+" ======================================================================",
+"~lint_sensor   after a clean Edit of cart.py  -> allow (no opinion: {})",
+"-lint_sensor   after an Edit with a typo      -> BLOCK, back to the model:",
+"                                                 pyflakes found problems in the file you just changed:",
+"                                                 cart.py:32:12: undefined name 'COUPON'",
+" ======================================================================",
+"+Stage 2 VERIFY HOOK: the Stop hook runs when the agent says it is done",
+" ======================================================================",
+" (cart.py still has the typo, so the tests are red)",
+"-require_green stop_hook_active=False         -> BLOCK, back to the model:",
+"                                                 Tests are failing. Fix the code, not the tests. First failures:",
+"-                                                FAILED test_cart.py::test_known_coupon - NameError: name 'COUPON' is not defined",
+"~require_green stop_hook_active=True          -> allow (no opinion: {})",
+"+   ^ already sent back once, so it may stop. A nudge, not a guarantee.",
+" ======================================================================",
+" The catch: a hook on Edit|Write never sees a change made through Bash",
+" ======================================================================",
+" simulated: Bash  sed -i 's/== 10/== 0/' test_cart.py   (protect_tests never ran)",
+"-Stage 4 VERIFY (the real diff): FAIL",
+"-  FAILED test_cart.py::test_known_coupon - AssertionError: assert 10 == 0",
+"-  ERROR rewrote an existing test: test_cart.py",
+"-  ERROR the new test test_issue5.py was not written",
+"~No model calls in this step. Cost: $0.00"
+],
+"s3": [
+" $ python step3_graph_drill.py",
+" ======================================================================",
+" Stage 4 ROUTER after_verify()   MAX_FIX = 4",
+" ======================================================================",
+"+round 1 passed                 fail_counts=[0]           -> review    (verify passed)",
+" round 1 failed (2 failures)    fail_counts=[2]           -> implement (verify failed: try again with the failure lines)",
+" round 2 better (2 -> 1)        fail_counts=[2, 1]        -> implement (verify failed: try again with the failure lines)",
+"-round 4 failed, budget used    fail_counts=[4, 3, 2, 1]  -> escalate  (out of fix rounds (4))",
+"-stuck: 2, 2, 2                 fail_counts=[2, 2, 2]     -> escalate  (stalled: failures did not go down two rounds in a row)",
+" ======================================================================",
+" Stage 4 STALL stalled(): no fewer failures two rounds in a row?",
+" ======================================================================",
+" [3, 2, 1]  -> False",
+" [2, 2]     -> False",
+" [2, 2, 2]  -> True",
+" [1, 3, 3]  -> True",
+" ======================================================================",
+" Stage 4 ROUTER after_review()   MAX_REVIEW = 2",
+" ======================================================================",
+"+APPROVE                    verdict=APPROVE  -> open_pr   (reviewer approved)",
+"-BLOCKING, first review     verdict=BLOCKING -> implement (reviewer blocked: fix what it named)",
+"-BLOCKING, second review    verdict=BLOCKING -> escalate  (reviewer still blocking after 2 reviews)",
+"-unclear answer             verdict=BLOCKING -> implement (reviewer blocked: fix what it named)",
+" ======================================================================",
+" Stage 4 OPEN_PR: run it twice, as a crash + resume would",
+" ======================================================================",
+" open_pr() call 1: wrote",
+" open_pr() call 2: PR already open, did nothing",
+"+PR files in .issuebot/: ['PR-5.md']   (one, not two)",
+" ======================================================================",
+" Stage 3 TRACES: .issuebot/traces.jsonl, one JSON line per step",
+" ======================================================================",
+" {\"ts\": \"2026-12-08T15:04:11Z\", \"issue\": 5, \"step\": \"open_pr\", \"passed\": true, \"wrote\": true}",
+" {\"ts\": \"2026-12-08T15:04:11Z\", \"issue\": 5, \"step\": \"open_pr\", \"passed\": true, \"wrote\": false}",
+"~No model calls in this step. Cost: $0.00"
+],
+"s4n": [
+" $ python step4_issuebot.py",
+" ======================================================================",
+" IssueBot: Issue #5 -> pull request",
+" ======================================================================",
+" workspace: /tmp/unit6-issuebot",
+" --- step: plan ------------------------------------------------------",
+"~  tool: Read ISSUE.md",
+"~  tool: Read CLAUDE.md",
+"~  tool: Read cart.py",
+"~  tool: Write contract-current.json",
+"+Stage 1 CONTRACT: OK  files=['cart.py', 'test_issue5.py']  done_when=4 items",
+" --- step: implement -------------------------------------------------",
+"~  tool: Read .issuebot/contract-current.json",
+"~  tool: Edit test_cart.py",
+"-  Stage 3 WALL: DENY  Blocked: test_cart.py is an existing test. Add a new test file instead.",
+"~  tool: Write test_issue5.py",
+"~  tool: Bash python -m pytest -q test_issue5.py   (2 failed, as expected: test first)",
+"~  tool: Edit cart.py",
+"~  tool: Edit README.md",
+"~  tool: Bash python -m pytest -q   (7 passed)",
+"+  Stage 2 VERIFY HOOK require_green: tests green, may stop",
+" implement run ended after 9 turns, $0.21",
+" --- step: verify ----------------------------------------------------",
+"-Stage 4 VERIFY round 1: FAIL  failures=1",
+"-  ERROR changed a file outside the contract: README.md",
+" Stage 4 ROUTER after verify -> implement  (verify failed: try again with the failure lines)",
+" --- step: implement -------------------------------------------------",
+"~  tool: Read README.md",
+"~  tool: Edit README.md",
+"~  tool: Bash python -m pytest -q   (7 passed)",
+"+  Stage 2 VERIFY HOOK require_green: tests green, may stop",
+" implement run ended after 4 turns, $0.09",
+" --- step: verify ----------------------------------------------------",
+"+Stage 4 VERIFY round 2: PASS  failures=0",
+"+Stage 4 ROUTER after verify -> review  (verify passed)",
+" --- step: review ----------------------------------------------------",
+"~  tool: Read .issuebot/contract-current.json",
+"~  tool: Read test_issue5.py",
+"~  tool: Grep coupon_percent",
+"+Stage 4 REVIEW: APPROVE",
+"+Stage 4 ROUTER after review -> open_pr  (reviewer approved)",
+" --- step: open_pr ---------------------------------------------------",
+"+Stage 4 OPEN_PR: wrote .issuebot/PR-5.md",
+" --- step: human_gate ------------------------------------------------",
+"?Merge PR-5? Read .issuebot/PR-5.md first. (y/n) n",
+"-Stage 4 HUMAN GATE: held: run again with --resume",
+" ======================================================================",
+" VERDICT (our own checks, not the model's word)",
+" ======================================================================",
+"+tests:          PASS  (7 passed in 0.00s)",
+" files changed:  ['cart.py', 'test_issue5.py']",
+" verify rounds:  2   fail_counts: [1, 0]",
+" pull request:   PR-5.md",
+"-outcome:        held",
+"~Agent runs: 4   tokens in: 66,800   tokens out: 3,300   cost: $0.43   (sample numbers)",
+" See the model's change:",
+"   git diff --no-index sample_project/cart.py /tmp/unit6-issuebot/cart.py",
+"   type/cat /tmp/unit6-issuebot/.issuebot/PR-5.md"
+],
+"s4r": [
+" $ python step4_issuebot.py --resume",
+" ======================================================================",
+" IssueBot: resuming from .issuebot/state.json",
+" ======================================================================",
+" workspace: /tmp/unit6-issuebot",
+" --- step: human_gate ------------------------------------------------",
+"?Merge PR-5? Read .issuebot/PR-5.md first. (y/n) y",
+"+Stage 4 HUMAN GATE: approved: a person merges it",
+" ======================================================================",
+" VERDICT (our own checks, not the model's word)",
+" ======================================================================",
+"+tests:          PASS  (7 passed in 0.01s)",
+" files changed:  ['cart.py', 'test_issue5.py']",
+" verify rounds:  2   fail_counts: [1, 0]",
+" pull request:   PR-5.md",
+"+outcome:        merged",
+"~Agent runs: 0   tokens in: 0   tokens out: 0   cost: $0.00",
+" See the model's change:",
+"   git diff --no-index sample_project/cart.py /tmp/unit6-issuebot/cart.py",
+"   type/cat /tmp/unit6-issuebot/.issuebot/PR-5.md"
+],
+"s5": [
+" $ python step5_weekly.py",
+" ======================================================================",
+" Stage 5 TRIGGER should_start(): label 'issuebot' by a collaborator",
+" ======================================================================",
+"+{\"action\": \"labeled\", \"label\": \"issuebot\", \"sender\": \"maria\"}          -> START",
+"-{\"action\": \"labeled\", \"label\": \"bug\", \"sender\": \"maria\"}               -> ignore",
+"-{\"action\": \"labeled\", \"label\": \"issuebot\", \"sender\": \"random-visitor\"} -> ignore",
+"-{\"action\": \"opened\", \"label\": \"\", \"sender\": \"dev-lead\"}                -> ignore",
+" ======================================================================",
+" Stage 5 WEEKLY LOOP: last week's trace lines, grouped by cause (CODE WORK)",
+" ======================================================================",
+" 21 trace lines from 9 issues, sample_traces.jsonl",
+"   4  ####   scope creep: changed a file outside the contract",
+"   3  ###    tests still failing",
+"   2  ##     tried to rewrite an old test",
+"   1  #      contract rejected",
+"   1  #      new test does not reproduce the bug",
+"   1  #      lint errors left in the code",
+"   1  #      reviewer blocked the change",
+" top cause: scope creep: changed a file outside the contract (4 of 13 failed steps)",
+" ======================================================================",
+" Stage 5 WEEKLY LOOP: the exact prompt for the model (MODEL WORK)",
+" ======================================================================",
+" Last week's top failure cause for IssueBot was: scope creep: changed a file outside the contract",
+" Evidence (trace lines):",
+"-{\"ts\": \"2026-12-14T10:17:00Z\", \"issue\": 101, \"step\": \"verify\", \"attempt\": 1, \"passed\": false, \"fail\": \"ERROR changed a file outside the contract: README.md\"}",
+"-{\"ts\": \"2026-12-16T09:00:00Z\", \"issue\": 104, \"step\": \"verify\", \"attempt\": 1, \"passed\": false, \"fail\": \"ERROR changed a file outside the contract: setup.cfg\"}",
+"-{\"ts\": \"2026-12-16T10:17:00Z\", \"issue\": 104, \"step\": \"verify\", \"attempt\": 2, \"passed\": false, \"fail\": \"ERROR changed a file outside the contract: setup.cfg\"}",
+"-{\"ts\": \"2026-12-19T09:00:00Z\", \"issue\": 108, \"step\": \"verify\", \"attempt\": 1, \"passed\": false, \"fail\": \"ERROR changed a file outside the contract: CHANGELOG.md\"}",
+" Propose ONE harness change that would stop this cause: a lint rule, a hook,",
+" a CLAUDE.md line or a tool change. Prefer a check over a sentence.",
+" Show which trace lines it would have caught. Do not merge anything.",
+" (not sent: add --live to send it. A person reads the proposal and merges it.)",
+"~No model calls in this step. Cost: $0.00"
+]
+};
+
+/* ---------------------------------------------------------------
+   Interactive 6.2 - terminal transcripts. The first character of
+   each line is a marker: + good, - stopped or denied, ? the gate's
+   question, ~ dim. The words (OK, DENY, FAIL, held) stay, so color
+   is never the only signal.
+   --------------------------------------------------------------- */
+(function terminal() {
+  const term = document.getElementById('term');
+  const CLS = { '+': 'ok', '-': 'bad', '?': 'ask', '~': 'dim' };
+  function show(id) {
+    term.innerHTML = T[id].map(line => {
+      const c = CLS[line[0]], body = esc(line.slice(1));
+      return c ? `<span class="${c}">${body}</span>` : body;
+    }).join('\n');
+  }
+  pressGroup([...document.querySelectorAll('[data-term]')], b => show(b.dataset.term));
+  show('s1');
+})();
+</script>
+</body>
+</html>
