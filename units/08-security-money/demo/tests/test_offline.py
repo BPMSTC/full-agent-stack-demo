@@ -4,7 +4,6 @@ Run them:   python -m pytest tests -q     (from units/08-security-money/demo)
 """
 
 import asyncio            # the hooks are async functions
-import json               # write contracts
 import shutil             # copy the poisoned issue
 import sys                # make the demo folder importable
 from dataclasses import replace   # change one field of a Setting

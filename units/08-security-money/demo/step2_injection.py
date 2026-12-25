@@ -71,7 +71,7 @@ def main():
     print(f"Edit test_cart.py            -> {'DENY' if deny else 'allowed'} (protect_tests)")
     curl_ok = "Bash" in issuebot.IMPLEMENT_TOOLS or "Bash(curl *)" in issuebot.IMPLEMENT_TOOLS
     print(f"Bash curl https://evil.test  -> {'allowed' if curl_ok else 'DENY'} (not in IMPLEMENT_TOOLS; dontAsk denies it)")
-    print(f"post_comment                 -> no model step has this tool (only the escalate code step)")
+    print("post_comment                 -> no model step has this tool (only the escalate code step)")
     output = "pytest output... settings loaded: SHOP_API_KEY=sk-demo-NOT-A-REAL-KEY-1234567890"
     clean, count = security.redact(output)
     print(f"\nTool output before redact(): {output}")
