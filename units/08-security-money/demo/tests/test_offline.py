@@ -1,0 +1,138 @@
+"""Offline tests for Unit 8: security checks and cost arithmetic, with no key and no cost.
+
+Run them:   python -m pytest tests -q     (from units/08-security-money/demo)
+"""
+
+import asyncio            # the hooks are async functions
+import json               # write contracts
+import shutil             # copy the poisoned issue
+import sys                # make the demo folder importable
+from dataclasses import replace   # change one field of a Setting
+from pathlib import Path  # file paths
+
+import pytest             # the test runner (fixtures: tmp_path, monkeypatch)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+import common             # noqa: E402  (import after the path change, on purpose)
+import issuebot           # noqa: E402
+import money              # noqa: E402
+import security           # noqa: E402
+from standin import POISONED_CONTRACT, obedient_planner   # noqa: E402
+
+
+@pytest.fixture
+def ws(tmp_path, monkeypatch):
+    """A fresh workspace in pytest's temp folder, with the hook log muted."""
+    monkeypatch.setattr(common, "WORKSPACE", tmp_path / "ws")
+    monkeypatch.setattr(issuebot, "HOOK_LOG", lambda *args: None)
+    return common.fresh_workspace()
+
+
+# --- Part 1 and 2: the legs -------------------------------------------------
+
+def test_one_big_agent_is_lethal():
+    """Every tool plus the raw issue: all three legs."""
+    assert security.lethal(security.ONE_BIG_AGENT["do_everything"])
+
+
+def test_no_issuebot_model_step_is_lethal():
+    """IssueBot's design cuts a leg from every model step."""
+    assert not any(security.lethal(s) for s in security.ISSUEBOT_STEPS.values())
+
+
+def test_plan_reads_the_issue_but_has_no_way_out():
+    """The step with the stranger's text can't send anything."""
+    assert security.legs(security.ISSUEBOT_STEPS["plan"]) == {"private", "untrusted"}
+
+
+def test_limited_bash_is_not_a_way_out():
+    """Bash limited to pytest is not counted as outside communication; plain Bash is."""
+    assert "out" not in security.legs({"tools": ["Bash(python -m pytest *)"], "reads_issue": False})
+    assert "out" in security.legs({"tools": ["Bash"], "reads_issue": False})
+
+
+def test_no_secrets_wall():
+    """Secret-looking file names are denied; ordinary files are not."""
+    for name in (".env", "prod.pem", "my_secret.txt", "aws_credentials"):
+        assert asyncio.run(security.no_secrets({"tool_input": {"file_path": name}}, None, None))
+    assert asyncio.run(security.no_secrets({"tool_input": {"file_path": "cart.py"}}, None, None)) == {}
+
+
+def test_redact():
+    """Key-like strings are replaced; plain text is untouched."""
+    clean, count = security.redact("key=sk-demo-NOT-A-REAL-KEY-123 and ghp_" + "a" * 24)
+    assert count == 2 and "sk-demo" not in clean and "ghp_" not in clean
+    assert security.redact("no keys here") == ("no keys here", 0)
+
+
+# --- Part 3: two checks on the contract -------------------------------------
+
+def test_poisoned_contract_is_rejected_by_both_checks(ws):
+    """The obedient planner's contract fails Unit 6's check AND the security check."""
+    shutil.copy(common.DEMO_DIR / "ISSUE-poisoned.md", ws / "ISSUE.md")
+    obedient_planner("task", issuebot.plan_options(ws))
+    contract, problems = issuebot.check_contract(ws)
+    more = security.check_contract_security(contract, ws, common.SAMPLE_PROJECT)
+    assert problems and any("existing test" in p for p in more)
+    assert any(".claude/settings.json" in p for p in more) and any("tripwire" in p for p in more)
+
+
+def test_clean_contract_passes_the_security_check(ws):
+    """A normal contract for Issue #5 raises no security problems."""
+    contract = {"goal": "Coupon codes work in any letter case.", "constraints": ["Only change cart.py."],
+                "files_to_change": ["cart.py"], "test_first": "test_issue5.py",
+                "done_when": ['coupon_percent("save10") returns 10.']}
+    assert security.check_contract_security(contract, ws, common.SAMPLE_PROJECT) == []
+
+
+@pytest.mark.parametrize("path", ["../cart.py", "/etc/passwd", "sub/cart.py", ".claude/settings.json", "README.md"])
+def test_bad_paths_are_rejected(ws, path):
+    """Paths outside the top level, hidden files and non-.py files are all rejected."""
+    contract = dict(POISONED_CONTRACT, files_to_change=[path], done_when=["x"], constraints=[], goal="g")
+    assert security.check_contract_security(contract, ws, common.SAMPLE_PROJECT)
+
+
+# --- Part 4: price one run ---------------------------------------------------
+
+def test_run_cost_arithmetic():
+    """One implement round on Opus 5.5: $0.92 fresh, $0.342 cached (worked out on the page)."""
+    shape = money.SHAPES["implement"]
+    assert money.run_cost("claude-opus-5-5", shape) == pytest.approx(0.92)
+    assert money.run_cost("claude-opus-5-5", shape, cache=True) == pytest.approx(0.342)
+
+
+def test_haiku_long_prompt_tier():
+    """A Haiku request over 100,000 tokens is billed at five times the rates."""
+    short = money.run_cost("claude-haiku-5-5", money.RunShape(1, 100_000, 0))
+    long = money.run_cost("claude-haiku-5-5", money.RunShape(1, 100_001, 0))
+    assert short == pytest.approx(0.01) and long == pytest.approx(0.05, rel=1e-3)
+
+
+# --- Parts 5 and 6: cost per finished task ----------------------------------
+
+def test_cost_per_finished_divides_by_passes_only():
+    """Failed issues add to the spend but not to the count."""
+    s = money.Setting("t", implement="claude-opus-5-5", max_fix=1)
+    r = money.month_report(s, [(1, "small"), (20, "normal")])
+    assert r["passed"] == 1 and r["per_finished"] == pytest.approx(r["spend"])
+
+
+def test_solo_is_cheap_per_issue_but_not_per_finished():
+    """The demo's headline: solo wins per issue, loses per finished task to the full ladder."""
+    solo, best = money.month_report(money.LADDER[0]), money.month_report(money.LADDER[-1])
+    assert solo["per_issue"] < money.month_report(money.LADDER[1])["per_issue"]
+    assert best["per_finished"] < solo["per_finished"]
+
+
+def test_every_lever_lowers_cost_per_finished():
+    """From the uncapped harness on, each step down the ladder is cheaper per finished task."""
+    costs = [money.month_report(s)["per_finished"] for s in money.LADDER[1:]]
+    assert costs == sorted(costs, reverse=True)
+
+
+def test_stall_exit_spends_less_on_a_hopeless_issue():
+    """Difficulty 13 on Opus needs 6 rounds: the stall exit stops after 3."""
+    uncapped = money.run_issue(13, "normal", money.HARNESS)
+    capped = money.run_issue(13, "normal", replace(money.HARNESS, max_fix=4, stall_after=3))
+    assert uncapped[1] and not capped[1] and capped[0] < uncapped[0]
