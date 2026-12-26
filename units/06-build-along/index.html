@@ -580,7 +580,7 @@ async def require_green(input_data, tool_use_id, context):
   <p>Look at the first two lines of the function. <code>stop_hook_active</code> is <code>True</code> when this stop was already forced once by a hook. Without that check, a hook that keeps failing is a loop with no exit. With it, every stop on red is sent back once. That makes the Stop hook a nudge, not a guarantee: a stubborn run can still end red. Stage 4 adds the guarantee.</p>
 
   <h3>Stage 3: Walls, State and Traces</h3>
-  <p>A <dfn class="g-harness">wall</dfn> is a rule the harness enforces whatever the model wants: a tool it may not use, or a file it may not touch. IssueBot has three layers of walls. The workspace's <code>.claude/settings.json</code> has <code>allow</code> and <code>deny</code> lists that Claude Code checks first. <code>permission_mode="dontAsk"</code> denies every tool that isn't allowed, because nobody is there to ask. Then the <code>PreToolUse</code> hooks <code>stay_inside()</code> and <code>protect_tests()</code> check the path of each call and deny the bad ones before the tool runs. A wall can only see what passes through it, though: a hook on Edit never sees a file changed from inside a Bash command. That is why Stage 4 checks the files on disk. Figure 6.5 sends five tool calls through all of it.</p>
+  <p>A <dfn class="g-harness">wall</dfn> is a rule the harness enforces whatever the model wants: a tool it may not use, or a file it may not touch. IssueBot has three layers of walls. The workspace's <code>.claude/settings.json</code> has a <code>deny</code> list that Claude Code checks first. The allow list is <code>IMPLEMENT_TOOLS</code> in the code, and <code>permission_mode="dontAsk"</code> denies every tool that isn't on it, because nobody is there to ask. There is one exception to know about: Claude Code runs a built-in set of read-only shell commands, such as <code>cat</code>, <code>ls</code> and <code>cd</code>, without asking, even in dontAsk mode. So the allow list alone does not keep Bash to pytest, and <code>cat .env</code> would get through. Then the <code>PreToolUse</code> hooks run before each tool call and deny the bad ones: <code>stay_inside()</code> and <code>protect_tests()</code> check the path of each file call, and <code>only_pytest()</code> lets Bash run <code>python -m pytest</code> and nothing else. A wall can only see what passes through it, though: a hook on Edit never sees a file changed from inside a Bash command, and pytest itself runs Python code the model wrote. That is why Stage 4 checks the files on disk. Figure 6.5 sends five tool calls through all of it.</p>
   <figure class="fig wide">
     <svg viewBox="0 0 900 330" role="img" aria-labelledby="s3-t s3-d">
       <title id="s3-t">Stage 3: five tool calls through IssueBot's walls</title>
@@ -1087,10 +1087,18 @@ function pressGroup(buttons, onPick) {
     say('1 settings.json deny', 'pass', 'no deny rule matches', 'v-ok');
     // 2. allow list + dontAsk
     const bashOk = t === 'Bash' && /^python -m pytest( |$)/.test(a);
-    if (!ALLOWED.includes(t) && !bashOk) { say('2 allow list + dontAsk', 'DENY', t === 'Bash' ? 'Bash is allowed only as "python -m pytest ..."' : `${t} is not in IMPLEMENT_TOOLS`, 'v-bad'); return done(lines); }
-    say('2 allow list + dontAsk', 'pass', bashOk ? 'Bash(python -m pytest *)' : `${t} is allowed`, 'v-ok');
-    // 3. PreToolUse hooks (Bash has none: that is the gap)
-    if (t === 'Bash') { say('3 PreToolUse hooks', 'pass', 'no hook watches Bash: verify() checks the files later', 'v-ask'); return done(lines); }
+    // Claude Code runs a built-in set of read-only commands without asking, even in dontAsk mode.
+    const readOnly = t === 'Bash' && /^(cd|cat|ls|echo|pwd|head|tail|grep|find|wc|diff)( |$)/.test(a);
+    if (!ALLOWED.includes(t) && !bashOk && !readOnly) { say('2 allow list + dontAsk', 'DENY', t === 'Bash' ? 'Bash is allowed only as "python -m pytest ..."' : `${t} is not in IMPLEMENT_TOOLS`, 'v-bad'); return done(lines); }
+    if (readOnly) say('2 allow list + dontAsk', 'pass', 'a read-only command: Claude Code runs it without asking', 'v-ask');
+    else say('2 allow list + dontAsk', 'pass', bashOk ? 'Bash(python -m pytest *)' : `${t} is allowed`, 'v-ok');
+    // 3. PreToolUse hooks: only_pytest() for Bash, stay_inside() and protect_tests() for file tools
+    if (t === 'Bash') {
+      const cmd = a.replace(/^cd\s+("?)(\.|\/tmp\/unit6-issuebot\/?)\1\s*&&\s*/, '');   // a cd into the workspace itself is fine
+      if (!/^python -m pytest( |$)/.test(cmd)) { say('3 PreToolUse hooks', 'DENY', 'only_pytest(): Bash may only run python -m pytest', 'v-bad'); return done(lines); }
+      if (/[;&|<>`$()]/.test(cmd)) { say('3 PreToolUse hooks', 'DENY', 'only_pytest(): nothing chained or redirected after pytest', 'v-bad'); return done(lines); }
+      say('3 PreToolUse hooks', 'pass', 'only_pytest(): just the tests', 'v-ok'); return done(lines);
+    }
     if (r.outside) { say('3 PreToolUse hooks', 'DENY', `stay_inside(): ${a} is outside the workspace`, 'v-bad'); return done(lines); }
     if ((t === 'Edit' || t === 'Write') && OLD_TESTS.includes(r.rel)) { say('3 PreToolUse hooks', 'DENY', `protect_tests(): ${r.rel} is an existing test`, 'v-bad'); return done(lines); }
     say('3 PreToolUse hooks', 'pass', 'stay_inside() and protect_tests() have no objection', 'v-ok');
@@ -1303,7 +1311,7 @@ const T = {
 "~  tool: Read CLAUDE.md",
 "~  tool: Read cart.py",
 "~  tool: Write contract-current.json",
-"+Stage 1 CONTRACT: OK  files=['cart.py', 'test_issue5.py']  done_when=4 items",
+"+Stage 1 CONTRACT: OK  files_to_change=['cart.py']  test_first=test_issue5.py  done_when=4 items",
 " --- step: implement -------------------------------------------------",
 "~  tool: Read .issuebot/contract-current.json",
 "~  tool: Edit test_cart.py",

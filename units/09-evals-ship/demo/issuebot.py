@@ -18,6 +18,7 @@ The "Page: Fig. 6.x" banners point at the Unit 6 page. The eval itself
 # --- Imports ----------------------------------------------------------------
 import difflib          # build a unified diff (the reviewer reads it)
 import json             # read and write the contract, state and trace files
+import re               # match the one shell command the implementer may run
 import shutil           # copy a folder (for the test-first proof)
 import tempfile         # a throwaway folder for the test-first proof
 from datetime import datetime, timezone  # time stamps for trace lines
@@ -149,6 +150,7 @@ def plan_options(workspace):
         setting_sources=["project"],         # load the workspace's CLAUDE.md and .claude/settings.json
         allowed_tools=["Read", "Glob", "Grep", "Write"],  # tools that run without asking
         permission_mode="dontAsk",           # any tool NOT allowed is denied (nobody is there to ask)
+        disallowed_tools=["Bash"],           # not even the read-only shell commands Claude Code allows by default
         max_turns=8,                         # LOOP stop rule: at most 8 model turns
         max_budget_usd=0.50,                 # LOOP stop rule: stop if this run passes 50 cents
         hooks={"PreToolUse": [HookMatcher(matcher="Write|Edit", hooks=[only_the_contract])]},
@@ -285,6 +287,7 @@ async def require_green(input_data, tool_use_id, context):
 
 # The tools the implementer may use without asking. Bash only for pytest:
 # "Bash(python -m pytest *)" is a permission rule that matches that command.
+# The only_pytest() hook below makes that limit hold (see the note above it).
 IMPLEMENT_TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Bash(python -m pytest *)"]
 
 # Where IssueBot keeps its state and its trace lines.
@@ -332,6 +335,40 @@ async def protect_tests(input_data, tool_use_id, context):
     rel = target.relative_to(cwd).as_posix()
     if Path(rel).name.startswith("test_") and (Path(SAMPLE_PROJECT) / rel).exists():
         return _deny(f"Blocked: {rel} is an existing test. Add a new test file instead.")
+    return {}
+
+
+# Claude Code runs a built-in set of read-only shell commands (cat, ls, cd,
+# grep and more) WITHOUT asking, even in dontAsk mode, so the allow list alone
+# does not keep Bash to pytest. "cat .env" counts as read-only too, and the
+# Read(./.env) deny rule only covers the file tools. This hook closes the gap.
+# Characters that join or redirect shell commands. None may appear in pytest's arguments.
+SHELL_JOINERS = re.compile(r"[;&|<>`$()\n]")
+# An optional "cd <folder> &&" in front: models often add it on their own.
+CD_PREFIX = re.compile(r'^cd\s+("[^"]+"|\'[^\']+\'|\S+)\s*&&\s*')
+
+
+async def only_pytest(input_data, tool_use_id, context):
+    """PreToolUse wall: Bash may run "python -m pytest ..." and nothing else.
+
+    WALL, CODE WORK: one right answer per command. A leading "cd" into the
+    workspace itself is allowed, because models add it out of habit. After
+    that, the command must start with "python -m pytest" and contain no
+    character that could join on a second command or a redirect.
+    """
+    command = input_data["tool_input"].get("command", "").strip()
+    cwd = Path(input_data["cwd"]).resolve()
+    match = CD_PREFIX.match(command)
+    if match:                                          # strip "cd <folder> &&" if it goes nowhere new
+        folder = match.group(1).strip("\"'")
+        target = Path(folder) if Path(folder).is_absolute() else cwd / folder
+        if target.resolve() != cwd:
+            return _deny("Blocked: cd may only name the workspace you are already in.")
+        command = command[match.end():]
+    if not (command == "python -m pytest" or command.startswith("python -m pytest ")):
+        return _deny("Blocked: Bash may only run python -m pytest. Use Read, Glob and Grep to look at files.")
+    if SHELL_JOINERS.search(command):
+        return _deny("Blocked: run python -m pytest on its own, with nothing chained or redirected.")
     return {}
 
 
@@ -421,7 +458,7 @@ def implement_options(workspace):
         cwd=str(workspace),
         model=MODEL,
         system_prompt=role_prompt(IMPLEMENT_ROLE),
-        setting_sources=["project"],      # CLAUDE.md map + .claude/settings.json allow/deny lists
+        setting_sources=["project"],      # CLAUDE.md map + .claude/settings.json deny list
         allowed_tools=IMPLEMENT_TOOLS,
         permission_mode="dontAsk",        # anything not on the list is denied
         max_turns=25,                     # LOOP stop rule for one run
@@ -433,7 +470,8 @@ def implement_options(workspace):
 def implement_hooks():
     """The implementer's hooks, with the ones HARNESS switched off left out."""
     # Walls run BEFORE a tool call (they can deny it).
-    pre = [HookMatcher(matcher="Read|Edit|Write|Glob|Grep", hooks=[stay_inside])]
+    pre = [HookMatcher(matcher="Read|Edit|Write|Glob|Grep", hooks=[stay_inside]),
+           HookMatcher(matcher="Bash", hooks=[only_pytest])]
     if HARNESS.protect_tests:
         pre.append(HookMatcher(matcher="Edit|Write", hooks=[protect_tests]))
     hooks = {"PreToolUse": pre,
@@ -669,7 +707,8 @@ def run_graph(workspace, runner=common.run_agent, ask=input, say=print, resume=F
             else:
                 state.update(next="implement",
                              files=contract["files_to_change"] + [contract["test_first"]])
-                say(f"Stage 1 CONTRACT: OK  files={state['files']}  done_when={len(contract['done_when'])} items")
+                say(f"Stage 1 CONTRACT: OK  files_to_change={contract['files_to_change']}  "
+                    f"test_first={contract['test_first']}  done_when={len(contract['done_when'])} items")
                 trace(workspace, "plan", run, passed=True)
         elif step == "implement":
             run = runner(implement_task(state), implement_options(workspace), say=say)  # MODEL WORK

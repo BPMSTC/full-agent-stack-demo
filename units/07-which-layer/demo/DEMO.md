@@ -47,7 +47,7 @@ or `%TEMP%\unit7-issuebot`).
 5. Make sure the file `.env` is in the repo root and has the class key. (Unit 1, setup steps 7 and 8.)
 6. Run the offline checks. They use no key and cost nothing:
    `python -m pytest tests -q`
-7. Make sure the result says `21 passed`. (It takes about 40 seconds: each test runs IssueBot.)
+7. Make sure the result says `22 passed`. (It takes about 40 seconds: each test runs IssueBot.)
 8. Rehearse step 4 with no key:
    `python step4_ask_the_model.py --stand-in`
 
@@ -105,7 +105,8 @@ or `%TEMP%\unit7-issuebot`).
 
 | What you see | Why | What to do |
 |---|---|---|
-| `21 passed` is lower, or tests fail with `ModuleNotFoundError: claude_agent_sdk` | The packages are not installed in this virtual environment | Turn on `.venv` and run `pip install -r requirements.txt` again |
+| A yellow line: `claude.ai connectors are disabled because ANTHROPIC_API_KEY ... takes precedence` | The demo uses the class key, so Claude Code skips your own claude.ai connectors | Nothing. It is a notice, not an error, and IssueBot does not need connectors |
+| `22 passed` is lower, or tests fail with `ModuleNotFoundError: claude_agent_sdk` | The packages are not installed in this virtual environment | Turn on `.venv` and run `pip install -r requirements.txt` again |
 | The tests take more than 2 minutes | Each test runs IssueBot and pytest inside it | This is normal on a slow laptop. Run one test with `python -m pytest tests -q -k triage` |
 | Step 4 stops with `No ANTHROPIC_API_KEY found` | `.env` is missing or not in the repo root | Fix `.env`, or run `--stand-in` |
 | Step 4 shows `[FAIL] evidence line is in the output` | The model reworded the line instead of copying it | This is the check working. Show it to the class, then run it again |

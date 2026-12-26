@@ -93,7 +93,7 @@ def checklist():
         coded("HARNESS", "decisions live in a state file, not only in the chat",
               run["state_saved"], f"{issuebot.STATE_PATH} written by the sample run"),
         coded("HARNESS", "the agent can run the app and check its work end to end",
-              "Bash(python -m pytest *)" in settings["permissions"]["allow"], "settings.json allows the test command"),
+              "Bash(python -m pytest *)" in issuebot.IMPLEMENT_TOOLS, "IMPLEMENT_TOOLS allows the test command"),
         coded("HARNESS", "destructive actions are blocked by the harness, not by a sentence",
               any(rule.startswith("Bash(rm") for rule in deny) and any("git push" in rule for rule in deny),
               "settings.json denies rm and git push"),

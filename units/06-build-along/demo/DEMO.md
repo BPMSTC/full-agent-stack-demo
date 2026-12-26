@@ -51,7 +51,7 @@ also read the course's own `CLAUDE.md`. Each script prints the path.
 7. Make sure the file `.env` is in the repo root and has the class key. (Unit 1, setup steps 7 and 8.)
 8. Run the offline checks. They use no key and cost nothing:
    `python -m pytest tests`
-9. Make sure the result says `13 passed`.
+9. Make sure the result says `14 passed`.
 10. Rehearse step 4 with no key:
     `python step4_issuebot.py --stand-in --yes`
 
@@ -95,6 +95,7 @@ also read the course's own `CLAUDE.md`. Each script prints the path.
 1. Ask the class to predict: "How many implement rounds will this take? What could make verify fail?"
 2. Run `python step4_issuebot.py`.
 3. Point at the tool lines under `implement`. Point at any `Stage 3 WALL: DENY` or `Stage 2 SENSOR` line: a hook fired inside the agent's run.
+   The model often tries `cat` or `ls` through Bash first. `only_pytest()` denies that, and the model goes back to Read and Glob. Say: "Claude Code would run those read-only commands without asking. The hook is what keeps Bash to the tests."
 4. Point at `Stage 4 VERIFY round 1`. If it failed, read the failure line and point at the second implement round.
 5. Point at `Stage 4 REVIEW`. Say: "A second agent, with read-only tools and one job."
 6. At the gate prompt, type `n`. Point at `outcome: held`.
@@ -122,6 +123,7 @@ also read the course's own `CLAUDE.md`. Each script prints the path.
 
 | What you see | What to do |
 |---|---|
+| A yellow line: `claude.ai connectors are disabled because ANTHROPIC_API_KEY ... takes precedence` | Nothing. It is a notice, not an error: the demo uses the class key, so Claude Code skips your own claude.ai connectors, which IssueBot does not need. |
 | `No ANTHROPIC_API_KEY found.` | Check that `.env` is in the repo root, not in the demo folder |
 | `CLINotFoundError` | The Agent SDK could not start its bundled Claude Code. Run `pip install --force-reinstall claude-agent-sdk` inside the virtual environment |
 | `authentication_error` | The key is wrong or was revoked. Get a new key from the Console |

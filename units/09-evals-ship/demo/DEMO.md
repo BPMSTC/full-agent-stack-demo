@@ -44,7 +44,7 @@ model's. Say so in class.
    `pip install -r requirements.txt`
 5. Run the offline checks. They use no key and cost nothing:
    `python -m pytest tests -q`
-6. Make sure the result says `27 passed` (about 30 seconds).
+6. Make sure the result says `28 passed` (about 30 seconds).
 7. Run `python step3_remove_one.py` once before class, so you know how long it takes on the classroom machine.
 8. For `--live` only: make sure the file `.env` is in the repo root and has the class key.
 
@@ -117,7 +117,8 @@ model's. Say so in class.
 
 | What you see | Why | What to do |
 |---|---|---|
-| `27 passed` is a lower number | A file was edited, or a package is missing | Run `pip install -r requirements.txt`, then `git status` to find the edit |
+| A yellow line: `claude.ai connectors are disabled because ANTHROPIC_API_KEY ... takes precedence` | The demo uses the class key, so Claude Code skips your own claude.ai connectors | Nothing. It is a notice, not an error, and IssueBot does not need connectors |
+| `28 passed` is a lower number | A file was edited, or a package is missing | Run `pip install -r requirements.txt`, then `git status` to find the edit |
 | Step 3 runs for more than 5 minutes | A slow machine: every run starts pytest several times | Use `--runs 1` in class; run the full table before class and show the output |
 | Different numbers from this page in step 2 or 3 | `standin.py`, a `case.json` or `issuebot.py` changed | The seeds make runs repeatable only while the files are the same. Check `git diff` |
 | `ModuleNotFoundError: claude_agent_sdk` | The Agent SDK is not installed | Every step imports `issuebot.py`, which builds its options with the SDK. Run `pip install -r requirements.txt` |

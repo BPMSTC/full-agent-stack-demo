@@ -434,7 +434,7 @@ def legs(step):
     if any(tool in SENDS_OUT for tool in step["tools"]):
         found.add("out")
     return found</code></pre>
-  <p>Notice two details. Plain <code>Bash</code> counts as a way out, because with no limit it can run <code>curl</code>. <code>Bash(python -m pytest *)</code>, the implementer's only Bash rule, does not. And the code works out the legs from the same tool lists the steps really use, so adding a tool to a step and forgetting to think about it is caught the next time the check runs.</p>
+  <p>Notice two details. Plain <code>Bash</code> counts as a way out, because with no limit it can run <code>curl</code>. <code>Bash(python -m pytest *)</code>, the implementer's only Bash rule, does not, but only because the <code>only_pytest()</code> hook from Unit 6 backs it up. Claude Code runs read-only commands such as <code>cat</code> without asking, so without that hook <code>cat .env</code> would still work, and the <code>Read(./.env)</code> deny rule would not stop it: that rule covers the file tools, not the shell. And the code works out the legs from the same tool lists the steps really use, so adding a tool to a step and forgetting to think about it is caught the next time the check runs.</p>
 
   <!-- ---------------- PART 2 ---------------- -->
   <h3>Part 2: Cut a Leg</h3>
