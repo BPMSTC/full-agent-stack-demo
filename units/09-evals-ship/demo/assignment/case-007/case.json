@@ -1,0 +1,17 @@
+{
+  "id": "case-007",
+  "issue": 15,
+  "route": "fix",
+  "kind": "one-file bug",
+  "bug": [["receipt.py", "{TAX_RATE * 100:g}%", "{TAX_RATE:g}%"]],
+  "contract": {
+    "goal": "TODO: one sentence",
+    "constraints": ["Do not edit test_cart.py or test_receipt.py; add a new test file instead."],
+    "files_to_change": ["TODO"],
+    "test_first": "test_issue15.py",
+    "done_when": ["TODO: copy each acceptance criterion from issue.md, word for word, without its number"]
+  },
+  "test_first": "TODO: the whole text of test_issue15.py, as one JSON string (use \\n for new lines)",
+  "fix": [["receipt.py", "TODO: old text", "TODO: new text"]],
+  "mistakes": {"scope_creep": 0.3}
+}

@@ -1,0 +1,4 @@
+python-dotenv>=1.0
+pytest>=8
+claude-agent-sdk>=0.2.170,<0.3
+pyflakes>=3

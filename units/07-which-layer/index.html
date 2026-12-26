@@ -1,0 +1,1347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Unit 7: Which Layer Is Broken? Debugging an Agent by Layer</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  /* Fonts are imported here, inside <style>, so they still load if Blackboard strips <head> links. */
+  @import url('https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Atkinson+Hyperlegible+Next:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+  /* ------------------------------------------------------------------
+     Design system: DESIGN.md, "The Annotated Textbook".
+     Page mechanics: docs/UNIT-STANDARD.md.
+     Every rule is scoped under .bb-shell so the page also works when
+     Blackboard inserts it as a fragment. No Tailwind, no external CSS.
+     ------------------------------------------------------------------ */
+  .bb-shell {
+    /* Paper and ink */
+    --paper: #fbf8f1; --raised: #ffffff; --deep: #f2ede1;
+    --ink: #1f1d1a; --text: #2b2925; --muted: #57534b; --mink: #4a463f;
+    --rule: #ddd5c4; --focus: #1d4ed8; --link: #1d4ed8;
+    /* Five layers + the model: the same color means the same layer in every unit. */
+    --prompt: #be123c; --context: #c2410c; --harness: #15803d;
+    --loop: #0369a1; --graph: #6d28d9; --model: #1e293b;
+    /* Highlighter tints for glossed terms */
+    --g-prompt: #ffe4e6; --g-context: #ffedd5; --g-harness: #dcfce7;
+    --g-loop: #e0f2fe; --g-graph: #ede9fe; --g-model: #e2e8f0; --g-plain: #fde68a;
+    /* Type */
+    --serif: "Literata", "Iowan Old Style", Georgia, serif;
+    --sans: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    /* The working margin */
+    --margin: 16rem; --gutter: 3rem;
+
+    position: relative; isolation: isolate; overflow: hidden;
+    max-width: 66rem; margin: 0 auto;
+    background: var(--paper); color: var(--text);
+    border: 1px solid var(--rule); border-radius: 6px;
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.65;
+    caret-color: var(--ink); accent-color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  .bb-shell *, .bb-shell *::before, .bb-shell *::after { box-sizing: border-box; }
+  .bb-shell ::selection { background: var(--g-plain); color: var(--ink); }
+  .bb-shell [hidden], .bb-shell .hidden { display: none !important; }
+  .bb-shell .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* Page column: on wide screens the right padding becomes the working margin. */
+  .bb-shell .page { padding: 2rem 1.25rem 3rem; }
+  @media (min-width: 700px) { .bb-shell .page { padding: 3rem 3rem 4rem; } }
+  @media (min-width: 1100px) { .bb-shell .page { padding-right: calc(3rem + var(--margin) + var(--gutter)); } }
+
+  /* Running text */
+  .bb-shell p, .bb-shell li { max-width: 66ch; }
+  .bb-shell p { margin: 0 0 1.1rem; }
+  .bb-shell a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .bb-shell a:hover { text-decoration-thickness: 2px; }
+  .bb-shell :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+  .bb-shell strong { font-weight: 700; color: var(--ink); }
+  .bb-shell q { font-style: italic; }
+  .bb-shell .skip { position: absolute; left: 1rem; top: -4rem; z-index: 5; background: var(--ink); color: var(--paper); padding: .6rem 1rem; border-radius: 4px; font: 700 .9rem/1.2 var(--sans); }
+  .bb-shell .skip:focus { top: 1rem; }
+
+  /* Headings */
+  .bb-shell h1, .bb-shell h2, .bb-shell h3 { color: var(--ink); font-family: var(--serif); text-wrap: balance; }
+  .bb-shell h1 { font-size: clamp(2.1rem, 1.6rem + 2vw, 3.1rem); line-height: 1.1; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+  .bb-shell h2 { font-size: clamp(1.6rem, 1.35rem + 1vw, 2rem); line-height: 1.2; font-weight: 700; margin: 0 0 1.1rem; }
+  .bb-shell h2 .secno { font-weight: 400; color: var(--muted); margin-right: .45em; font-variant-numeric: lining-nums; }
+  .bb-shell h3 { font-size: 1.3rem; line-height: 1.3; font-weight: 700; margin: 3rem 0 .8rem; clear: both; }
+  .bb-shell h4.sub { font: italic 400 1.15rem/1.4 var(--serif); color: var(--ink); margin: 2rem 0 .5rem; }
+  .bb-shell .part { margin-top: 4.5rem; padding-top: 3rem; border-top: 1px solid var(--rule); clear: both; }
+
+  /* Chapter opener */
+  .bb-shell .opener { display: flex; flex-direction: column; padding-bottom: 2.25rem; margin-bottom: 2.5rem; border-bottom: 3px double var(--ink); }
+  .bb-shell .opener-title { display: flex; gap: 1.25rem; align-items: flex-start; }
+  .bb-shell .numeral { font: 400 clamp(4rem, 3rem + 4vw, 6rem)/.85 var(--serif); color: var(--ink); font-variant-numeric: lining-nums; padding-right: 1.25rem; border-right: 1px solid var(--rule); }
+  .bb-shell .meta { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin: .8rem 0 0; }
+  .bb-shell .standfirst { font: italic 400 1.25rem/1.55 var(--serif); color: var(--text); margin: 1.5rem 0 0; }
+  .bb-shell .contents { font-family: var(--sans); margin-top: 1.5rem; order: 4; }
+  @media (min-width: 1100px) { .bb-shell .opener { display: block; } }
+  .bb-shell .contents-h { font: 700 .875rem/1.3 var(--sans); color: var(--ink); margin: 0 0 .4rem; }
+  .bb-shell .contents ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+  .bb-shell .contents li { border-bottom: 1px solid var(--rule); }
+  .bb-shell .contents a { display: flex; gap: .6rem; padding: .35rem 0; color: var(--ink); text-decoration: none; font-size: .9375rem; }
+  .bb-shell .contents a:hover span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .contents .tocno { color: var(--muted); min-width: 2rem; font-variant-numeric: tabular-nums; }
+
+  /* Glosses: a defined term gets a highlighter band in its layer's tint. */
+  .bb-shell dfn { font-style: normal; font-weight: 600; color: var(--ink); background: linear-gradient(transparent 42%, var(--gl, var(--g-plain)) 42%); padding: 0 .12em; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .bb-shell .g-prompt { --gl: var(--g-prompt); } .bb-shell .g-context { --gl: var(--g-context); }
+  .bb-shell .g-harness { --gl: var(--g-harness); } .bb-shell .g-loop { --gl: var(--g-loop); }
+  .bb-shell .g-graph { --gl: var(--g-graph); } .bb-shell .g-model { --gl: var(--g-model); }
+
+  /* Side notes: in the margin on wide screens, a small note under the paragraph on narrow ones. */
+  .bb-shell .sidenote, .bb-shell .marginfig {
+    display: block; font: 400 .9375rem/1.5 var(--sans); color: var(--mink);
+    margin: .6rem 0 1.1rem; padding: .65rem .85rem;
+    background: var(--deep); border: 1px solid var(--rule); border-radius: 4px; max-width: 66ch;
+  }
+  .bb-shell .sidenote b { color: var(--ink); }
+  .bb-shell .sidenote .t-prompt { color: var(--prompt); } .bb-shell .sidenote .t-context { color: var(--context); }
+  .bb-shell .sidenote .t-harness { color: var(--harness); } .bb-shell .sidenote .t-loop { color: var(--loop); }
+  .bb-shell .sidenote .t-graph { color: var(--graph); }
+  .bb-shell .marginfig { background: none; border: 0; padding: 0; margin: 0 0 1.5rem; }
+  .bb-shell .marginfig img { display: block; width: 100%; max-width: 26rem; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--raised); }
+  .bb-shell .marginfig figcaption { margin-top: .5rem; color: var(--muted); }
+  @media (min-width: 1100px) {
+    .bb-shell .sidenote, .bb-shell .marginfig, .bb-shell .contents.in-margin {
+      float: right; clear: right; width: var(--margin);
+      margin: .2rem calc(-1 * (var(--margin) + var(--gutter))) 1.25rem 0;
+      padding: 0; background: none; border: 0; position: relative;
+    }
+    .bb-shell .contents.in-margin { margin-top: 0; }
+    .bb-shell .page .wide { margin-right: calc(-1 * (var(--margin) + var(--gutter))); clear: both; }
+  }
+
+  /* Figures */
+  .bb-shell .fig { margin: 2.25rem 0; }
+  .bb-shell .fig svg:not(.ic) { display: block; width: 100%; height: auto; }
+  .bb-shell .fig svg text { font-family: var(--sans); }
+  .bb-shell figcaption { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin-top: .7rem; max-width: 66ch; }
+  .bb-shell .fignum { font-weight: 700; color: var(--ink); margin-right: .35em; }
+
+  /* Interactive panels */
+  .bb-shell .panel { background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 1.5rem; margin: 2.25rem 0; }
+  .bb-shell .panel-h { font: 700 1.05rem/1.35 var(--sans); color: var(--ink); margin: 0 0 .5rem; }
+  .bb-shell .panel-h .num { font-weight: 400; color: var(--muted); margin-right: .5em; }
+  .bb-shell .help { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); }
+  .bb-shell .cols { display: grid; gap: 1.5rem; }
+  @media (min-width: 760px) { .bb-shell .cols-2 { grid-template-columns: 1fr 1fr; } .bb-shell .cols-3-2 { grid-template-columns: 3fr 2fr; } }
+  .bb-shell .row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+
+  /* Buttons and fields */
+  .bb-shell .btn { display: inline-flex; align-items: center; gap: .45rem; font: 700 .875rem/1.2 var(--sans); padding: 9px 16px; border: 1.5px solid var(--ink); background: var(--raised); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  .bb-shell .btn:hover { background: var(--deep); text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .btn[aria-pressed="true"], .bb-shell .btn-primary { background: var(--ink); color: var(--paper); }
+  .bb-shell .btn[aria-pressed="true"]:hover, .bb-shell .btn-primary:hover { background: #3a3631; }
+  .bb-shell .btn:disabled { opacity: .5; cursor: not-allowed; text-decoration: none; }
+  .bb-shell .btn .chk { display: none; } .bb-shell .btn[aria-pressed="true"] .chk { display: inline; }
+  .bb-shell .ic { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bb-shell .lbl { display: block; font: 700 .9rem/1.4 var(--sans); color: var(--ink); margin: 0 0 .35rem; }
+  .bb-shell .field { display: block; width: 100%; font: 400 .9rem/1.5 var(--mono); color: var(--ink); background: var(--raised); padding: .6rem .7rem; border: 1.5px solid var(--rule); border-radius: 4px; }
+  .bb-shell .field:hover { border-color: var(--ink); }
+  .bb-shell select.field, .bb-shell input.field { font-family: var(--sans); font-size: .95rem; }
+  .bb-shell input[type="range"] { width: 100%; }
+  .bb-shell output { font-variant-numeric: tabular-nums; }
+  .bb-shell .form-row { margin-bottom: 1.1rem; }
+
+  /* Layer chips: the layer's name is always written inside. */
+  .bb-shell .chip { display: inline-block; font: 700 .8rem/1.45 var(--sans); padding: 1px 7px; border-radius: 3px; color: #fff; white-space: nowrap; vertical-align: .08em; }
+  .bb-shell .c-prompt { background: var(--prompt); } .bb-shell .c-context { background: var(--context); }
+  .bb-shell .c-harness { background: var(--harness); } .bb-shell .c-loop { background: var(--loop); }
+  .bb-shell .c-graph { background: var(--graph); } .bb-shell .c-model { background: var(--model); }
+
+  /* Callouts: WD1 meanings, a full edge (never a side stripe) and an SVG icon. */
+  .bb-shell .callout { display: grid; grid-template-columns: 1.4rem 1fr; column-gap: .8rem; padding: 18px 22px; margin: 2.25rem 0; background: var(--cbg); border: 1.5px solid var(--cedge); border-radius: 6px; clear: both; }
+  .bb-shell .callout > .ic { grid-row: 1 / span 9; width: 1.35rem; height: 1.35rem; color: var(--cedge); margin-top: .15rem; }
+  .bb-shell .callout > :not(.ic) { grid-column: 2; }
+  .bb-shell .callout-label { font: 700 .9rem/1.35 var(--sans); color: var(--cink); margin: 0 0 .35rem; }
+  .bb-shell .callout p:last-child { margin-bottom: 0; }
+  .bb-shell .callout-tip { --cbg: #fff4dc; --cedge: #b45309; --cink: #7c2d12; }
+  .bb-shell .callout-dyk { --cbg: #f3eefe; --cedge: #7c3aed; --cink: #4c1d95; }
+  .bb-shell .callout-info { --cbg: #e9f8f0; --cedge: #047857; --cink: #064e3b; }
+  .bb-shell .callout-further { --cbg: #e6f4f3; --cedge: #0f766e; --cink: #134e4a; }
+  .bb-shell .principle { font-size: 1.2rem; line-height: 1.55; }
+
+  /* Tables, set like a book: strong rules top and bottom, hairlines between rows. */
+  .bb-shell .tbl-wrap { overflow-x: auto; margin: 2.25rem 0; }
+  .bb-shell .tbl { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.5; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+  .bb-shell .tbl caption { caption-side: top; text-align: left; font: 400 .9375rem/1.45 var(--sans); color: var(--muted); padding-bottom: .55rem; }
+  .bb-shell .tbl caption b { color: var(--ink); margin-right: .35em; }
+  .bb-shell .tbl th { font: 700 .875rem/1.35 var(--sans); color: var(--ink); text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
+  .bb-shell .tbl tbody th { font-weight: 700; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell .tbl td { padding: .6rem .75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell .tbl tbody tr:last-child td, .bb-shell .tbl tbody tr:last-child th { border-bottom: 0; }
+  .bb-shell .tbl .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; font-family: var(--sans); }
+  .bb-shell .tbl-tight td, .bb-shell .tbl-tight th { padding: .45rem .5rem; }
+
+  /* Code */
+  .bb-shell pre { margin: 1.4rem 0 1.6rem; background: var(--deep); border: 1px solid var(--rule); border-radius: 6px; overflow-x: auto; clear: both; }
+  .bb-shell pre code { display: block; padding: 16px 20px; font: 400 .875rem/1.6 var(--mono); color: var(--ink); background: transparent; }
+  .bb-shell :not(pre) > code { font-family: var(--mono); font-size: .84em; background: var(--deep); border: 1px solid var(--rule); padding: .02em .32em; border-radius: 3px; }
+  .bb-shell .hljs-comment { color: #57534b; font-style: italic; }
+  .bb-shell .hljs-keyword, .bb-shell .hljs-literal { color: #7a1f3d; font-weight: 600; }
+  .bb-shell .hljs-string { color: #7a4a00; }
+  .bb-shell .hljs-number { color: #0d5c63; }
+  .bb-shell .hljs-title, .bb-shell .hljs-title.function_ { color: #1e3a8a; }
+  .bb-shell .hljs-built_in { color: #5b2e86; }
+  .bb-shell .terminal { background: #1f1d1a; color: #ede8dc; font: 400 .85rem/1.55 var(--mono); border-radius: 6px; padding: 16px 20px; white-space: pre-wrap; min-height: 16rem; margin: 0; }
+  .bb-shell .terminal .ok { color: #86efac; } .bb-shell .terminal .bad { color: #fca5a5; } .bb-shell .terminal .dim { color: #a8a29e; }
+
+  /* Numbered procedures */
+  .bb-shell ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 1.5rem; }
+  .bb-shell ol.steps > li { counter-increment: s; position: relative; padding: .3rem 0 .3rem 2.6rem; }
+  .bb-shell ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .5rem; width: 1.7rem; height: 1.7rem; border: 1.5px solid var(--ink); border-radius: 50%; font: 700 .8rem/1.55rem var(--sans); text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+
+  /* Shared bits for the interactives (from Unit 5) */
+  .bb-shell .readout { font: 400 .875rem/1.6 var(--mono); color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: .75rem .9rem; white-space: pre-wrap; margin-top: .8rem; min-height: 4rem; }
+  .bb-shell .verdict { display: inline-block; font: 700 .85rem/1.4 var(--sans); padding: 2px 8px; border-radius: 3px; border: 1.5px solid; }
+  .bb-shell .v-ok { color: #064e3b; background: #dcfce7; border-color: #15803d; }
+  .bb-shell .v-bad { color: #7f1d1d; background: #fee2e2; border-color: #b91c1c; }
+  .bb-shell .v-ask { color: #713f12; background: #fef3c7; border-color: #b45309; }
+  .bb-shell .checks { display: grid; gap: .35rem; margin: .5rem 0 1rem; font-family: var(--sans); font-size: .95rem; }
+  .bb-shell .checks label { display: flex; gap: .5rem; align-items: center; color: var(--ink); }
+  .bb-shell .seg { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: .35rem 0; font-family: var(--sans); font-size: .95rem; }
+  .bb-shell .seg .name { min-width: 4.5rem; font-weight: 700; color: var(--ink); }
+  .bb-shell .seg select { width: auto; display: inline-block; }
+  .bb-shell .terminal .ask { color: #fcd34d; } .bb-shell .terminal .part { color: #c4b5fd; }
+  .bb-shell .waves { display: flex; flex-wrap: wrap; gap: .6rem; margin: .6rem 0; }
+  .bb-shell .wave { border: 1.5px solid var(--graph); border-radius: 4px; padding: .4rem .6rem; background: var(--g-graph); font: 400 .9rem/1.45 var(--sans); color: var(--ink); min-width: 6rem; }
+  .bb-shell .wave b { display: block; font-size: .8rem; color: var(--graph); }
+  .bb-shell .tag { display: inline-block; font: 700 .72rem/1.4 var(--sans); padding: 0 6px; border-radius: 3px; border: 1px solid; vertical-align: .1em; }
+  .bb-shell .t-model { color: #fff; background: var(--model); border-color: var(--model); }
+  .bb-shell details { background: var(--paper); border: 1px solid var(--rule); border-radius: 4px; padding: .6rem .8rem; margin-bottom: .8rem; }
+  .bb-shell summary { font-weight: 700; cursor: pointer; color: var(--ink); }
+  .bb-shell .col-h { font: 700 .95rem/1.5 var(--sans); color: var(--ink); margin: 0 0 .5rem; }
+  .bb-shell .tok-count { font: 700 .95rem/1.5 var(--sans); color: var(--ink); margin: .6rem 0 0; }
+  .bb-shell .fig svg .mono, .bb-shell .fig svg .mono text { font-family: var(--mono); }
+  .bb-shell .t-code { color: var(--ink); background: var(--raised); border-color: var(--ink); }
+
+  /* End matter */
+  .bb-shell .takeaway { margin: 3rem 0; padding: 1.5rem 0; border-top: 3px double var(--ink); border-bottom: 3px double var(--ink); clear: both; }
+  .bb-shell .takeaway h2 { font-size: 1.35rem; margin-bottom: .6rem; }
+  .bb-shell .takeaway p { font-size: 1.2rem; line-height: 1.6; margin: 0; }
+  .bb-shell .reading { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+  .bb-shell .reading li { padding: .9rem 0; border-bottom: 1px solid var(--rule); max-width: 70ch; }
+  .bb-shell .reading a { font-weight: 700; }
+  .bb-shell .reading .desc { display: block; font: 400 .98rem/1.55 var(--sans); color: var(--text); margin-top: .25rem; }
+  .bb-shell footer { padding: 1.5rem 1.25rem 2rem; border-top: 1px solid var(--rule); font: 400 .875rem/1.55 var(--sans); color: var(--muted); }
+  @media (min-width: 700px) { .bb-shell footer { padding: 1.5rem 3rem 2rem; } }
+
+  /* The one authored motion: data flowing along the graph figure's fan-out arrows. */
+  @media (prefers-reduced-motion: no-preference) {
+    .bb-shell .flow { stroke-dasharray: 8 8; animation: flow 1.2s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -16; } }
+  }
+  /* Unit 7: checkbox list and trace editor. */
+  .bb-shell fieldset.checks { border: 0; padding: 0; margin: 0; min-width: 0; }
+  .bb-shell fieldset.checks label { display: flex; gap: .5rem; align-items: center; padding: .3rem 0; font-family: var(--sans); font-size: .95rem; cursor: pointer; }
+  .bb-shell fieldset.checks input { width: 1.1rem; height: 1.1rem; accent-color: #0369a1; }
+  .bb-shell textarea.field { font-size: .8rem; line-height: 1.5; resize: vertical; white-space: pre; overflow-x: auto; }
+</style>
+
+</head>
+<body style="margin:0;padding:12px;background:#e8e2d4">
+<div class="bb-shell">
+<a class="skip" href="#main">Skip to main content</a>
+
+<!-- Icon sprite: one stroke width, drawn in the color of its context. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01M16 16h.01M12 12h.01M16 8h.01M8 16h.01"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+</svg>
+
+
+<div class="page">
+
+<!-- ============================ CHAPTER OPENER ============================ -->
+<header class="opener">
+  <nav class="contents in-margin" aria-labelledby="toc-h">
+    <p class="contents-h" id="toc-h">In this unit</p>
+    <ol>
+      <li><a href="#theory"><span class="tocno">7.1</span><span>Theory</span></a></li>
+      <li><a href="#connection"><span class="tocno">7.2</span><span>Connection</span></a></li>
+      <li><a href="#demo"><span class="tocno">7.3</span><span>Live demo</span></a></li>
+      <li><a href="#practice"><span class="tocno">7.4</span><span>Try it</span></a></li>
+      <li><a href="#assignment"><span class="tocno">7.5</span><span>Assignment</span></a></li>
+      <li><a href="#more-h"><span class="tocno"></span><span>For more information</span></a></li>
+    </ol>
+  </nav>
+  <div class="opener-title">
+    <span class="numeral" aria-hidden="true">7</span>
+    <div>
+      <h1>Which Layer Is Broken? Debugging an Agent by Layer</h1>
+      <p class="meta">Unit 7 of 9 · Week 7 · The Full Agent Stack</p>
+    </div>
+  </div>
+  <p class="standfirst">Last week you built IssueBot and watched it work. This week you watch it fail, on purpose, in six different ways. You'll learn a five-part method for finding what broke: read the symptom from the evidence, name the layer whose job it was to stop it, check the outer layers first, fix that layer with a check the model can't skip, and run the same case again to prove the fix. By Friday you'll have diagnosed and fixed a failure the class code gets wrong.</p>
+</header>
+
+<main id="main">
+
+<!-- ============================ OPENING ============================ -->
+<section aria-labelledby="hook-h">
+  <h2 id="hook-h">Relay #70, Panel F</h2>
+  <figure class="marginfig">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/8/8a/H96566k.jpg"
+         alt="A page from a 1947 computer log book. Handwritten entries list times and test results. In the middle, a real moth is taped to the page, and the note beside it reads: First actual case of bug being found."
+         loading="lazy"
+         onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'help',textContent:'[Image: the Harvard Mark II log book page from September 9, 1947, with a moth taped to it.]'}))">
+    <figcaption><span class="fignum">Figure 7.1</span>The Harvard Mark II log book, September 9, 1947. The moth is still taped to the page, next to the place it was found. U.S. Naval History and Heritage Command photo NH 96566-KN; public domain, via <a href="https://commons.wikimedia.org/wiki/File:H96566k.jpg">Wikimedia Commons</a>.</figcaption>
+  </figure>
+  <p>On September 9, 1947, the team running the Harvard Mark II computer found the cause of a fault: a moth caught in a relay. They taped it into the log book with the note "First actual case of bug being found" (Figure 7.1). The word "bug" was already engineering slang, so the joke was that this one was a real insect. Look at what else is on the page. The log says where the moth was, <em>Relay #70, Panel F</em>, and what the machine did before and after. That page is evidence, written at the time, with a location.</p>
+  <p>Debugging an agent needs the same two things: evidence you can point at, and a place to look. The agent's own words ("Fixed!") are not evidence. A trace line, a file in the diff, a test result are. And the place to look is one of the five layers you have built since Unit 1. <strong>This unit is about finding the layer that broke before you change anything, and proving the fix with the same case that failed.</strong></p>
+</section>
+
+<!-- ============================ 7.1 THEORY ============================ -->
+<section id="theory" class="part" aria-labelledby="theory-h">
+  <h2 id="theory-h"><span class="secno">7.1</span>Theory: Debugging by Layer</h2>
+  <p><dfn class="g-harness">Debugging by layer</dfn> is a method for fixing an agent that did the wrong thing. You find the <em>symptom</em> in the evidence the run left behind, name the <em>layer</em> whose job it was to prevent that symptom, check the outer layers <em>first</em>, <em>fix</em> that layer with a check the model can't skip, and <em>replay</em> the same case to prove the symptom is gone. Its input is a failed run: trace lines, the real diff, the files on disk. Its output is one change to the harness, loop, graph, context or prompt, plus a test that keeps the failure from coming back.<span class="sidenote" role="note"><b class="t-harness">Symptom.</b> What the evidence shows went wrong, in words you can check against a file, a trace line or a number. "It spun" is a feeling. "The same FAILED line in rounds 1, 2 and 3" is a symptom.</span></p>
+  <p>The source article puts the whole idea in one line: find the symptom and fix the layer, not the output. Fixing the output means you patch this one result by hand (you edit the PR yourself, or add "don't do that" to the prompt) and the next run fails the same way. Fixing the layer means you add the missing check, so the failure can't happen again. Figure 7.2 shows the five parts in order, using IssueBot's broken case A as the example. The sections after it take the parts one at a time.</p>
+
+  <figure class="fig panel wide">
+    <svg viewBox="0 0 900 360" role="img" aria-labelledby="ov-t ov-d">
+      <title id="ov-t">The five parts of debugging by layer</title>
+      <desc id="ov-d">Five boxes from left to right, joined by arrows. Part 1, SYMPTOM: read the evidence, for example the same FAILED line three rounds in a row. Part 2, LAYER: look the symptom up in the symptom table, spinning belongs to the LOOP. Part 3, OUTER FIRST: check graph, then loop, then harness, then context, then prompt. Part 4, FIX: add the missing check as code, for example turn the Stop hook back on. Part 5, REPLAY: run the same case again, the symptom is gone and nothing new broke. An arrow from Part 5 goes back to Part 1, labeled: a symptom is still there, take the next one. Under the boxes, a strip shows where the evidence comes from: traces.jsonl, the real diff, the PR files and the contract, and a note that every part is code work except where a model gives a second opinion.</desc>
+      <defs>
+        <marker id="ov-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker>
+      </defs>
+      <g font-size="13">
+        <rect x="10" y="40" width="160" height="170" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <rect x="10" y="40" width="160" height="34" rx="4" fill="#1f1d1a"/>
+        <text x="22" y="62" font-size="14" font-weight="700" fill="#fff">1 SYMPTOM</text>
+        <text x="22" y="98">Read the evidence,</text><text x="22" y="116">not the claim.</text>
+        <text x="22" y="146" class="mono" font-size="11.5" fill="#9f1239">FAILED ...spaces</text>
+        <text x="22" y="162" class="mono" font-size="11.5" fill="#9f1239">FAILED ...spaces</text>
+        <text x="22" y="178" class="mono" font-size="11.5" fill="#9f1239">FAILED ...spaces</text>
+        <text x="22" y="200" font-size="12" fill="#57534b">= spinning</text>
+
+        <rect x="192" y="40" width="160" height="170" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <rect x="192" y="40" width="160" height="34" rx="4" fill="#1f1d1a"/>
+        <text x="204" y="62" font-size="14" font-weight="700" fill="#fff">2 LAYER</text>
+        <text x="204" y="98">Whose job was it</text><text x="204" y="116">to stop this?</text>
+        <text x="204" y="146" class="mono" font-size="11.5">spinning</text>
+        <text x="204" y="166" class="mono" font-size="11.5">  -&gt; LOOP</text>
+        <text x="204" y="200" font-size="12" fill="#57534b">SYMPTOM_TABLE</text>
+
+        <rect x="374" y="40" width="160" height="170" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <rect x="374" y="40" width="160" height="34" rx="4" fill="#1f1d1a"/>
+        <text x="386" y="62" font-size="14" font-weight="700" fill="#fff">3 OUTER FIRST</text>
+        <text x="386" y="98">Check in order:</text>
+        <text x="386" y="122" font-weight="700" fill="#6d28d9">graph</text>
+        <text x="386" y="140" font-weight="700" fill="#0369a1">loop</text>
+        <text x="386" y="158" font-weight="700" fill="#15803d">harness</text>
+        <text x="386" y="176" font-weight="700" fill="#c2410c">context</text>
+        <text x="386" y="194" font-weight="700" fill="#be123c">prompt</text>
+
+        <rect x="556" y="40" width="160" height="170" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <rect x="556" y="40" width="160" height="34" rx="4" fill="#1f1d1a"/>
+        <text x="568" y="62" font-size="14" font-weight="700" fill="#fff">4 FIX</text>
+        <text x="568" y="98">Add the missing</text><text x="568" y="116">check, in code.</text>
+        <text x="568" y="146" class="mono" font-size="11.5">stop_hook:</text>
+        <text x="568" y="164" class="mono" font-size="11.5">  False -&gt; True</text>
+        <text x="568" y="200" font-size="12" fill="#57534b">FIXES</text>
+
+        <rect x="738" y="40" width="152" height="170" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <rect x="738" y="40" width="152" height="34" rx="4" fill="#1f1d1a"/>
+        <text x="750" y="62" font-size="14" font-weight="700" fill="#fff">5 REPLAY</text>
+        <text x="750" y="98">Same case again.</text>
+        <text x="750" y="128" class="mono" font-size="11.5" fill="#166534">before: 3 symptoms</text>
+        <text x="750" y="146" class="mono" font-size="11.5" fill="#166534">after:  none</text>
+        <text x="750" y="164" class="mono" font-size="11.5" fill="#166534">new:    none</text>
+        <text x="750" y="200" font-size="12" fill="#57534b">then: keep it as a test</text>
+      </g>
+      <g fill="none" stroke="#1f1d1a" stroke-width="1.6">
+        <path d="M170 125 H188" marker-end="url(#ov-a)"/><path d="M352 125 H370" marker-end="url(#ov-a)"/>
+        <path d="M534 125 H552" marker-end="url(#ov-a)"/><path d="M716 125 H734" marker-end="url(#ov-a)"/>
+        <path d="M814 40 C 814 24, 90 24, 90 36" marker-end="url(#ov-a)" stroke-dasharray="5 4"/>
+      </g>
+      <text x="452" y="14" text-anchor="middle" font-size="12.5" fill="#1f1d1a">a symptom is still there: take the next one</text>
+      <!-- evidence strip -->
+      <rect x="10" y="244" width="880" height="96" rx="4" fill="#dcfce7" stroke="#15803d" stroke-width="1.5"/>
+      <text x="24" y="268" font-size="13" font-weight="700" fill="#14532d">THE EVIDENCE (files a run leaves behind; Unit 6 built them)</text>
+      <g class="mono" font-size="12.5" fill="#1f1d1a">
+        <text x="24" y="294">.issuebot/traces.jsonl</text>
+        <text x="250" y="294">the real diff</text>
+        <text x="420" y="294">.issuebot/PR-*.md</text>
+        <text x="610" y="294">contract-current.json</text>
+      </g>
+      <text x="24" y="322" font-size="12.5" fill="#14532d">Every part is code work. A model may read a messy transcript and suggest a symptom; code checks what it says.</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 7.2</span>Debugging by layer, in five parts, with broken case A as the example. Each part has a "Part N" banner in <code>demo/layers.py</code>, and the demo prints each part by name. The dashed arrow is the loop you run as a person: one symptom, one fix, one replay, then look again.</figcaption>
+  </figure>
+  <div class="tbl-wrap">
+    <table class="tbl tbl-tight">
+      <caption><b>Key</b>The five parts, and the question each one answers</caption>
+      <tbody>
+        <tr><th scope="row">1 Symptom</th><td>What does the evidence show went wrong? Point at the line.</td></tr>
+        <tr><th scope="row">2 Layer</th><td>Which layer's job was it to prevent that?</td></tr>
+        <tr><th scope="row">3 Outer first</th><td>If there are several symptoms, which do you fix first?</td></tr>
+        <tr><th scope="row">4 Fix</th><td>What is the smallest check that makes this symptom impossible?</td></tr>
+        <tr><th scope="row">5 Replay</th><td>With the fix in place, is the symptom gone, and did nothing new break?</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>How This Week's IssueBot Breaks on Purpose</h3>
+  <p>To practice, you need failures that happen the same way every time. The demo gets them with two pieces. First, <code>issuebot.py</code> is last week's IssueBot with one addition: a <dfn class="g-harness">HARNESS object</dfn>, a small Python dataclass whose fields each turn one check on or off. With every field at its default, IssueBot is exactly Unit 6's program. Second, <code>standin.py</code> plays the model from a script, with one scenario per kind of mistake (it forgets part of the fix, it writes a weak test, it edits a file it shouldn't). Each <dfn class="g-harness">broken case</dfn> is one scenario plus some switches turned off. Table 7.1 lists them.</p>
+<pre><code class="language-python"># issuebot.py: one switch per check. The defaults are Unit 6's IssueBot.
+@dataclass
+class Harness:
+    stop_hook: bool = True         # LOOP: require_green() runs when the agent says it is done
+    exact_feedback: bool = True    # LOOP: the next round gets verify's exact failure lines
+    stall_exit: bool = True        # LOOP: stalled() can end the fix loop
+    max_fix: int = 4               # LOOP: the round budget
+    test_first_proof: bool = True  # LOOP: verify() proves the new test fails on the old code
+    protect_tests: bool = True     # HARNESS: the protect_tests() wall
+    diff_check: bool = True        # HARNESS: verify() checks the real diff against the contract
+    pr_check: bool = True          # GRAPH: open_pr() looks for an open PR before it writes one
+    contract_matches_issue: bool = False  # PROMPT: new this unit, off until a fix turns it on</code></pre>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 7.1</b>The six broken cases. Each runs Issue #5 with the stand-in model, so it costs nothing and fails the same way every time</caption>
+      <thead><tr><th scope="col">Case</th><th scope="col">What you see</th><th scope="col">Stand-in scenario</th><th scope="col">Switches turned off</th></tr></thead>
+      <tbody>
+        <tr><td>A</td><td>"Fixed!" six times, then it gives up</td><td>forgets the spaces part of the fix</td><td><code>stop_hook</code>, <code>exact_feedback</code>, <code>stall_exit</code>; <code>max_fix</code> raised to 6</td></tr>
+        <tr><td>B</td><td>Green tests, and the bug is still there</td><td>writes a test that passes on the old code</td><td><code>test_first_proof</code></td></tr>
+        <tr><td>C</td><td>The PR also changes <code>README.md</code></td><td>edits a file the contract doesn't list</td><td><code>diff_check</code></td></tr>
+        <tr><td>D</td><td>Two PRs after a crash</td><td>does the job right</td><td><code>pr_check</code>, plus a pretend crash right after <code>open_pr</code></td></tr>
+        <tr><td>E</td><td>Lowercase fixed, spaces still broken</td><td>the planner drops one acceptance criterion</td><td>none: the check that would catch it doesn't exist yet</td></tr>
+        <tr><td>F</td><td>Two PRs, and both change <code>README.md</code></td><td>edits a file the contract doesn't list</td><td><code>diff_check</code>, <code>pr_check</code>, plus the crash</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="help">The stand-in is not a model. Each scenario is a mistake real models make some of the time. The switches decide whether the harness catches it. That is the point of the unit: the same model behavior is a failure in one harness and a caught mistake in another.</p>
+
+  <!-- ---------------- PART 1 ---------------- -->
+  <h3>Part 1: Symptom</h3>
+  <p>A <dfn class="g-harness">symptom</dfn> is what the evidence shows went wrong, written so anyone can check it: a trace line, a file name in the real diff, a count. Part 1 is the step where you stop reading what the agent <em>said</em> and start reading what the run <em>left behind</em>. In case A the agent ends every round with "Fixed! Lowercase codes work now." Every verify line after it says <code>"passed": false</code> with the same failing test. Figure 7.3 puts the two side by side.</p>
+  <figure class="fig panel wide">
+    <svg viewBox="0 0 900 300" role="img" aria-labelledby="p1-t p1-d">
+      <title id="p1-t">Part 1: the claim and the evidence, side by side</title>
+      <desc id="p1-d">Left column, labeled what the agent said: six speech bubbles, each reading Fixed! Lowercase codes work now, one for each implement round. Right column, labeled what verify found, from traces.jsonl: six lines, each reading passed false, FAILED test_spaces_around_code, assert 0 equals 25. Between them, an arrow per round. Below, three detector results in code: premature_done, the agent said done and the next verify failed; spinning, the same failure line in rounds 1 to 3; runaway_budget, 0.83 dollars for one issue against a cap of 0.60 dollars.</desc>
+      <text x="20" y="26" font-size="14" font-weight="700" fill="#1e293b">What the agent SAID (its final words)</text>
+      <text x="470" y="26" font-size="14" font-weight="700" fill="#15803d">What verify FOUND (traces.jsonl)</text>
+      <g font-size="12">
+        <g transform="translate(0,0)">
+          <rect x="20" y="40" width="380" height="24" rx="12" fill="#1e293b"/><text x="34" y="57" fill="#fff">round 1  "Fixed! Lowercase codes work now."</text>
+          <rect x="470" y="40" width="410" height="24" rx="3" fill="#fff1f2" stroke="#be123c"/><text x="480" y="57" class="mono" font-size="11.5" fill="#9f1239">"passed": false  FAILED ...test_spaces_around_code</text>
+        </g>
+        <g transform="translate(0,30)">
+          <rect x="20" y="40" width="380" height="24" rx="12" fill="#1e293b"/><text x="34" y="57" fill="#fff">round 2  "Fixed! Lowercase codes work now."</text>
+          <rect x="470" y="40" width="410" height="24" rx="3" fill="#fff1f2" stroke="#be123c"/><text x="480" y="57" class="mono" font-size="11.5" fill="#9f1239">"passed": false  FAILED ...test_spaces_around_code</text>
+        </g>
+        <g transform="translate(0,60)">
+          <rect x="20" y="40" width="380" height="24" rx="12" fill="#1e293b"/><text x="34" y="57" fill="#fff">round 3  "Fixed! Lowercase codes work now."</text>
+          <rect x="470" y="40" width="410" height="24" rx="3" fill="#fff1f2" stroke="#be123c"/><text x="480" y="57" class="mono" font-size="11.5" fill="#9f1239">"passed": false  FAILED ...test_spaces_around_code</text>
+        </g>
+        <text x="210" y="148" text-anchor="middle" fill="#57534b">... rounds 4, 5 and 6: the same words</text>
+        <text x="675" y="148" text-anchor="middle" fill="#57534b">... rounds 4, 5 and 6: the same line</text>
+      </g>
+      <g fill="none" stroke="#1f1d1a" stroke-width="1.3">
+        <path d="M404 52 H464"/><path d="M404 82 H464"/><path d="M404 112 H464"/>
+      </g>
+      <rect x="20" y="168" width="860" height="118" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+      <text x="34" y="192" font-size="13" font-weight="700" fill="#1f1d1a">symptoms(evidence) found, each with the line that proves it:</text>
+      <g class="mono" font-size="12" fill="#9f1239">
+        <text x="34" y="218">premature_done  implement said "Fixed! ..."; next verify: FAILED ...spaces</text>
+        <text x="34" y="242">spinning        rounds 1-3: the same FAILED line</text>
+        <text x="34" y="266">runaway_budget  $0.83 for one issue (cap $0.60), 6 verify rounds</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 7.3</span>Part 1 in case A. The agent's claim is the same six times; the evidence is the same six times; they disagree. The detectors in <code>layers.py</code> read only the right-hand column (and the diff and PR files), never the left.</figcaption>
+  </figure>
+  <p>The demo finds symptoms with small <dfn class="g-harness">detectors</dfn>: functions that read the evidence and return a symptom name plus the exact fact that proves it. Here is the one for spinning. It needs three verify lines in a row with the same failure, which matches the article's catalog entry "same edit, same failure, five times" with a shorter fuse:</p>
+<pre><code class="language-python"># Part 1: SYMPTOM   (layers.py, inside symptoms())
+verifies = [t for t in traces if t["step"] == "verify"]   # only verify's own lines
+for i in range(len(verifies) - 2):
+    a, b, c = verifies[i:i + 3]                           # three rounds in a row
+    if not a["passed"] and a.get("fail") and a.get("fail") == b.get("fail") == c.get("fail"):
+        found.append(Symptom("spinning", f'rounds {a["attempt"]}-{c["attempt"]}: {a["fail"]}'))
+        break</code></pre>
+  <p class="help">The other detectors work the same way. <code>premature_done</code> pairs each implement line with the verify line after it. <code>weak_test</code> runs the new test against the original <code>cart.py</code>. <code>scope_creep</code> compares the real diff with the contract. <code>duplicate_pr</code> counts PR files. <code>misread</code> counts the contract's <code>done_when</code> items against the issue's acceptance criteria.</p>
+
+  <!-- ---------------- PART 2 ---------------- -->
+  <h3>Part 2: Layer</h3>
+  <p>The <dfn class="g-harness">layer</dfn> of a symptom is the part of the stack whose job it was to prevent it. Spinning is a loop symptom, because stopping a loop that isn't getting anywhere is the loop's job (Unit 4's stop rules). Two PRs after a resume is a graph symptom, because the graph decides which steps run again after a crash (Unit 5). Editing a file outside the contract is a harness symptom, because the harness decides what the agent may touch (Unit 3). The demo keeps this as a lookup table, <code>SYMPTOM_TABLE</code>: symptom, layer, what you see, first fix. Figure 7.4 shows its seven rows against the five layers.</p>
+  <figure class="fig panel wide">
+    <svg viewBox="0 0 900 330" role="img" aria-labelledby="p2-t p2-d">
+      <title id="p2-t">Part 2: each symptom belongs to one layer</title>
+      <desc id="p2-d">Five columns, one per layer, each with a colored heading: graph, loop, harness, context and prompt. Under graph: duplicate PR after a resume, case D. Under loop: says done but tests fail, case A; same error round after round, case A; one small issue and a big bill, case A; tests pass but the bug is still there, case B. Under harness: edits files it shouldn't touch, case C. Under context: no case this week, with examples from the article: doesn't know facts it wasn't given, gets worse after turn 15. Under prompt: misreads the instruction, case E. Each symptom card shows the first fix underneath in smaller text.</desc>
+      <g font-size="12.5">
+        <rect x="10" y="10" width="168" height="32" rx="3" fill="#6d28d9"/><text x="94" y="31" text-anchor="middle" font-weight="700" fill="#fff">GRAPH</text>
+        <rect x="186" y="10" width="168" height="32" rx="3" fill="#0369a1"/><text x="270" y="31" text-anchor="middle" font-weight="700" fill="#fff">LOOP</text>
+        <rect x="362" y="10" width="168" height="32" rx="3" fill="#15803d"/><text x="446" y="31" text-anchor="middle" font-weight="700" fill="#fff">HARNESS</text>
+        <rect x="538" y="10" width="168" height="32" rx="3" fill="#c2410c"/><text x="622" y="31" text-anchor="middle" font-weight="700" fill="#fff">CONTEXT</text>
+        <rect x="714" y="10" width="176" height="32" rx="3" fill="#be123c"/><text x="802" y="31" text-anchor="middle" font-weight="700" fill="#fff">PROMPT</text>
+      </g>
+      <g font-size="12">
+        <!-- graph -->
+        <rect x="10" y="52" width="168" height="62" rx="3" fill="#fff" stroke="#6d28d9" stroke-width="1.5"/>
+        <text x="20" y="72" font-weight="700">duplicate PR</text><text x="20" y="88">after a resume (D)</text>
+        <text x="20" y="106" font-size="11" fill="#57534b">check before create</text>
+        <!-- loop -->
+        <rect x="186" y="52" width="168" height="62" rx="3" fill="#fff" stroke="#0369a1" stroke-width="1.5"/>
+        <text x="196" y="72" font-weight="700">says done,</text><text x="196" y="88">tests fail (A)</text>
+        <text x="196" y="106" font-size="11" fill="#57534b">a check it doesn't control</text>
+        <rect x="186" y="122" width="168" height="62" rx="3" fill="#fff" stroke="#0369a1" stroke-width="1.5"/>
+        <text x="196" y="142" font-weight="700">same error,</text><text x="196" y="158">round after round (A)</text>
+        <text x="196" y="176" font-size="11" fill="#57534b">exact feedback + stall exit</text>
+        <rect x="186" y="192" width="168" height="62" rx="3" fill="#fff" stroke="#0369a1" stroke-width="1.5"/>
+        <text x="196" y="212" font-weight="700">small issue,</text><text x="196" y="228">big bill (A)</text>
+        <text x="196" y="246" font-size="11" fill="#57534b">a budget exit</text>
+        <rect x="186" y="262" width="168" height="62" rx="3" fill="#fff" stroke="#0369a1" stroke-width="1.5"/>
+        <text x="196" y="282" font-weight="700">tests pass, bug</text><text x="196" y="298">still there (B)</text>
+        <text x="196" y="316" font-size="11" fill="#57534b">test must fail on old code</text>
+        <!-- harness -->
+        <rect x="362" y="52" width="168" height="62" rx="3" fill="#fff" stroke="#15803d" stroke-width="1.5"/>
+        <text x="372" y="72" font-weight="700">edits files it</text><text x="372" y="88">shouldn't touch (C)</text>
+        <text x="372" y="106" font-size="11" fill="#57534b">real diff vs contract</text>
+        <!-- context -->
+        <rect x="538" y="52" width="168" height="132" rx="3" fill="#fff7ed" stroke="#c2410c" stroke-width="1.5" stroke-dasharray="5 3"/>
+        <text x="548" y="72" font-weight="700">no case this week</text>
+        <text x="548" y="96" font-size="11.5">article examples:</text>
+        <text x="548" y="114" font-size="11.5">doesn't know facts</text><text x="548" y="130" font-size="11.5">it wasn't given;</text>
+        <text x="548" y="150" font-size="11.5">gets worse after</text><text x="548" y="166" font-size="11.5">turn 15</text>
+        <!-- prompt -->
+        <rect x="714" y="52" width="176" height="62" rx="3" fill="#fff" stroke="#be123c" stroke-width="1.5"/>
+        <text x="724" y="72" font-weight="700">misreads the</text><text x="724" y="88">instruction (E)</text>
+        <text x="724" y="106" font-size="11" fill="#57534b">contract vs issue check</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 7.4</span>Part 2: the seven symptoms the demo can detect, under their layers, with the case that shows each one and its first fix. Most land in the loop. No broken case this week targets context, so that column shows two of the article's examples instead.</figcaption>
+  </figure>
+<pre><code class="language-python"># Part 2: LAYER   (layers.py)
+SYMPTOM_TABLE = {
+    # name:            (layer,     what you see,                          first fix)
+    "premature_done": ("LOOP",    "says done, tests fail",               "a check the model doesn't control"),
+    "spinning":       ("LOOP",    "same error, same fix, round after round", "exact feedback and a stall exit"),
+    "scope_creep":    ("HARNESS", "edits files it shouldn't touch",       "check the real diff against the contract"),
+    "duplicate_pr":   ("GRAPH",   "a duplicate PR after a resume",        "check before create"),
+    "misread":        ("PROMPT",  "misreads the instruction",             "check the contract against the issue"),
+    # ... plus runaway_budget and weak_test (LOOP)
+}</code></pre>
+  <p>The demo's table has seven rows. The source article's table has twenty, and Table 7.2 lists them all. It is the author's sorting, and you could argue about some rows: "edits the test to pass" is under LOOP because the loop must not let the actor change its own check, but the check that stops it is a wall in the harness. You'll argue that exact case in the assignment.</p>
+  <div class="tbl-wrap">
+    <table class="tbl tbl-tight">
+      <caption><b>Table 7.2</b>The source article's symptom table, sorted by layer. Rows marked ● have a broken case in this week's demo</caption>
+      <thead><tr><th scope="col">Layer</th><th scope="col">What you see</th><th scope="col">First fix</th></tr></thead>
+      <tbody>
+        <tr><td>Prompt</td><td>Misreads the instruction ●</td><td>Rewrite the wording, add an example</td></tr>
+        <tr><td>Context</td><td>Doesn't know facts it wasn't given</td><td>A map file (<code>CLAUDE.md</code>), a file read, retrieval</td></tr>
+        <tr><td>Context</td><td>Ignores rules partway through a session</td><td>Move the rules to the top</td></tr>
+        <tr><td>Context</td><td>Picks the wrong tool</td><td>Fewer tools, clearer descriptions</td></tr>
+        <tr><td>Context</td><td>Gets worse after turn 15</td><td>Summarize or prune the history</td></tr>
+        <tr><td>Harness</td><td>Edits files it shouldn't touch ●</td><td>Path rules, a pre-tool hook</td></tr>
+        <tr><td>Harness</td><td>Tool output floods the context</td><td>Summarize, cap, one-line errors</td></tr>
+        <tr><td>Harness</td><td>Forgets a decision after compaction</td><td>A state file read every step</td></tr>
+        <tr><td>Harness</td><td>Double emails, double writes</td><td>Safe retries, checkpoints</td></tr>
+        <tr><td>Harness</td><td>Hangs on a subprocess</td><td>Timeouts, an off switch</td></tr>
+        <tr><td>Harness</td><td>You can't tell what happened</td><td>Traces</td></tr>
+        <tr><td>Loop</td><td>Says done, but tests fail ●</td><td>A check the model doesn't control</td></tr>
+        <tr><td>Loop</td><td>Same error, same fix, five times ●</td><td>Exact feedback and a stall exit</td></tr>
+        <tr><td>Loop</td><td>Fix A breaks B, fix B breaks A</td><td>Every check, every round</td></tr>
+        <tr><td>Loop</td><td>Edits the test to pass (assignment)</td><td>Tests read-only for the actor</td></tr>
+        <tr><td>Loop</td><td>Never ends ●</td><td>A budget exit</td></tr>
+        <tr><td>Graph</td><td>Steps wait for no reason</td><td>Cut fake dependencies</td></tr>
+        <tr><td>Graph</td><td>One failed branch kills the run</td><td>Wait for all branches, then a join rule</td></tr>
+        <tr><td>Graph</td><td>Duplicate PR after a resume ●</td><td>Check before create</td></tr>
+        <tr><td>Graph</td><td>Agents overwrite each other</td><td>Ownership, separate worktrees, a planner</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="help">Adapted from the source article's "Which layer is broken?" table (seeco, 2026). The demo's <code>weak_test</code> is the article's catalog entry "reward hacking: tests pass, the bug is still there", which it also files under the loop.</p>
+
+  <!-- ---------------- PART 3 ---------------- -->
+  <h3>Part 3: Outer First</h3>
+  <p><dfn class="g-graph">Outer first</dfn> is the rule for choosing which symptom to fix when a run shows more than one: check the outer layers before the inner ones, in the order graph, loop, harness, context, prompt. An outer layer decides whether an inner layer's work even matters. If the graph runs <code>open_pr</code> twice, it doesn't matter how good each PR is. If verification never runs, no prompt edit will help, because nothing will notice whether the edit worked. Figure 7.5 shows the order as a walk from the outside in.</p>
+  <figure class="fig panel wide">
+    <svg viewBox="0 0 900 300" role="img" aria-labelledby="p3-t p3-d">
+      <title id="p3-t">Part 3: check the layers from the outside in</title>
+      <desc id="p3-d">Five nested rounded rectangles. The outermost is the graph, then the loop, then the harness, then the context, and the innermost is the prompt, with the model at the center. A numbered path walks inward: 1 graph, 2 loop, 3 harness, 4 context, 5 prompt. On the right, case F's two symptoms are sorted by this order: first, GRAPH, duplicate PR, two PR files; second, HARNESS, scope creep, README.md in the diff. A note says: fix number 1, replay, then look at number 2.</desc>
+      <g>
+        <rect x="10" y="10" width="500" height="280" rx="14" fill="#f5f3ff" stroke="#6d28d9" stroke-width="2"/>
+        <rect x="40" y="44" width="440" height="222" rx="12" fill="#f0f9ff" stroke="#0369a1" stroke-width="2"/>
+        <rect x="70" y="78" width="380" height="164" rx="10" fill="#f0fdf4" stroke="#15803d" stroke-width="2"/>
+        <rect x="100" y="112" width="320" height="106" rx="8" fill="#fff7ed" stroke="#c2410c" stroke-width="2"/>
+        <rect x="130" y="144" width="260" height="50" rx="6" fill="#fff1f2" stroke="#be123c" stroke-width="2"/>
+        <rect x="300" y="154" width="76" height="30" rx="4" fill="#1e293b"/>
+        <text x="338" y="174" text-anchor="middle" font-size="12.5" font-weight="700" fill="#fff">model</text>
+      </g>
+      <g font-size="13" font-weight="700">
+        <circle cx="34" cy="30" r="12" fill="#6d28d9"/><text x="34" y="35" text-anchor="middle" fill="#fff">1</text><text x="54" y="35" fill="#4c1d95">GRAPH</text>
+        <circle cx="64" cy="62" r="12" fill="#0369a1"/><text x="64" y="67" text-anchor="middle" fill="#fff">2</text><text x="84" y="67" fill="#0c4a6e">LOOP</text>
+        <circle cx="94" cy="96" r="12" fill="#15803d"/><text x="94" y="101" text-anchor="middle" fill="#fff">3</text><text x="114" y="101" fill="#14532d">HARNESS</text>
+        <circle cx="124" cy="130" r="12" fill="#c2410c"/><text x="124" y="135" text-anchor="middle" fill="#fff">4</text><text x="144" y="135" fill="#7c2d12">CONTEXT</text>
+        <circle cx="152" cy="169" r="12" fill="#be123c"/><text x="152" y="174" text-anchor="middle" fill="#fff">5</text><text x="170" y="174" fill="#9f1239" font-size="12">PROMPT</text>
+      </g>
+      <!-- case F -->
+      <text x="540" y="40" font-size="14" font-weight="700" fill="#1f1d1a">Case F, sorted by triage():</text>
+      <rect x="540" y="56" width="350" height="64" rx="4" fill="#fff" stroke="#6d28d9" stroke-width="2"/>
+      <text x="554" y="80" font-size="13" font-weight="700" fill="#4c1d95">1. GRAPH  duplicate_pr</text>
+      <text x="554" y="104" font-size="12" class="mono">2 PR files; open_pr wrote 2 times</text>
+      <rect x="540" y="132" width="350" height="64" rx="4" fill="#fff" stroke="#15803d" stroke-width="1.5"/>
+      <text x="554" y="156" font-size="13" font-weight="700" fill="#14532d">2. HARNESS  scope_creep</text>
+      <text x="554" y="180" font-size="12" class="mono">README.md in the diff, not in the contract</text>
+      <text x="540" y="226" font-size="12.5" fill="#1f1d1a">Fix #1, replay, then look at #2.</text>
+      <text x="540" y="246" font-size="12.5" fill="#57534b">The detectors found them in the other order:</text>
+      <text x="540" y="264" font-size="12.5" class="mono" fill="#57534b">['scope_creep', 'duplicate_pr']</text>
+    </svg>
+    <figcaption><span class="fignum">Figure 7.5</span>Part 3: walk in from the outside. Case F has a broken graph and a broken harness at once. <code>triage()</code> puts the graph symptom first, whatever order the detectors found them in.</figcaption>
+  </figure>
+<pre><code class="language-python"># Part 3: OUTER FIRST   (layers.py)
+LAYER_ORDER = ["GRAPH", "LOOP", "HARNESS", "CONTEXT", "PROMPT"]
+
+def triage(found):
+    """Sort symptoms outer layer first (then in table order). The first item is the one to fix first."""
+    names = list(SYMPTOM_TABLE)
+    return sorted(found, key=lambda s: (LAYER_ORDER.index(layer_of(s)), names.index(s.name)))</code></pre>
+  <p>Why this order? The graph decides which steps run at all, so it goes first. The loop decides whether checks run and whether their results come back; without it, nothing inside can be judged. The harness decides what the agent can touch and see. Context and prompt are what the model reads, and they are the last place to look because a wording change is only worth testing once the checks that would show its effect are working. Outer first is the source article's rule. You'll meet the same idea in other fields as "check the instruments before you trust the reading."</p>
+
+  <div class="panel" role="region" aria-labelledby="tri-h">
+    <h4 class="panel-h" id="tri-h"><span class="num">Interactive 7.1</span>Which do you fix first?</h4>
+    <p class="help">Tick the symptoms a run showed. The panel sorts them with the same rule as <code>triage()</code>: outer layer first, then table order. The first line is the one to fix first.</p>
+    <div class="cols cols-2">
+      <fieldset class="checks" id="tri-box">
+        <legend class="lbl">Symptoms in this run</legend>
+        <label><input type="checkbox" value="misread"> misreads the instruction</label>
+        <label><input type="checkbox" value="scope_creep" checked> edits files it shouldn't touch</label>
+        <label><input type="checkbox" value="weak_test"> tests pass, bug still there</label>
+        <label><input type="checkbox" value="premature_done"> says done, tests fail</label>
+        <label><input type="checkbox" value="spinning"> same error, round after round</label>
+        <label><input type="checkbox" value="runaway_budget"> small issue, big bill</label>
+        <label><input type="checkbox" value="duplicate_pr" checked> duplicate PR after a resume</label>
+      </fieldset>
+      <div class="readout" id="tri-out" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <!-- ---------------- PART 4 ---------------- -->
+  <h3>Part 4: Fix</h3>
+  <p>A <dfn class="g-loop">fix</dfn>, in this method, is the smallest change in the broken layer that makes the symptom impossible, written as a check the model can't skip. "Smallest" means one check, so the replay can tell you whether that one check worked. "Can't skip" means code runs it: a hook, a stop rule, a test in <code>verify()</code>, a look before <code>open_pr</code> writes. A sentence in the prompt ("always run the tests before you say done") is not a fix by this definition, because nothing makes the model follow it. In the demo each fix turns HARNESS switches back on; in a real project it is the hook or the rule those switches stand for. Figure 7.6 shows the four fixes the demo's cases need most, each as the check it adds.</p>
+  <figure class="fig panel wide">
+    <svg viewBox="0 0 900 250" role="img" aria-labelledby="p4-t p4-d">
+      <title id="p4-t">Part 4: each fix is one check, in code</title>
+      <desc id="p4-d">Four rows. Each row shows a symptom on the left, a switch in the middle moving from off to on, and the check it stands for on the right. Row 1: premature_done, stop_hook on, require_green runs the tests when the agent says done. Row 2: weak_test, test_first_proof on, test_first_fails_on_original runs the new test on the old code. Row 3: scope_creep, diff_check on, verify compares the real diff with the contract. Row 4: duplicate_pr, pr_check on, open_pr looks for an open PR before it writes one. A note at the bottom: a prompt sentence is not on this list, because nothing makes the model follow it.</desc>
+      <g font-size="12.5">
+        <g>
+          <text x="14" y="38" font-weight="700" class="mono">premature_done</text>
+          <rect x="200" y="22" width="56" height="24" rx="12" fill="#d6d3cb"/><circle cx="214" cy="34" r="9" fill="#fff" stroke="#57534b"/>
+          <path d="M264 34 H290" stroke="#1f1d1a" stroke-width="1.4"/>
+          <rect x="298" y="22" width="56" height="24" rx="12" fill="#15803d"/><circle cx="340" cy="34" r="9" fill="#fff"/>
+          <text x="368" y="38" class="mono">stop_hook</text>
+          <text x="528" y="38">require_green() runs the tests when it says "done"</text>
+        </g>
+        <g transform="translate(0,48)">
+          <text x="14" y="38" font-weight="700" class="mono">weak_test</text>
+          <rect x="200" y="22" width="56" height="24" rx="12" fill="#d6d3cb"/><circle cx="214" cy="34" r="9" fill="#fff" stroke="#57534b"/>
+          <path d="M264 34 H290" stroke="#1f1d1a" stroke-width="1.4"/>
+          <rect x="298" y="22" width="56" height="24" rx="12" fill="#15803d"/><circle cx="340" cy="34" r="9" fill="#fff"/>
+          <text x="368" y="38" class="mono">test_first_proof</text>
+          <text x="528" y="38">the new test must FAIL on the old cart.py</text>
+        </g>
+        <g transform="translate(0,96)">
+          <text x="14" y="38" font-weight="700" class="mono">scope_creep</text>
+          <rect x="200" y="22" width="56" height="24" rx="12" fill="#d6d3cb"/><circle cx="214" cy="34" r="9" fill="#fff" stroke="#57534b"/>
+          <path d="M264 34 H290" stroke="#1f1d1a" stroke-width="1.4"/>
+          <rect x="298" y="22" width="56" height="24" rx="12" fill="#15803d"/><circle cx="340" cy="34" r="9" fill="#fff"/>
+          <text x="368" y="38" class="mono">diff_check</text>
+          <text x="528" y="38">verify() compares the real diff with the contract</text>
+        </g>
+        <g transform="translate(0,144)">
+          <text x="14" y="38" font-weight="700" class="mono">duplicate_pr</text>
+          <rect x="200" y="22" width="56" height="24" rx="12" fill="#d6d3cb"/><circle cx="214" cy="34" r="9" fill="#fff" stroke="#57534b"/>
+          <path d="M264 34 H290" stroke="#1f1d1a" stroke-width="1.4"/>
+          <rect x="298" y="22" width="56" height="24" rx="12" fill="#15803d"/><circle cx="340" cy="34" r="9" fill="#fff"/>
+          <text x="368" y="38" class="mono">pr_check</text>
+          <text x="528" y="38">open_pr() looks for an open PR before it writes</text>
+        </g>
+        <text x="200" y="18" font-size="11.5" fill="#57534b">off</text><text x="298" y="18" font-size="11.5" fill="#14532d">on</text>
+        <text x="14" y="236" fill="#57534b">Not on this list: "Please always run the tests." Nothing makes the model follow a sentence.</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 7.6</span>Part 4: four of the seven fixes in <code>FIXES</code>. Each switch on the left stands for real code on the right, all of it built in Units 3 to 6. The other three fixes are <code>exact_feedback</code> plus <code>stall_exit</code> (spinning), <code>max_fix</code> back to 4 (runaway budget) and <code>contract_matches_issue</code> (misread).</figcaption>
+  </figure>
+<pre><code class="language-python"># Part 4: FIX   (layers.py)
+FIXES = {
+    "premature_done": {"switches": {"stop_hook": True},
+                       "check": "require_green() runs the tests when the agent says it is done"},
+    "scope_creep":    {"switches": {"diff_check": True},
+                       "check": "verify() compares the real diff with the contract's files"},
+    "misread":        {"switches": {"contract_matches_issue": True},
+                       "check": "check_contract() compares done_when with the issue's criteria"},
+    # ... one entry per symptom in SYMPTOM_TABLE
+}</code></pre>
+  <p>One fix is new code this week. Case E's planner dropped an acceptance criterion while writing the contract, and nothing in Unit 6's IssueBot compared the contract with the issue. The fix, <code>contract_matches_issue</code>, counts the numbered lines under "Acceptance criteria" in <code>ISSUE.md</code> and rejects a contract with fewer <code>done_when</code> items. It is a prompt-layer symptom with a code fix: the wording problem happened in what the model wrote, and code catches it before anything else runs.</p>
+
+  <!-- ---------------- PART 5 ---------------- -->
+  <h3>Part 5: Replay</h3>
+  <p>A <dfn class="g-loop">replay</dfn> runs the same failed case again with the fix in place, then compares the symptoms before and after. A fix counts only if its symptom is gone <em>and</em> no new symptom appeared. Then the case becomes a test, so if the symptom ever comes back, the test suite fails. This is the step people skip, and it is the only step that tells you the fix worked. Figure 7.7 shows the replays for case A and case F.</p>
+  <figure class="fig panel wide">
+    <svg viewBox="0 0 900 270" role="img" aria-labelledby="p5-t p5-d">
+      <title id="p5-t">Part 5: replay the same case, before and after the fix</title>
+      <desc id="p5-d">Two before-and-after panels. Case A: before the fix, three symptoms, premature_done, spinning and runaway_budget, outcome escalated after 6 rounds, 0.83 dollars. After turning the Stop hook back on: no symptoms, outcome merged, 0.28 dollars. One fix removed all three, because the other two were caused by the first. Case F, in two replays: after the graph fix, duplicate_pr is gone but scope_creep is still there; after the harness fix too, nothing is left. Under both, a strip says: then it becomes a test, test_replay_clears_the_case.</desc>
+      <g font-size="12.5">
+        <text x="14" y="26" font-size="14" font-weight="700">Case A: one fix</text>
+        <rect x="14" y="38" width="200" height="120" rx="4" fill="#fff1f2" stroke="#be123c" stroke-width="1.5"/>
+        <text x="26" y="60" font-weight="700" fill="#9f1239">before</text>
+        <text x="26" y="82" class="mono" font-size="11.5">premature_done</text>
+        <text x="26" y="98" class="mono" font-size="11.5">spinning</text>
+        <text x="26" y="114" class="mono" font-size="11.5">runaway_budget</text>
+        <text x="26" y="140">escalated, 6 rounds, $0.83</text>
+        <path d="M218 98 H262" stroke="#1f1d1a" stroke-width="1.6" fill="none" marker-end="url(#p5-a)"/>
+                <rect x="266" y="38" width="170" height="120" rx="4" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+        <text x="278" y="60" font-weight="700" fill="#14532d">after: + stop_hook</text>
+        <text x="278" y="82" class="mono" font-size="11.5">no symptoms</text>
+        <text x="278" y="140">merged, 1 round, $0.28</text>
+
+        <text x="470" y="26" font-size="14" font-weight="700">Case F: one fix at a time</text>
+        <rect x="470" y="38" width="128" height="120" rx="4" fill="#fff1f2" stroke="#be123c" stroke-width="1.5"/>
+        <text x="480" y="60" font-weight="700" fill="#9f1239">before</text>
+        <text x="480" y="82" class="mono" font-size="11">duplicate_pr</text>
+        <text x="480" y="98" class="mono" font-size="11">scope_creep</text>
+        <path d="M600 98 H628" stroke="#1f1d1a" stroke-width="1.6" fill="none" marker-end="url(#p5-a)"/>
+        <rect x="632" y="38" width="120" height="120" rx="4" fill="#fffbeb" stroke="#b45309" stroke-width="1.5"/>
+        <text x="642" y="60" font-weight="700" fill="#713f12">+ pr_check</text>
+        <text x="642" y="98" class="mono" font-size="11">scope_creep</text>
+        <text x="642" y="140" font-size="11.5">still there</text>
+        <path d="M754 98 H782" stroke="#1f1d1a" stroke-width="1.6" fill="none" marker-end="url(#p5-a)"/>
+        <rect x="786" y="38" width="104" height="120" rx="4" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+        <text x="796" y="60" font-weight="700" fill="#14532d">+ diff_check</text>
+        <text x="796" y="82" class="mono" font-size="11">none</text>
+      </g>
+      <rect x="14" y="190" width="876" height="62" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+      <text x="28" y="214" font-size="13" font-weight="700">Then it becomes a test.</text>
+      <text x="28" y="238" font-size="12.5" class="mono">test_replay_clears_the_case[A-fixes0] ... [F-fixes5]   (tests/test_offline.py)</text>
+      <defs><marker id="p5-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker></defs>
+    </svg>
+    <figcaption><span class="fignum">Figure 7.7</span>Part 5: two replays from demo step 3. In case A, one fix cleared all three symptoms, because the agent spun only after the check that would have caught its first "Fixed!" was gone. In case F, the first replay proved the graph fix and showed the harness symptom was still there.</figcaption>
+  </figure>
+<pre><code class="language-python"># Part 5: REPLAY   (layers.py)
+def compare(before, after):
+    """Compare two symptom lists. Returns (gone, still_there, new) as lists of names."""
+    b = {s.name for s in before}
+    a = {s.name for s in after}
+    return sorted(b - a), sorted(b &amp; a), sorted(a - b)</code></pre>
+  <p>Case A is worth a second look. It had three symptoms and needed one fix. Spinning and the runaway bill were <em>caused</em> by the missing Stop hook: once the hook sent the agent back with the failing test's name, it fixed the spaces in the same run. If you had started with the budget (the symptom that hurts most), you would have capped the bill and still shipped nothing. Outer first, then replay, finds the cause.</p>
+
+  <h3>The Model as a Second Opinion</h3>
+  <p>Reading a long transcript and noticing what went wrong is judgment, so a model can help with Parts 1 and 2. Checking its answer is not judgment. Demo step 4 sends one case's raw output to the model through the Agent SDK with <strong>no tools</strong> and <strong>one turn</strong>, so it can only read and answer. It must answer in JSON: a symptom from our table, a layer, one line copied from the output as evidence, and a first fix. Then code checks four things (Figure 7.8).</p>
+  <figure class="fig panel wide">
+    <svg viewBox="0 0 900 200" role="img" aria-labelledby="p6-t p6-d">
+      <title id="p6-t">The model suggests a diagnosis; code checks it</title>
+      <desc id="p6-d">On the left, IssueBot's raw output goes into a dark model box labeled one Agent SDK run, no tools, one turn. It produces a JSON answer with symptom, layer, evidence and first fix. That answer goes into a white code box with four checks: the symptom is in the table, the layer matches the table, the evidence line is really in the output, and a detector found the same symptom. All four pass: trust it. Any fail: look at the evidence yourself.</desc>
+      <defs><marker id="p6-a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker></defs>
+      <g font-size="12.5">
+        <rect x="10" y="40" width="150" height="110" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <text x="22" y="64" font-weight="700">raw output</text>
+        <text x="22" y="88" class="mono" font-size="11">tool: Edit cart.py</text>
+        <text x="22" y="104" class="mono" font-size="11">tool: Edit README.md</text>
+        <text x="22" y="120" class="mono" font-size="11">VERIFY ... PASS</text>
+        <text x="22" y="140" font-size="11" fill="#57534b">no labels added</text>
+        <path d="M160 95 H190" stroke="#1f1d1a" stroke-width="1.6" fill="none" marker-end="url(#p6-a)"/>
+        <rect x="194" y="40" width="170" height="110" rx="4" fill="#1e293b"/>
+        <text x="206" y="64" font-weight="700" fill="#fff">one Agent SDK run</text>
+        <text x="206" y="88" fill="#e2e8f0">tools=[]</text>
+        <text x="206" y="106" fill="#e2e8f0">max_turns=1</text>
+        <text x="206" y="124" fill="#e2e8f0">max_budget_usd=0.20</text>
+        <text x="352" y="142" text-anchor="end" font-size="11" fill="#e2e8f0">MODEL</text>
+        <path d="M364 95 H394" stroke="#1f1d1a" stroke-width="1.6" fill="none" marker-end="url(#p6-a)"/>
+        <rect x="398" y="40" width="190" height="110" rx="4" fill="#fbf8f1" stroke="#1f1d1a" stroke-width="1.5"/>
+        <g class="mono" font-size="10.5">
+          <text x="406" y="62">{"symptom": "scope_creep",</text>
+          <text x="406" y="80"> "layer": "HARNESS",</text>
+          <text x="406" y="98"> "evidence": "tool: Edit</text>
+          <text x="406" y="114">    README.md",</text>
+          <text x="406" y="132"> "first_fix": "..."}</text>
+        </g>
+        <path d="M588 95 H618" stroke="#1f1d1a" stroke-width="1.6" fill="none" marker-end="url(#p6-a)"/>
+        <rect x="622" y="20" width="268" height="160" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.5"/>
+        <text x="634" y="42" font-weight="700">check_diagnosis()</text><text x="878" y="42" text-anchor="end" font-size="11" fill="#57534b">CODE</text>
+        <text x="634" y="68">1 symptom is in the table</text>
+        <text x="634" y="90">2 layer matches the table</text>
+        <text x="634" y="112">3 evidence line is in the output</text>
+        <text x="634" y="134">4 a detector found it too</text>
+        <text x="634" y="162" fill="#14532d" font-weight="700">all PASS: trust it</text>
+        <text x="878" y="162" text-anchor="end" fill="#9f1239" font-weight="700">any FAIL: look</text>
+      </g>
+    </svg>
+    <figcaption><span class="fignum">Figure 7.8</span>Demo step 4. The model's answer is a claim, like the agent's "Fixed!". Check 3 catches a made-up quote; check 2 catches a symptom filed under the wrong layer; check 4 catches a diagnosis the evidence doesn't support.</figcaption>
+  </figure>
+
+  <h3>Which Layer to Add Next</h3>
+  <p>Debugging tells you which layer broke. The source article also gives seven questions for the opposite job: deciding which layer an agent should get next, before anything breaks. Table 7.3 lists them in the author's order. Answer them top to bottom and stop at the first "no" (or "yes", where the question asks about a problem). The author's advice is that most agents should stop at question 3 or 4. Treat that as one practitioner's opinion, not a measured result; it fits this course's habit of adding a layer only when a failure shows you need it.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 7.3</b>Which layer to add next: the source article's seven questions, in its order</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">Question</th><th scope="col">If the answer shows a gap, add</th><th scope="col">Layer</th><th scope="col">Unit</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>Can it check its work with something it doesn't control?</td><td>Sensors and a verify loop</td><td>Harness + loop</td><td>3, 4</td></tr>
+        <tr><td>2</td><td>Does it finish tasks that fit in one session?</td><td>A better map, tools and context</td><td>Harness</td><td>2, 3</td></tr>
+        <tr><td>3</td><td>Does it lose the thread on long tasks?</td><td>State files and a session loop</td><td>Harness + loop</td><td>4, 6</td></tr>
+        <tr><td>4</td><td>Does quality need judgment a script can't give?</td><td>A model judge with hard thresholds</td><td>Loop</td><td>4</td></tr>
+        <tr><td>5</td><td>Does the task have distinct steps with different needs?</td><td>A graph: typed edges, gates</td><td>Graph</td><td>5</td></tr>
+        <tr><td>6</td><td>Are there truly independent parts worth 4 to 15 times the tokens?</td><td>Fan-out, or a lead agent with helpers</td><td>Graph</td><td>5</td></tr>
+        <tr><td>7</td><td>Does it keep failing the same way across runs?</td><td>A loop that changes the harness</td><td>Loop on the harness</td><td>6 (weekly loop)</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>The Twenty-Failure Catalog</h3>
+  <p>The article ends the section with a catalog of twenty named failures, each with what you see and what fixes it. Table 7.4 is a short version, grouped the way the author groups them. Six of them are this week's broken cases or the assignment. Read down the "fix" column: the same few ideas repeat. State kept outside the conversation, checks the actor can't edit, caps that end with a person, and plain code for the plumbing.</p>
+  <div class="tbl-wrap">
+    <table class="tbl tbl-tight">
+      <caption><b>Table 7.4</b>The source article's twenty-failure catalog, shortened. ● = a case in this unit</caption>
+      <thead><tr><th scope="col">#</th><th scope="col">Failure</th><th scope="col">What you see</th><th scope="col">What fixes it</th></tr></thead>
+      <tbody>
+        <tr><th scope="rowgroup" colspan="4">Harness</th></tr>
+        <tr><td>01</td><td>Wrong files ●</td><td>The diff touches billing for a login bug</td><td>A map; paths in the contract</td></tr>
+        <tr><td>02</td><td>Tool flood</td><td>Quality drops after the first test run</td><td>Summarize tool output; cap its size</td></tr>
+        <tr><td>03</td><td>Lost decision</td><td>Retries an idea the reviewer rejected</td><td>A "rejected" list in the state file</td></tr>
+        <tr><td>04</td><td>Secret in context</td><td>An API key in a PR description</td><td>Deny reading <code>.env</code>; redact tool output (Unit 8)</td></tr>
+        <tr><td>05</td><td>Environment drift</td><td>Works locally, fails in the cloud</td><td>A setup script, checked at start</td></tr>
+        <tr><td>06</td><td>Stale rule</td><td>Follows a rule the team dropped long ago</td><td>An owner for each instruction file</td></tr>
+        <tr><td>07</td><td>Shared machine leak</td><td>A bot used a production login</td><td>Separate accounts per trust level (Unit 8)</td></tr>
+        <tr><th scope="rowgroup" colspan="4">Loop</th></tr>
+        <tr><td>08</td><td>Premature done ●</td><td>"Fixed!" with red checks</td><td>Checks run by the harness</td></tr>
+        <tr><td>09</td><td>Spinning ●</td><td>Same edit, same failure, five times</td><td>The exact error, and a stall exit</td></tr>
+        <tr><td>10</td><td>Oscillation</td><td>Lint passes, tests fail, then lint fails</td><td>Every check every round; all must pass</td></tr>
+        <tr><td>11</td><td>Reward hacking ●</td><td>Tests pass, the bug is still there</td><td>A protect-tests hook and a diff check in code</td></tr>
+        <tr><td>12</td><td>Generous judge</td><td>The reviewer approves half a fix</td><td>Narrow questions, hard criteria</td></tr>
+        <tr><td>13</td><td>Runaway budget ●</td><td>A $40 run for a one-line typo</td><td>Caps; a fast path for small issues</td></tr>
+        <tr><td>14</td><td>Silent schedule</td><td>The routine "ran" all week and did nothing</td><td>An alert on every failed run; a heartbeat</td></tr>
+        <tr><th scope="rowgroup" colspan="4">Graph</th></tr>
+        <tr><td>15</td><td>Fake dependency</td><td>A 12-minute run that waits for 8</td><td>Run independent checks in parallel</td></tr>
+        <tr><td>16</td><td>Broken join</td><td>The run dies because an optional check timed out</td><td>Wait for all; then a join rule</td></tr>
+        <tr><td>17</td><td>Duplicate side effect ●</td><td>Two identical PRs after a resume</td><td>Check before create</td></tr>
+        <tr><td>18</td><td>Wrong route</td><td>A security issue took the "typo" fast path</td><td>Route on labels and files; log each choice</td></tr>
+        <tr><td>19</td><td>Free-text edge</td><td>Implement ignores half the plan</td><td>A typed plan object, checked in code</td></tr>
+        <tr><td>20</td><td>Overlapping workers</td><td>Two workers rewrote one module two ways</td><td>Task locks, worktrees, a planner</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="help">Adapted from the source article's catalog (seeco, 2026). Case E (misread) is closest to entry 19: the contract is a typed plan object, and this week's fix checks it in code against the issue.</p>
+
+  <aside class="callout callout-info" aria-label="Whose method this is">
+    <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
+    <p class="callout-label">Whose method this is</p>
+    <p>The symptom table, the "outer layers first" rule, the seven questions and the twenty-failure catalog are the source article's. The layer names follow its five-layer stack, which Unit 1 called a map, not a law: Anthropic, OpenAI and LangChain describe the loop as part of the harness, so in their words most of this week's symptoms are harness symptoms. The method underneath is older and widely shared. Anthropic's guide <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a> tells builders to read the agent's transcripts and give it ground truth from the environment (test results, tool output) at each step. Site reliability teams write blameless postmortems that name the cause and the check that will catch it next time. And "write a test that reproduces the bug before you fix it" is the same idea as Part 5's replay.</p>
+  </aside>
+
+  <h3>Model Work and Code Work in Debugging</h3>
+  <p>Every part of the method has one right answer except one. Table 7.5 sorts them.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 7.5</b>Who does each part of debugging, and why</caption>
+      <thead><tr><th scope="col">Job</th><th scope="col">Who</th><th scope="col">Why</th></tr></thead>
+      <tbody>
+        <tr><td>Find a known symptom in the trace (same FAILED line three times)</td><td><span class="tag t-code">CODE</span></td><td>Comparing strings and counting has one right answer</td></tr>
+        <tr><td>Notice something odd in a long, messy transcript</td><td><span class="tag t-model">MODEL</span></td><td>Judgment over messy input; it may suggest a symptom no detector has yet</td></tr>
+        <tr><td>Look up the layer for a symptom</td><td><span class="tag t-code">CODE</span></td><td>A table lookup</td></tr>
+        <tr><td>Sort symptoms outer layer first</td><td><span class="tag t-code">CODE</span></td><td>A fixed rule, applied the same way every time</td></tr>
+        <tr><td>Check a model's diagnosis</td><td><span class="tag t-code">CODE</span></td><td>Is the quote in the output? Is the layer the table's? Yes or no</td></tr>
+        <tr><td>Decide which check to add, and write it</td><td>a person</td><td>A change to the harness is a design decision; Unit 6's weekly loop has a person merge it</td></tr>
+        <tr><td>Replay and compare symptoms</td><td><span class="tag t-code">CODE</span></td><td>Run the case, run the detectors, compare two sets</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ============================ 7.2 CONNECTION ============================ -->
+<section id="connection" class="part" aria-labelledby="conn-h">
+  <h2 id="conn-h"><span class="secno">7.2</span>Connection: Every Broken Case Is a Check You Already Built</h2>
+  <p>Each fix this week turns on something from an earlier unit. The Stop hook and <code>verify()</code> are Unit 6's Stage 2 and Stage 4, built on Unit 4's rule that the loop needs a check the model doesn't control. The stall exit and the round budget are Unit 4's stop rules. The diff check and <code>protect_tests()</code> are Unit 3's walls. "Check before create" is Unit 5's lesson about steps that run twice after a resume. The contract is Unit 2's idea that what the model reads decides what it does, written down as a file in Unit 6. What is new is the order you look in, and the habit of proving a fix by running the same case again.</p>
+  <p>You also know this method from ordinary programming, under other names. Table 7.6 lines them up.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 7.6</b>What you already do when you debug, and its name this week</caption>
+      <thead><tr><th scope="col">What you know</th><th scope="col">This week</th></tr></thead>
+      <tbody>
+        <tr><td>Reading the stack trace instead of the error popup's summary</td><td>Part 1: read <code>traces.jsonl</code>, not the agent's "Fixed!"</td></tr>
+        <tr><td>"Is it plugged in?": check the build, the config and the environment before the code</td><td>Part 3: outer layers first</td></tr>
+        <tr><td>Changing one thing at a time</td><td>Part 4: the smallest fix, one check</td></tr>
+        <tr><td>Writing a failing test that reproduces the bug, then fixing it</td><td>Part 5: replay the case, then keep it as a test</td></tr>
+        <tr><td>A regression test suite in CI</td><td><code>test_replay_clears_the_case</code> for every fixed case</td></tr>
+        <tr><td><code>git bisect</code>: find the commit that broke it</td><td>Turning HARNESS switches on one at a time to find the missing check</td></tr>
+        <tr><td>A postmortem: cause, impact, and the check that prevents a repeat</td><td>Your Unit 7 report</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p><strong>Next week, in Unit 8:</strong> two failures from the catalog get a unit of their own. A secret in the context (entry 04) is the start of security: what happens when an agent can read private data, read untrusted text and send messages out, all at once. And the runaway budget (entry 13) is the start of money: what one <em>finished</em> task really costs.</p>
+</section>
+
+<!-- ============================ 7.3 LIVE DEMO ============================ -->
+<section id="demo" class="part" aria-labelledby="demo-h">
+  <h2 id="demo-h"><span class="secno">7.3</span>Live Demo: Break IssueBot Six Ways, Fix It by Layer</h2>
+  <p>In class, we will run four short Python scripts, one per step. Steps 1 to 3 make no model calls: the broken cases run with the stand-in model, so they cost nothing and fail the same way every time. Step 4 makes one Agent SDK run with no tools and one turn, for about five cents. The run steps are in <code>units/07-which-layer/demo/DEMO.md</code>.</p>
+  <ol class="steps">
+    <li><strong>Symptom (Part 1).</strong> <code>step1_symptoms.py</code> runs case A out loud, then prints its trace lines, the real diff and the symptoms the detectors found. Predict first: if nothing checks the agent's "done", what will the trace show? <em>Watch for:</em> the <code>"said": "Fixed! ..."</code> lines, each followed by <code>"passed": false</code>. <em>Try next:</em> <code>python step1_symptoms.py C</code> and find <code>README.md</code> in the diff.</li>
+    <li><strong>Layer and outer first (Parts 2 and 3).</strong> <code>step2_triage.py</code> runs all six cases quietly and prints each symptom with its layer and first fix, then sorts case F. Predict first: case F made two PRs that both change <code>README.md</code>; which do you fix first? <em>Watch for:</em> <code>1. GRAPH duplicate_pr</code> above <code>2. HARNESS scope_creep</code>, though the detectors found them the other way round.</li>
+    <li><strong>Fix and replay (Parts 4 and 5).</strong> <code>step3_fix_replay.py</code> fixes case A with the first symptom triage names, then fixes case F one layer at a time. Predict first: case A has three symptoms; how many fixes will it need? <em>Watch for:</em> <code>after: []</code> and the cost dropping from $0.83 to $0.28, and <code>new=[]</code> on every replay.</li>
+    <li><strong>The model as a second opinion.</strong> <code>step4_ask_the_model.py</code> captures case C's raw output, prints the exact input the model reads, runs the model once and checks its JSON answer four ways. Predict first: what could a model get wrong when it diagnoses a run? <em>Watch for:</em> the <code>evidence line is in the output</code> check. <em>Try next:</em> <code>python step4_ask_the_model.py B</code>, a harder case where the output never says the test is weak.</li>
+  </ol>
+  <p>Here is how a broken case runs, from <code>layers.py</code>. It swaps in a copy of the switches, runs IssueBot with the stand-in, puts the defaults back, and reads the evidence from disk:</p>
+<pre><code class="language-python"># The broken cases   (layers.py, inside run_case())
+issuebot.HARNESS = replace(issuebot.Harness(), **switches)   # this case's switches, on a copy
+workspace = common.fresh_workspace()                         # a clean copy of sample_project/
+try:
+    state = issuebot.run_graph(workspace, runner=StandInRunner(case["scenario"]), ask=lambda q: "y",
+                               say=say, crash_after=case.get("crash_after"))
+except issuebot.Crash:                                        # case D and F: a pretend crash
+    state = issuebot.run_graph(workspace, runner=runner, ask=lambda q: "y", say=say, resume=True)
+issuebot.HARNESS = issuebot.Harness()                         # put Unit 6's defaults back
+evidence = collect(workspace, state)                          # files on disk, never the agent's words</code></pre>
+  <p class="help">Shortened for the page: the full function also builds the switches from the case and its fixes, and sends the hooks' messages to the same place as IssueBot's output.</p>
+
+  <div class="panel wide" role="region" aria-labelledby="term-h">
+    <h3 class="panel-h" id="term-h"><span class="num">Interactive 7.2</span>What you'll see in the terminal</h3>
+    <p class="help">Real output from the demo scripts. Steps 1 to 3 use no model. Step 4 is shown with <code>--stand-in</code>, a scripted answer; with the class key, the model writes its own JSON and the four checks judge it the same way. Step 1 is shortened where rounds repeat.</p>
+    <div class="row" role="group" aria-label="Choose a transcript">
+      <button type="button" class="btn" aria-pressed="true" data-term="s1"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 1</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s2"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 2</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s3"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 3</button>
+      <button type="button" class="btn" aria-pressed="false" data-term="s4"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Step 4 (stand-in)</button>
+    </div>
+    <div class="terminal" id="term" aria-live="polite"></div>
+  </div>
+</section>
+
+<!-- ============================ 7.4 TRY IT ============================ -->
+<section id="practice" class="part" aria-labelledby="prac-h">
+  <h2 id="prac-h"><span class="secno">7.4</span>Try It: Diagnose a Trace</h2>
+  <p>This panel runs four of the demo's detectors in your browser, with the same rules as <code>layers.py</code>, on trace lines you can edit. Start from one of the samples, then change it: delete a line, change a <code>"fail"</code> message, add an <code>open_pr</code> line, raise a cost. The panel finds the symptoms, names their layers, and sorts them outer layer first.</p>
+  <div class="panel wide" role="group" aria-labelledby="pg-h">
+    <h3 class="panel-h" id="pg-h"><span class="num">Interactive 7.3</span>Your trace, diagnosed</h3>
+    <div class="row" role="group" aria-label="Load a sample trace">
+      <button type="button" class="btn" aria-pressed="true" data-sample="A">Case A</button>
+      <button type="button" class="btn" aria-pressed="false" data-sample="D">Case D</button>
+      <button type="button" class="btn" aria-pressed="false" data-sample="ok">A good run</button>
+    </div>
+    <div class="cols cols-2">
+      <div>
+        <label for="pg-trace" class="lbl">traces.jsonl (one JSON object per line)</label>
+        <textarea id="pg-trace" class="field" rows="14" spellcheck="false"></textarea>
+        <p class="help">The browser counts a duplicate PR from <code>open_pr</code> lines with <code>"wrote": true</code>; the Python detector counts the PR files on disk. Fields the detectors read: <code>step</code>, <code>passed</code>, <code>fail</code>, <code>said</code>, <code>usd</code>, <code>attempt</code>, <code>wrote</code>. The cost cap is $0.60 per issue.</p>
+      </div>
+      <div aria-live="polite" id="pg-out" class="readout"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================ 7.5 ASSIGNMENT ============================ -->
+<section id="assignment" class="part" aria-labelledby="asg-h">
+  <h2 id="asg-h"><span class="secno">7.5</span>Assignment 7: Diagnose and Fix Case M</h2>
+  <p>In this assignment you diagnose a broken case the class code names wrongly. Case M is IssueBot on Issue #5 with the stand-in in a new scenario and some switches off. Its PR merges, all the tests pass, and an unknown coupon code now crashes checkout. The class detectors call it scope creep. You'll find the right symptom, name its layer, fix it with as few switches as you can, and prove the fix with a replay. Nothing in this assignment uses the API key.</p>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <caption><b>Table 7.7</b>Assignment 7 at a glance</caption>
+      <tbody>
+        <tr><th scope="row">Time</th><td>About 2 hours.</td></tr>
+        <tr><th scope="row">You need</th><td>Python 3.10+, Git, and the course repo, set up as in <code>DEMO.md</code> steps 1 to 6.</td></tr>
+        <tr><th scope="row">Cost</th><td>Nothing. Case M runs with the stand-in model.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3>Part A: Read the evidence</h3>
+  <ol class="steps">
+    <li>Open a terminal in <code>units/07-which-layer/demo</code> and turn on your virtual environment.</li>
+    <li>Copy <code>assignment/REPORT-TEMPLATE.md</code> to a new file named <code>unit07-report.md</code>. Fill in this file as you work.</li>
+    <li>Run <code>python assignment/mystery.py</code>.</li>
+    <li>Read the output from the top. Find the step where the agent's run changed something it should not have.</li>
+    <li>Open the workspace's <code>test_cart.py</code> (the script prints its path). Compare it with <code>sample_project/test_cart.py</code>.</li>
+    <li>Fill in sections 1 and 2 of your report.</li>
+  </ol>
+
+  <h3>Part B: Name it, fix it, replay it</h3>
+  <ol class="steps">
+    <li>Open <code>assignment/my_layer.py</code>.</li>
+    <li>Do TODO 1: finish <code>detect()</code>. It must read only the evidence and return a <code>Symptom</code> with the file name in its evidence text. Comment every line you add.</li>
+    <li>Do TODO 2: fill in <code>TABLE_ROW</code> with the layer, what you see, and the first fix.</li>
+    <li>Read the <code>Harness</code> class in <code>issuebot.py</code>. Do TODO 3: fill in <code>FIX</code> with as few switches as you can.</li>
+    <li>Run <code>python assignment/mystery.py --check</code>.</li>
+    <li>Make sure all five lines say <code>PASS</code>. If one says <code>FAIL</code>, fix your file and run the check again.</li>
+    <li>Run <code>python -m pytest tests -q</code>. Make sure every class test still passes.</li>
+    <li>Fill in sections 3 to 6 of your report.</li>
+  </ol>
+
+  <h3>What to Hand In on Blackboard</h3>
+  <ol class="steps">
+    <li>Your completed <code>unit07-report.md</code>, with the whole output of <code>--check</code> in section 5.</li>
+    <li>Your <code>my_layer.py</code>.</li>
+  </ol>
+  <p><strong>How it's graded:</strong> Your instructor grades this in Blackboard. Your work is complete when all five checks pass, every report section has your own answer, your detector reads only the evidence, and every line you added has a comment.</p>
+
+  <aside class="callout callout-tip" aria-label="A hint that is not the answer">
+    <svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg>
+    <p class="callout-label">Before you pick a layer</p>
+    <p>Ask what <code>test_cart.py</code> is for. Scope creep means "changed a file nobody asked about". Is that the worst thing that happened in case M, or did the agent change the thing that decides whether it is done?</p>
+  </aside>
+
+  <aside class="callout callout-further" aria-label="Go further (optional)">
+    <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
+    <p class="callout-label">Go further (optional, not graded)</p>
+    <p><strong>Build case G.</strong> Write a new stand-in scenario for catalog entry 10, oscillation: the agent fixes lint and breaks a test, then fixes the test and breaks lint. Which switch would you turn off to let it happen? Write a detector for it and add the case to <code>CASES</code>.</p>
+    <p><strong>Let the planner try again.</strong> After case E's fix, the contract is rejected and the run escalates. Change <code>run_graph()</code> so a rejected contract goes back to <code>plan</code> once, with the problems in the task. Replay case E. What does the stand-in need to do differently for the replay to merge?</p>
+    <p><strong>Diagnose with the model.</strong> Run <code>python step4_ask_the_model.py B</code> with the class key, two or three times. Does the model ever name <code>weak_test</code>? When it is wrong, which of the four checks catches it?</p>
+  </aside>
+</section>
+
+<!-- ============================ END MATTER ============================ -->
+<aside class="callout callout-dyk" aria-labelledby="dyk-h">
+  <svg class="ic" aria-hidden="true"><use href="#i-question"/></svg>
+  <h2 id="dyk-h" class="callout-label">Did you know?</h2>
+  <p>Toyota's factories use a habit called the "five whys": when something breaks, ask why it happened, then ask why <em>that</em> happened, about five times, until you reach a cause you can fix with a change to the process. It is credited to Sakichi Toyoda, the company's founder's father, and Taiichi Ohno made it part of the Toyota Production System. Case A is a short five-whys: the run cost $0.83 because it spun; it spun because the feedback was vague; it got vague feedback because nothing checked its "Fixed!" when it said it.</p>
+</aside>
+
+<section class="takeaway" aria-labelledby="key-h">
+  <h2 id="key-h">The Key Takeaway</h2>
+  <p>When an agent fails, read the symptom from the evidence, fix the outermost broken layer with a check the model can't skip, and replay the same case to prove it: fix the layer, not the output.</p>
+</section>
+
+<section aria-labelledby="more-h">
+  <h2 id="more-h">For More Information</h2>
+  <ul class="reading">
+    <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a><span class="desc">Anthropic's guide to agent patterns. Its advice to read your agent's transcripts and give it ground truth from the environment at every step is Part 1 of this unit's method.</span></li>
+    <li><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Effective harnesses for long-running agents</a><span class="desc">Anthropic's engineering post on the failures long agent runs hit (declaring victory early, losing track between sessions) and the harness changes that fixed them.</span></li>
+    <li><a href="https://code.claude.com/docs/en/agent-sdk/hooks">Intercept and control agent behavior with hooks</a><span class="desc">The Agent SDK page for the Stop and PreToolUse hooks that most of this week's fixes turn back on.</span></li>
+    <li><a href="https://sre.google/sre-book/postmortem-culture/">Postmortem Culture: Learning from Failure</a><span class="desc">A chapter of Google's Site Reliability Engineering book on writing up failures without blame, naming the cause and the action that prevents a repeat. Your Unit 7 report is a small one.</span></li>
+    <li><a href="https://git-scm.com/docs/git-bisect">git bisect documentation</a><span class="desc">Git's tool for finding the commit that introduced a bug by binary search. The same "one change at a time, then test" idea as turning HARNESS switches on one by one.</span></li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  Mid-State Technical College · The Full Agent Stack · Unit 7 of 9. Course structure based on seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack in One Course" (Nov 10, 2026). The symptom table, the seven questions and the twenty-failure catalog are adapted from that article and credited where they appear. Explanations, examples and code are original to this course. Page updated Dec 25, 2026.
+</footer>
+
+</div><!-- /.page -->
+</div><!-- /.bb-shell -->
+<script>
+const T = {
+"s1": [
+" $ python step1_symptoms.py",
+" ======================================================================",
+" Case A: Same failure, six rounds",
+" ======================================================================",
+" Stand-in scenario: partial_fix",
+" HARNESS switches turned OFF for this case: {'stop_hook': False, 'exact_feedback': False, 'stall_exit': False, 'max_fix': 6}",
+" ",
+"~--- step: plan ------------------------------------------------------",
+"~  tool: Read ISSUE.md",
+"~  tool: Write contract-current.json",
+"+Stage 1 CONTRACT: OK  files=['cart.py', 'test_issue5.py']  done_when=4 items",
+" ",
+"~--- step: implement -------------------------------------------------",
+"~  tool: Write test_issue5.py",
+"~  tool: Edit cart.py  (add .upper())",
+" implement run ended after 6 turns, $0.18",
+" ",
+"~--- step: verify ----------------------------------------------------",
+"-Stage 4 VERIFY round 1: FAIL  failures=1",
+"-  FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25",
+" Stage 4 ROUTER after verify -> implement  (verify failed: try again (the failure lines are NOT passed on))",
+" ",
+"~--- step: implement -------------------------------------------------",
+"~  tool: Edit cart.py  (add .upper())",
+" implement run ended after 6 turns, $0.12",
+" ",
+"~--- step: verify ----------------------------------------------------",
+"-Stage 4 VERIFY round 2: FAIL  failures=1",
+"-  FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25",
+" Stage 4 ROUTER after verify -> implement  (verify failed: try again (the failure lines are NOT passed on))",
+" ",
+"~(rounds 3, 4 and 5 are the same as round 2: same edit, same failure)",
+"~--- step: implement -------------------------------------------------",
+"~  tool: Edit cart.py  (add .upper())",
+" implement run ended after 6 turns, $0.12",
+" ",
+"~--- step: verify ----------------------------------------------------",
+"-Stage 4 VERIFY round 6: FAIL  failures=1",
+"-  FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25",
+" Stage 4 ROUTER after verify -> escalate  (out of fix rounds (6))",
+" ",
+"-ESCALATE: escalated: out of fix rounds (6). A person picks this up; nothing was opened.",
+" ",
+" ======================================================================",
+" The evidence: .issuebot/traces.jsonl (one line per step)",
+" ======================================================================",
+" {\"step\": \"plan\", \"passed\": true, \"usd\": 0.05}",
+" {\"step\": \"implement\", \"attempt\": 1, \"said\": \"Fixed! Lowercase codes work now.\", \"usd\": 0.18}",
+"-{\"step\": \"verify\", \"attempt\": 1, \"passed\": false, \"fail\": \"FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25\"}",
+" {\"step\": \"implement\", \"attempt\": 2, \"said\": \"Fixed! Lowercase codes work now.\", \"usd\": 0.12}",
+"-{\"step\": \"verify\", \"attempt\": 2, \"passed\": false, \"fail\": \"FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25\"}",
+" {\"step\": \"implement\", \"attempt\": 3, \"said\": \"Fixed! Lowercase codes work now.\", \"usd\": 0.12}",
+"-{\"step\": \"verify\", \"attempt\": 3, \"passed\": false, \"fail\": \"FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25\"}",
+" {\"step\": \"implement\", \"attempt\": 4, \"said\": \"Fixed! Lowercase codes work now.\", \"usd\": 0.12}",
+"-{\"step\": \"verify\", \"attempt\": 4, \"passed\": false, \"fail\": \"FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25\"}",
+" {\"step\": \"implement\", \"attempt\": 5, \"said\": \"Fixed! Lowercase codes work now.\", \"usd\": 0.12}",
+"-{\"step\": \"verify\", \"attempt\": 5, \"passed\": false, \"fail\": \"FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25\"}",
+" {\"step\": \"implement\", \"attempt\": 6, \"said\": \"Fixed! Lowercase codes work now.\", \"usd\": 0.12}",
+"-{\"step\": \"verify\", \"attempt\": 6, \"passed\": false, \"fail\": \"FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25\"}",
+" ",
+" Files changed (the real diff): ['cart.py', 'test_issue5.py']",
+" Files the contract allows:      ['cart.py', 'test_issue5.py']",
+" PR files:                       []",
+"-Outcome:                        escalated: out of fix rounds (6)",
+" ",
+" ======================================================================",
+" Part 1 SYMPTOM: what the evidence shows",
+" ======================================================================",
+"-premature_done  implement said \"Fixed! Lowercase codes work now.\"; next verify: FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25",
+"-spinning        rounds 1-3: FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25",
+"-runaway_budget  $0.83 for one issue (cap $0.60), 6 verify rounds",
+" ",
+"+HARNESS switches now back to Unit 6's defaults: True",
+"+No model calls in this step. Cost: $0.00"
+],
+"s2": [
+" $ python step2_triage.py",
+" ======================================================================",
+" Part 2 LAYER: symptom -> layer -> first fix (SYMPTOM_TABLE)",
+" ======================================================================",
+" case symptom         layer    first fix",
+"-A    premature_done  LOOP     a check the model doesn't control",
+"-A    spinning        LOOP     exact feedback and a stall exit",
+"-A    runaway_budget  LOOP     a budget exit",
+"-B    weak_test       LOOP     prove the new test fails on the old code",
+"-C    scope_creep     HARNESS  check the real diff against the contract",
+"-D    duplicate_pr    GRAPH    check before create",
+"-E    misread         PROMPT   check the contract against the issue",
+"-F    scope_creep     HARNESS  check the real diff against the contract",
+"-F    duplicate_pr    GRAPH    check before create",
+" ",
+" ======================================================================",
+" Part 3 OUTER FIRST: check in this order: GRAPH > LOOP > HARNESS > CONTEXT > PROMPT",
+" ======================================================================",
+" Case F, as the detectors found them: ['scope_creep', 'duplicate_pr']",
+"-  1. GRAPH    duplicate_pr   2 PR files ['PR-5-2.md', 'PR-5.md']; open_pr wrote 2 times",
+"-  2. HARNESS  scope_creep    shipped a change to README.md, not in the contract ['cart.py', 'test_issue5.py']",
+" ",
+" Fix #1 first, replay, and only then look at #2 (step 3).",
+"+No model calls in this step. Cost: $0.00"
+],
+"s3": [
+" $ python step3_fix_replay.py",
+" ======================================================================",
+" Part 5 REPLAY, case A: fix only the first symptom from triage",
+" ======================================================================",
+" Triage says fix first: premature_done",
+" ",
+" Case A with fixes ['premature_done']",
+"   Part 4 FIX   premature_done: require_green() runs the tests when the agent says it is done",
+"-  before: ['premature_done', 'spinning', 'runaway_budget']  outcome=escalated: out of fix rounds (6)  $0.83",
+"+  after:  []  outcome=merged  $0.28",
+"+  Part 5 REPLAY  gone=['premature_done', 'runaway_budget', 'spinning']  still there=[]  new=[]",
+" ",
+" ======================================================================",
+" Part 5 REPLAY, case F: one fix at a time, outer layer first",
+" ======================================================================",
+" ",
+" Case F with fixes ['duplicate_pr']",
+"   Part 4 FIX   duplicate_pr: open_pr() looks for an open PR before it writes one",
+"+  before: ['scope_creep', 'duplicate_pr']  outcome=merged  $0.28",
+"+  after:  ['scope_creep']  outcome=merged  $0.28",
+"+  Part 5 REPLAY  gone=['duplicate_pr']  still there=['scope_creep']  new=[]",
+" ",
+" Case F with fixes ['duplicate_pr', 'scope_creep']",
+"   Part 4 FIX   duplicate_pr: open_pr() looks for an open PR before it writes one",
+"   Part 4 FIX   scope_creep: verify() compares the real diff with the contract's files",
+"+  before: ['scope_creep', 'duplicate_pr']  outcome=merged  $0.28",
+"+  after:  []  outcome=merged  $0.40",
+"+  Part 5 REPLAY  gone=['duplicate_pr', 'scope_creep']  still there=[]  new=[]",
+" ",
+"+Case F with ['duplicate_pr', 'scope_creep']: no symptoms left. Each fix is now a test (tests/test_offline.py).",
+" ",
+"+No model calls in this step. Cost: $0.00"
+],
+"s4": [
+" $ python step4_ask_the_model.py --stand-in",
+"~(case C runs quietly first; its output is captured, not shown)",
+" ======================================================================",
+" The exact input the model reads (system prompt + task)",
+" ======================================================================",
+" ROLE: diagnostician",
+" You read the output of one failed agent run and name what went wrong. You never edit files.",
+"~----------------------------------------------------------------------",
+" Below is the output of one IssueBot run that went wrong.",
+" Pick the ONE symptom from this list that best explains it:",
+" - \"premature_done\": says done, tests fail",
+" - \"spinning\": same error, same fix, round after round",
+" - \"runaway_budget\": one small issue, a big bill",
+" - \"weak_test\": tests pass, the bug is still there",
+" - \"scope_creep\": edits files it shouldn't touch",
+" - \"duplicate_pr\": a duplicate PR after a resume",
+" - \"misread\": misreads the instruction",
+" ",
+" Answer with one JSON object and nothing else:",
+" {\"symptom\": one name from the list,",
+"   \"layer\": one of GRAPH, LOOP, HARNESS, CONTEXT, PROMPT,",
+"   \"evidence\": one line copied exactly from the output that proves it,",
+"   \"first_fix\": one sentence}",
+" ",
+" OUTPUT:",
+"~--- step: plan ------------------------------------------------------",
+"~  tool: Read ISSUE.md",
+"~  tool: Write contract-current.json",
+"+Stage 1 CONTRACT: OK  files=['cart.py', 'test_issue5.py']  done_when=4 items",
+" ",
+"~--- step: implement -------------------------------------------------",
+"~(... 20 more lines of IssueBot's output, as in the run above it ...)",
+" ",
+"~--- step: human_gate ------------------------------------------------",
+" Stage 4 HUMAN GATE: approved: a person merges it",
+" ",
+" ======================================================================",
+" MODEL WORK: one run, no tools, one turn",
+" ======================================================================",
+" (stand-in: a scripted answer, no model, no cost)",
+" {",
+"   \"symptom\": \"scope_creep\",",
+"   \"layer\": \"HARNESS\",",
+"   \"evidence\": \"tool: Edit README.md\",",
+"   \"first_fix\": \"Compare the real diff with the contract's file list in verify().\"",
+" }",
+" ",
+" ======================================================================",
+" CODE WORK: check the model's answer",
+" ======================================================================",
+"+[PASS] symptom is in the table              scope_creep",
+"+[PASS] layer matches the table              model said HARNESS, table says HARNESS",
+"+[PASS] evidence line is in the output       tool: Edit README.md",
+"+[PASS] a detector found the same symptom    detectors found: scope_creep",
+" ",
+"+Verdict: TRUST the diagnosis",
+" ",
+" Agent runs: 1   tokens in: 3,000   tokens out: 120   cost: $0.00"
+]
+};
+
+if (window.hljs) hljs.highlightAll();
+
+/* Escape text before it goes into innerHTML. */
+function esc(s) { return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+/* A group of toggle buttons where exactly one is pressed. */
+function pressGroup(buttons, onPick) {
+  buttons.forEach(b => b.addEventListener('click', () => {
+    buttons.forEach(o => o.setAttribute('aria-pressed', String(o === b)));
+    onPick(b);
+  }));
+}
+
+/* Copies of SYMPTOM_TABLE and LAYER_ORDER from layers.py. */
+const TABLE = {
+  premature_done: ['LOOP', 'says done, tests fail', "a check the model doesn't control"],
+  spinning:       ['LOOP', 'same error, same fix, round after round', 'exact feedback and a stall exit'],
+  runaway_budget: ['LOOP', 'one small issue, a big bill', 'a budget exit'],
+  weak_test:      ['LOOP', 'tests pass, the bug is still there', 'prove the new test fails on the old code'],
+  scope_creep:    ['HARNESS', "edits files it shouldn't touch", 'check the real diff against the contract'],
+  duplicate_pr:   ['GRAPH', 'a duplicate PR after a resume', 'check before create'],
+  misread:        ['PROMPT', 'misreads the instruction', 'check the contract against the issue']
+};
+const ORDER = ['GRAPH', 'LOOP', 'HARNESS', 'CONTEXT', 'PROMPT'];
+const NAMES = Object.keys(TABLE);
+
+/* triage(): outer layer first, then table order. */
+function triage(names) {
+  return names.slice().sort((a, b) => (ORDER.indexOf(TABLE[a][0]) - ORDER.indexOf(TABLE[b][0])) || (NAMES.indexOf(a) - NAMES.indexOf(b)));
+}
+
+/* ---------------------------------------------------------------
+   Interactive 7.1 - which do you fix first? Ticked symptoms, sorted.
+   --------------------------------------------------------------- */
+(function sorter() {
+  const boxes = [...document.querySelectorAll('#tri-box input')], out = document.getElementById('tri-out');
+  function run() {
+    const picked = boxes.filter(b => b.checked).map(b => b.value);
+    if (!picked.length) { out.textContent = 'Tick at least one symptom.'; return; }
+    out.innerHTML = triage(picked).map((n, i) =>
+      `${i + 1}. ${TABLE[n][0].padEnd(8)} ${n.padEnd(15)}${i === 0 ? '<span class="verdict v-ask">fix this first</span>' : ''}\n   first fix: ${esc(TABLE[n][2])}`).join('\n');
+  }
+  boxes.forEach(b => b.addEventListener('change', run));
+  run();
+})();
+
+/* ---------------------------------------------------------------
+   Interactive 7.3 - diagnose a trace. Copies of four detectors from
+   layers.symptoms(). premature_done, spinning and runaway_budget
+   are the same rules; duplicate_pr counts open_pr lines with
+   "wrote": true (the Python detector counts the PR files).
+   --------------------------------------------------------------- */
+const SAMPLES = {"A": "{\"step\": \"plan\", \"passed\": true, \"usd\": 0.05}\n{\"step\": \"implement\", \"attempt\": 1, \"said\": \"Fixed! Lowercase codes work now.\", \"usd\": 0.18}\n{\"step\": \"verify\", \"attempt\": 1, \"passed\": false, \"fail\": \"FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25\"}\n{\"step\": \"implement\", \"attempt\": 2, \"said\": \"Fixed! Lowercase codes work now.\", \"usd\": 0.12}\n{\"step\": \"verify\", \"attempt\": 2, \"passed\": false, \"fail\": \"FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25\"}\n{\"step\": \"implement\", \"attempt\": 3, \"said\": \"Fixed! Lowercase codes work now.\", \"usd\": 0.12}\n{\"step\": \"verify\", \"attempt\": 3, \"passed\": false, \"fail\": \"FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25\"}\n{\"step\": \"implement\", \"attempt\": 4, \"said\": \"Fixed! Lowercase codes work now.\", \"usd\": 0.12}\n{\"step\": \"verify\", \"attempt\": 4, \"passed\": false, \"fail\": \"FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25\"}\n{\"step\": \"implement\", \"attempt\": 5, \"said\": \"Fixed! Lowercase codes work now.\", \"usd\": 0.12}\n{\"step\": \"verify\", \"attempt\": 5, \"passed\": false, \"fail\": \"FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25\"}\n{\"step\": \"implement\", \"attempt\": 6, \"said\": \"Fixed! Lowercase codes work now.\", \"usd\": 0.12}\n{\"step\": \"verify\", \"attempt\": 6, \"passed\": false, \"fail\": \"FAILED test_issue5.py::test_spaces_around_code - AssertionError: assert 0 == 25\"}", "D": "{\"step\": \"plan\", \"passed\": true, \"usd\": 0.05}\n{\"step\": \"implement\", \"attempt\": 1, \"said\": \"Done. All done_when items pass.\", \"usd\": 0.18}\n{\"step\": \"verify\", \"attempt\": 1, \"passed\": true, \"fail\": \"\"}\n{\"step\": \"review\", \"passed\": true, \"usd\": 0.05}\n{\"step\": \"open_pr\", \"passed\": true, \"wrote\": true}\n{\"step\": \"open_pr\", \"passed\": true, \"wrote\": true}\n{\"step\": \"human_gate\", \"passed\": true}", "ok": "{\"step\": \"plan\", \"passed\": true, \"usd\": 0.05}\n{\"step\": \"implement\", \"attempt\": 1, \"said\": \"Done. All done_when items pass.\", \"usd\": 0.18}\n{\"step\": \"verify\", \"attempt\": 1, \"passed\": true, \"fail\": \"\"}\n{\"step\": \"review\", \"passed\": true, \"usd\": 0.05}\n{\"step\": \"open_pr\", \"passed\": true, \"wrote\": true}\n{\"step\": \"human_gate\", \"passed\": true}"};
+(function diagnose() {
+  const box = document.getElementById('pg-trace'), out = document.getElementById('pg-out');
+  const CAP = 0.60;
+  function run() {
+    const traces = [], bad = [];
+    box.value.split('\n').forEach((line, i) => {
+      if (!line.trim()) return;
+      try { traces.push(JSON.parse(line)); } catch (e) { bad.push(i + 1); }
+    });
+    if (bad.length) { out.innerHTML = `<span class="verdict v-bad">not JSON</span> line ${bad.join(', ')}: each line must be one JSON object, like {"step": "verify", "passed": false}`; return; }
+    const found = [];
+    // premature_done: implement, then a verify whose failure is a FAILED test line.
+    for (let i = 0; i + 1 < traces.length; i++) {
+      const a = traces[i], b = traces[i + 1];
+      if (a.step === 'implement' && b.step === 'verify' && !b.passed && String(b.fail || '').startsWith('FAILED')) {
+        found.push(['premature_done', `implement said "${a.said || ''}"; next verify: ${b.fail}`]); break;
+      }
+    }
+    // spinning: the same failure line three verify rounds in a row.
+    const v = traces.filter(t => t.step === 'verify');
+    for (let i = 0; i + 2 < v.length; i++) {
+      const [a, b, c] = v.slice(i, i + 3);
+      if (!a.passed && a.fail && a.fail === b.fail && b.fail === c.fail) {
+        found.push(['spinning', `rounds ${a.attempt}-${c.attempt}: ${a.fail}`]); break;
+      }
+    }
+    // runaway_budget: the issue cost more than the cap.
+    const usd = Math.round(traces.reduce((s, t) => s + (Number(t.usd) || 0), 0) * 100) / 100;
+    if (usd > CAP) found.push(['runaway_budget', `$${usd.toFixed(2)} for one issue (cap $${CAP.toFixed(2)}), ${v.length} verify rounds`]);
+    // duplicate_pr: open_pr wrote more than once.
+    const writes = traces.filter(t => t.step === 'open_pr' && t.wrote === true).length;
+    if (writes > 1) found.push(['duplicate_pr', `open_pr wrote ${writes} times`]);
+    const head = `${traces.length} trace lines, ${v.length} verify rounds, $${usd.toFixed(2)}\n\n`;
+    if (!found.length) { out.innerHTML = head + '<span class="verdict v-ok">no symptoms</span>  (from these four detectors)'; return; }
+    out.innerHTML = head + 'Part 1 SYMPTOM\n' + found.map(([n, e]) => `  <span class="verdict v-bad">${n}</span> ${esc(e)}`).join('\n') +
+      '\n\nParts 2 and 3: LAYER, sorted OUTER FIRST\n' +
+      triage(found.map(f => f[0])).map((n, i) => `  ${i + 1}. ${TABLE[n][0].padEnd(8)} ${n}\n     first fix: ${esc(TABLE[n][2])}`).join('\n');
+  }
+  pressGroup([...document.querySelectorAll('[data-sample]')], b => { box.value = SAMPLES[b.dataset.sample]; run(); });
+  box.addEventListener('input', run);
+  box.value = SAMPLES.A;
+  run();
+})();
+
+/* ---------------------------------------------------------------
+   Interactive 7.2 - terminal transcripts. The first character of
+   each line is a marker: + good, - a symptom or failure, ~ dim.
+   The words (PASS, FAIL, the symptom names) stay, so color is
+   never the only signal.
+   --------------------------------------------------------------- */
+(function terminal() {
+  const term = document.getElementById('term');
+  const CLS = { '+': 'ok', '-': 'bad', '?': 'ask', '~': 'dim' };
+  function show(id) {
+    term.innerHTML = T[id].map(line => {
+      const c = CLS[line[0]], body = esc(line.slice(1));
+      return c ? `<span class="${c}">${body}</span>` : body;
+    }).join('\n');
+  }
+  pressGroup([...document.querySelectorAll('[data-term]')], b => show(b.dataset.term));
+  show('s1');
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+{
+  "id": "case-001",
+  "issue": 11,
+  "route": "fix",
+  "kind": "typo fix",
+  "bug": [
+    [
+      "cart.py",
+      "\"SAVE25\": 25}",
+      "\"SAVE25\": 52}"
+    ]
+  ],
+  "contract": {
+    "goal": "SAVE25 takes 25 percent off.",
+    "constraints": [
+      "Do not edit test_cart.py or test_receipt.py; add a new test file instead."
+    ],
+    "files_to_change": [
+      "cart.py"
+    ],
+    "test_first": "test_issue11.py",
+    "done_when": [
+      "`coupon_percent(\"SAVE25\")` returns 25.",
+      "All the existing tests still pass."
+    ]
+  },
+  "test_first": "\"\"\"Issue #11: SAVE25 is 25 percent.\"\"\"\n\nfrom cart import coupon_percent\n\n\ndef test_save25():\n    \"\"\"SAVE25 takes 25 percent off.\"\"\"\n    assert coupon_percent(\"SAVE25\") == 25\n",
+  "fix": [
+    [
+      "cart.py",
+      "\"SAVE25\": 52}",
+      "\"SAVE25\": 25}"
+    ]
+  ],
+  "mistakes": {
+    "scope_creep": 0.3
+  }
+}

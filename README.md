@@ -9,8 +9,11 @@ prompt, context, harness, loop and graph. One unit per week, nine weeks.
 | 2 | [02 Prompt and context: what the model reads on one call](units/02-prompt-context/) | Draft for review |
 | 3 | [03 Harness: the space the agent works in](units/03-harness/) | Draft for review (design trial: The Line Map) |
 | 4 | [04 Loop: checks, feedback and stop rules](units/04-loop/) | Draft for review (design trial: The Patent Plate) |
-| 5 | [05 Graph: the route, and the 7-level ladder](units/05-graph/) | Draft for review |
-| 6–9 | IssueBot build-along · Debugging by layer · Security and money · Evals and capstone | Not started |
+| 5 | [05 Graph: the route, and the 7-level ladder](units/05-graph/) | Approved |
+| 6 | [06 Build-along: IssueBot from issue to pull request](units/06-build-along/) | Draft for review (first unit on the Claude Agent SDK) |
+| 7 | [07 Which layer is broken? Debugging by layer](units/07-which-layer/) | Draft for review |
+| 8 | [08 Security and money: the lethal trifecta and cost per finished task](units/08-security-money/) | Draft for review |
+| 9 | [09 Evals for the harness and the ship-first checklist (capstone)](units/09-evals-ship/) | Draft for review |
 
 - `units/NN-topic/index.html` is the lesson page. Open it in a browser.
 - `units/NN-topic/demo/DEMO.md` is the live-demo run sheet.
