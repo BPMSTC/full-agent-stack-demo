@@ -10,3 +10,7 @@ venv/
 
 # Demo scratch copies (the agent edits these, never the originals)
 units/*/demo/workspace/
+
+
+#Ignore vscode AI rules
+.github\instructions\codacy.instructions.md
