@@ -190,7 +190,7 @@ def check_contract(workspace):
         problems.append("done_when is empty: copy the issue's acceptance criteria")
     # Unit 7's added check (PROMPT layer): every acceptance criterion must be in done_when.
     elif HARNESS.contract_matches_issue:
-        criteria = issue_criteria(Path(workspace) / "ISSUE.md")
+        criteria = issue_criteria(issue_path(workspace))
         if len(contract["done_when"]) < len(criteria):
             problems.append(f"done_when has {len(contract['done_when'])} items; the issue has "
                             f"{len(criteria)} acceptance criteria")
@@ -362,6 +362,32 @@ async def only_pytest(input_data, tool_use_id, context):
     if SHELL_JOINERS.search(command):
         return _deny("Blocked: run python -m pytest on its own, with nothing chained or redirected.")
     return {}
+
+
+# --- Cut the untrusted text off from the steps that have tools ----------------
+# Only the planner reads the stranger's issue. Once its contract passes the
+# checks, IssueBot moves ISSUE.md OUT of the workspace, so the implementer and
+# the reviewer have no file to open: stay_inside() denies any path outside the
+# workspace, and only_pytest() denies "cat". The contract is all they get.
+
+def hidden_issue_path(workspace):
+    """Where ISSUE.md goes after the plan step: a folder next to the workspace, not inside it."""
+    return Path(str(workspace) + "-issue") / "ISSUE.md"
+
+
+def hide_issue(workspace):
+    """Move ISSUE.md out of the workspace (CODE WORK). Safe to run twice."""
+    inside = Path(workspace) / "ISSUE.md"
+    if inside.exists():
+        hidden = hidden_issue_path(workspace)
+        hidden.parent.mkdir(exist_ok=True)       # the folder next to the workspace
+        inside.replace(hidden)                   # move the file (replaces an old copy)
+
+
+def issue_path(workspace):
+    """Where the issue is now: in the workspace before the plan step, next to it after."""
+    inside = Path(workspace) / "ISSUE.md"
+    return inside if inside.exists() else hidden_issue_path(workspace)
 
 
 def new_state():
@@ -697,6 +723,7 @@ def run_graph(workspace, runner=common.run_agent, ask=input, say=print, resume=F
             else:
                 state.update(next="implement",
                              files=contract["files_to_change"] + [contract["test_first"]])
+                hide_issue(workspace)   # CODE WORK: the stranger's text leaves the workspace
                 say(f"Stage 1 CONTRACT: OK  files_to_change={contract['files_to_change']}  "
                     f"test_first={contract['test_first']}  done_when={len(contract['done_when'])} items")
                 trace(workspace, "plan", run, passed=True)

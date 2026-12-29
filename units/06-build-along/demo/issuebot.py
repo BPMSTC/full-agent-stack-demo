@@ -324,6 +324,32 @@ async def only_pytest(input_data, tool_use_id, context):
     return {}
 
 
+# --- Cut the untrusted text off from the steps that have tools ----------------
+# Only the planner reads the stranger's issue. Once its contract passes the
+# checks, IssueBot moves ISSUE.md OUT of the workspace, so the implementer and
+# the reviewer have no file to open: stay_inside() denies any path outside the
+# workspace, and only_pytest() denies "cat". The contract is all they get.
+
+def hidden_issue_path(workspace):
+    """Where ISSUE.md goes after the plan step: a folder next to the workspace, not inside it."""
+    return Path(str(workspace) + "-issue") / "ISSUE.md"
+
+
+def hide_issue(workspace):
+    """Move ISSUE.md out of the workspace (CODE WORK). Safe to run twice."""
+    inside = Path(workspace) / "ISSUE.md"
+    if inside.exists():
+        hidden = hidden_issue_path(workspace)
+        hidden.parent.mkdir(exist_ok=True)       # the folder next to the workspace
+        inside.replace(hidden)                   # move the file (replaces an old copy)
+
+
+def issue_path(workspace):
+    """Where the issue is now: in the workspace before the plan step, next to it after."""
+    inside = Path(workspace) / "ISSUE.md"
+    return inside if inside.exists() else hidden_issue_path(workspace)
+
+
 def new_state():
     """The state at the start of a run: every key IssueBot will ever write."""
     return {
@@ -630,6 +656,7 @@ def run_graph(workspace, runner=common.run_agent, ask=input, say=print, resume=F
             else:
                 state.update(next="implement",
                              files=contract["files_to_change"] + [contract["test_first"]])
+                hide_issue(workspace)   # CODE WORK: the stranger's text leaves the workspace
                 say(f"Stage 1 CONTRACT: OK  files_to_change={contract['files_to_change']}  "
                     f"test_first={contract['test_first']}  done_when={len(contract['done_when'])} items")
                 trace(workspace, "plan", run, passed=True)

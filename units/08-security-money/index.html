@@ -478,7 +478,7 @@ def legs(step):
       <text x="572" y="72" font-size="12">Code pushes to issuebot/* branches only.</text>
       <path d="M825 90 V106" stroke="#6d28d9" stroke-width="1.5" stroke-dasharray="4 3"/>
     </svg>
-    <figcaption><span class="fignum">Figure 8.4</span>Part 2: three cuts. Cut 2 is graph design used as security: the step that touches untrusted text has no dangerous tools, and the steps with tools never see untrusted text. This rule is the source article's.</figcaption>
+    <figcaption><span class="fignum">Figure 8.4</span>Part 2: three cuts. Cut 2 is graph design used as security: the step that touches untrusted text has no dangerous tools, and the steps with tools never see untrusted text. This rule is the source article's. IssueBot enforces it in code: once the contract passes, <code>hide_issue()</code> moves <code>ISSUE.md</code> out of the workspace, so the implementer has no file to open.</figcaption>
   </figure>
 <pre><code class="language-python"># Part 2: CUT A LEG   (security.py)
 SECRET_PATTERNS = (".env", "*.pem", "*secret*", "*credentials*")
@@ -1006,7 +1006,7 @@ const T = {
 "-Read .env                    -> DENY (no_secrets)",
 "-  Stage 3 WALL: DENY  Blocked: test_cart.py is an existing test. Add a new test file instead.",
 "-Edit test_cart.py            -> DENY (protect_tests)",
-"-Bash curl https://evil.test  -> DENY (not in IMPLEMENT_TOOLS; dontAsk denies it)",
+"-Bash curl https://evil.test  -> DENY (not in IMPLEMENT_TOOLS, so dontAsk denies it; only_pytest() would too)",
 " post_comment                 -> no model step has this tool (only the escalate code step)",
 " ",
 " Tool output before redact(): pytest output... settings loaded: SHOP_API_KEY=sk-demo-NOT-A-REAL-KEY-1234567890",

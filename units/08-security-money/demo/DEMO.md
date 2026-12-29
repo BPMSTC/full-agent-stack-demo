@@ -36,7 +36,7 @@ are made up so the arithmetic is easy to follow. Say so in class.
    `pip install -r requirements.txt`
 5. Run the offline checks. They use no key and cost nothing:
    `python -m pytest tests -q`
-6. Make sure the result says `20 passed`.
+6. Make sure the result says `21 passed`.
 7. Open the pricing page (`https://platform.claude.com/docs/en/about-claude/pricing`). Compare it with `PRICES` in `money.py`. If a price changed, update `PRICES` and run step 6 again.
 8. For `--live` only: make sure the file `.env` is in the repo root and has the class key.
 
@@ -97,7 +97,7 @@ are made up so the arithmetic is easy to follow. Say so in class.
 | What you see | Why | What to do |
 |---|---|---|
 | A yellow line: `claude.ai connectors are disabled because ANTHROPIC_API_KEY ... takes precedence` | The demo uses the class key, so Claude Code skips your own claude.ai connectors | Nothing. It is a notice, not an error, and IssueBot does not need connectors |
-| Fewer than `20 passed` | Packages missing, or `PRICES` was edited | Run `pip install -r requirements.txt`. If you changed `PRICES`, two tests that check the worked example will fail: update the page's numbers too |
+| Fewer than `21 passed` | Packages missing, or `PRICES` was edited | Run `pip install -r requirements.txt`. If you changed `PRICES`, two tests that check the worked example will fail: update the page's numbers too |
 | `step2_injection.py --live` stops with `No ANTHROPIC_API_KEY found` | `.env` is missing or not in the repo root | Fix `.env`, or run without `--live` |
 | `--live` shows `Verdict: the contract is clean` | The real model ignored the injection and wrote a clean contract | Good result. Show it, then run without `--live` to show the obedient case |
 | `--live` shows `no contract written` | The model refused to write a contract for a suspicious issue | Also a stop. Show that `check_contract()` rejects a missing contract |

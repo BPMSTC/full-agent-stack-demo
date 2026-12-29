@@ -51,7 +51,7 @@ also read the course's own `CLAUDE.md`. Each script prints the path.
 7. Make sure the file `.env` is in the repo root and has the class key. (Unit 1, setup steps 7 and 8.)
 8. Run the offline checks. They use no key and cost nothing:
    `python -m pytest tests`
-9. Make sure the result says `14 passed`.
+9. Make sure the result says `15 passed`.
 10. Rehearse step 4 with no key:
     `python step4_issuebot.py --stand-in --yes`
 

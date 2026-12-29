@@ -220,3 +220,19 @@ def test_only_pytest_keeps_bash_to_the_tests(tmp_path, monkeypatch):
     assert bash("python -m pytest -q; rm -rf ~") == "deny"
     assert bash("python -m pytest -q > out.txt") == "deny"
     assert bash("cd .. && python -m pytest -q") == "deny"
+
+
+def test_issue_leaves_the_workspace_after_planning(tmp_path, monkeypatch):
+    """hide_issue() moves ISSUE.md next to the workspace, where stay_inside() denies it."""
+    monkeypatch.setattr(issuebot, "HOOK_LOG", lambda *args: None)  # keep test output short
+    workspace = tmp_path / "work"
+    workspace.mkdir()
+    (workspace / "ISSUE.md").write_text("# Issue\n", encoding="utf-8")
+    assert issuebot.issue_path(workspace) == workspace / "ISSUE.md"   # before: inside
+    issuebot.hide_issue(workspace)
+    issuebot.hide_issue(workspace)                                    # safe to run twice
+    hidden = issuebot.issue_path(workspace)
+    assert not (workspace / "ISSUE.md").exists() and hidden.exists()
+    # The implementer's file tools can't reach it: it is outside the workspace.
+    data = {"cwd": str(workspace), "tool_name": "Read", "tool_input": {"file_path": str(hidden)}}
+    assert asyncio.run(issuebot.stay_inside(data, None, None))       # a deny answer
