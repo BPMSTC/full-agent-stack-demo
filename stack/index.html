@@ -289,7 +289,8 @@
       <li><a href="#trust"><span class="tocno">7</span><span>Trust boundaries</span></a></li>
       <li><a href="#cost"><span class="tocno">8</span><span>What it costs</span></a></li>
       <li><a href="#choices"><span class="tocno">9</span><span>Choices and alternatives</span></a></li>
-      <li><a href="#glossary"><span class="tocno">10</span><span>Glossary</span></a></li>
+      <li><a href="#units"><span class="tocno">10</span><span>The nine units</span></a></li>
+      <li><a href="#glossary"><span class="tocno">11</span><span>Glossary</span></a></li>
     </ol>
   </nav>
   <div class="opener-title"><div>
@@ -306,7 +307,7 @@
     <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Margaret_Hamilton_-_restoration.jpg/960px-Margaret_Hamilton_-_restoration.jpg" width="960" height="1194"
       alt="A black-and-white photograph from 1969. Software engineer Margaret Hamilton stands beside a stack of printed program listings that is as tall as she is."
       onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'help',textContent:'[Image: Margaret Hamilton beside a stack of Apollo software listings as tall as she is, 1969.]'}))">
-    <figcaption><span class="fignum">Figure 1</span>Margaret Hamilton in 1969 with listings of the software that she and her MIT team wrote for the Apollo missions. Public domain, restored by Adam Cuerden, via <a href="https://commons.wikimedia.org/wiki/File:Margaret_Hamilton_-_restoration.jpg">Wikimedia Commons</a>.</figcaption>
+    <figcaption><span class="fignum">Figure 1</span>Margaret Hamilton in 1969 with listings of the software that she and her MIT team wrote for the Apollo missions. Public domain, restored by Adam Cuerden, via <a href="https://commons.wikimedia.org/wiki/File:Margaret_Hamilton_-_restoration.jpg" target="_blank" rel="noopener">Wikimedia Commons</a>.</figcaption>
   </figure>
   <p>In July 1969, a computer was guiding the Apollo 11 lander down to the Moon, and it was heading for a crater surrounded by boulders. Neil Armstrong took over the steering and flew on to a clearer spot. The computer did not switch off. It kept controlling how fast the lander came down, many small and exact corrections at a time, while a person judged where to land.</p>
   <p>The landing worked because each job went to the part that was good at it. An agent system is divided the same way, except that it has three kinds of worker: code, a model and a person. <strong>Most of the design of an agent is deciding which of the three does each job.</strong></p>
@@ -957,10 +958,26 @@ Stage 4 ROUTER after verify -&gt; review  (verify passed)</pre>
   <p>IssueBot is a mix of the last two. The route is a workflow, fixed in code. Inside the plan, implement and review steps, an agent chooses its own actions. An agent is a poor choice when you have no way to check the result, when a mistake cannot be undone, or when the answer must be the same every time.</p>
 </section>
 
+<section id="units" class="part" aria-labelledby="un-h">
+  <h2 id="un-h"><span class="secno">10</span>The Nine Units</h2>
+  <p>Each unit takes one week and builds part of the system on this page. A unit page has the theory, its connection to earlier weeks, a live demo and an assignment.</p>
+  <div class="tbl-wrap wide" tabindex="0" role="region" aria-label="Table 9"><table class="tbl tbl-wide "><caption><b>Table 9</b>Where to learn each part</caption><thead><tr><th scope="col">Week</th><th scope="col">Unit</th><th scope="col">What it adds to IssueBot</th></tr></thead><tbody>
+<tr><th scope="row">1</th><td><a href="../units/01-agent-stack/index.html">The agent stack, and why the model is not the agent</a></td><td>A model with a few tools, in a small loop</td></tr>
+<tr><th scope="row">2</th><td><a href="../units/02-prompt-context/index.html">Prompt and context</a></td><td>What the model reads on each call</td></tr>
+<tr><th scope="row">3</th><td><a href="../units/03-harness/index.html">Harness</a></td><td>Tools, walls, sensors, saved state and traces</td></tr>
+<tr><th scope="row">4</th><td><a href="../units/04-loop/index.html">Loop</a></td><td>Checks, feedback and stop rules</td></tr>
+<tr><th scope="row">5</th><td><a href="../units/05-graph/index.html">Graph</a></td><td>Steps, routers and the human gate</td></tr>
+<tr><th scope="row">6</th><td><a href="../units/06-build-along/index.html">The build-along</a></td><td>All the layers in one program, on the Claude Agent SDK</td></tr>
+<tr><th scope="row">7</th><td><a href="../units/07-which-layer/index.html">Which layer is broken?</a></td><td>A method for finding the layer at fault</td></tr>
+<tr><th scope="row">8</th><td><a href="../units/08-security-money/index.html">Security and money</a></td><td>Protection from planted instructions, and the cost of a finished task</td></tr>
+<tr><th scope="row">9</th><td><a href="../units/09-evals-ship/index.html">Evals and shipping</a></td><td>Proof that the whole system works, and a checklist before release</td></tr>
+</tbody></table></div>
+</section>
+
 <section id="glossary" class="part" aria-labelledby="gl-h">
-  <h2 id="gl-h"><span class="secno">10</span>Glossary</h2>
+  <h2 id="gl-h"><span class="secno">11</span>Glossary</h2>
   <p>The field is young and its vocabulary is still settling. The last column shows which words you can expect other developers to know and which belong mainly to this course or its source article.</p>
-  <div class="tbl-wrap wide" tabindex="0" role="region" aria-label="Table 9"><table class="tbl tbl-wide gloss-tbl"><caption><b>Table 9</b>Terms used on this page</caption><thead><tr><th scope="col">Term</th><th scope="col">Meaning</th><th scope="col">Whose word is it?</th></tr></thead><tbody>
+  <div class="tbl-wrap wide" tabindex="0" role="region" aria-label="Table 10"><table class="tbl tbl-wide gloss-tbl"><caption><b>Table 10</b>Terms used on this page</caption><thead><tr><th scope="col">Term</th><th scope="col">Meaning</th><th scope="col">Whose word is it?</th></tr></thead><tbody>
 <tr><th scope="row">Agent</th><td>A model that uses tools in a loop to reach a goal, together with the code around it</td><td>Standard</td></tr>
 <tr><th scope="row">Agent loop</th><td>The cycle of asking for a tool, running it and reading the result</td><td>Standard</td></tr>
 <tr><th scope="row">Context</th><td>Everything the model can see on one call. The most it can hold is its context window</td><td>Standard</td></tr>
@@ -1005,16 +1022,16 @@ Stage 4 ROUTER after verify -&gt; review  (verify passed)</pre>
 
 <section aria-labelledby="more-h"><h2 id="more-h">For More Information</h2>
   <ul class="reading">
-    <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic: Building effective agents</a><span class="desc">The difference between a workflow and an agent, and why to start with the simpler one.</span></li>
-    <li><a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">Claude Agent SDK: How the agent loop works</a><span class="desc">The official description of the loop IssueBot runs on: turns, tools, hooks, and limits on turns and spending.</span></li>
-    <li><a href="https://platform.claude.com/docs/en/about-claude/glossary">Anthropic: Glossary</a><span class="desc">Short definitions of tokens, temperature and context window. The temperature entry explains why results can vary.</span></li>
-    <li><a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">Simon Willison: The lethal trifecta for AI agents</a><span class="desc">The post that named the three abilities you should not combine in one agent.</span></li>
-    <li><a href="https://www.nasa.gov/history/alsj/a11/a11.landing.html">NASA: Apollo 11 Lunar Surface Journal, the first landing</a><span class="desc">The landing, second by second, with notes on what the computer controlled and what Armstrong did.</span></li>
+    <li><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener">Anthropic: Building effective agents</a><span class="desc">The difference between a workflow and an agent, and why to start with the simpler one.</span></li>
+    <li><a href="https://code.claude.com/docs/en/agent-sdk/agent-loop" target="_blank" rel="noopener">Claude Agent SDK: How the agent loop works</a><span class="desc">The official description of the loop IssueBot runs on: turns, tools, hooks, and limits on turns and spending.</span></li>
+    <li><a href="https://platform.claude.com/docs/en/about-claude/glossary" target="_blank" rel="noopener">Anthropic: Glossary</a><span class="desc">Short definitions of tokens, temperature and context window. The temperature entry explains why results can vary.</span></li>
+    <li><a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/" target="_blank" rel="noopener">Simon Willison: The lethal trifecta for AI agents</a><span class="desc">The post that named the three abilities you should not combine in one agent.</span></li>
+    <li><a href="https://www.nasa.gov/history/alsj/a11/a11.landing.html" target="_blank" rel="noopener">NASA: Apollo 11 Lunar Surface Journal, the first landing</a><span class="desc">The landing, second by second, with notes on what the computer controlled and what Armstrong did.</span></li>
   </ul>
 </section>
 </main>
 <footer>
-  Mid-State Technical College · The Full Agent Stack · Companion page. Course structure based on seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack in One Course" (<a href="https://x.com/seeconvm/status/2120230075496853684">Nov 10, 2026</a>). Explanations, examples and code are original to this course. Prices and product features checked December 28, 2026.
+  Mid-State Technical College · The Full Agent Stack · Companion page. Course structure based on seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack in One Course" (<a href="https://x.com/seeconvm/status/2120230075496853684" target="_blank" rel="noopener">Nov 10, 2026</a>). Explanations, examples and code are original to this course. Prices and product features checked December 28, 2026.
 </footer>
 
 </div><!-- /.page -->
