@@ -281,6 +281,7 @@
     <div>
       <h1>Which Layer Is Broken? Debugging an Agent by Layer</h1>
       <p class="meta">Unit 7 of 9 · Week 7 · The Full Agent Stack</p>
+      <nav class="unit-nav" aria-label="Course pages" style="margin-top:.6rem;font-size:.9rem;line-height:1.6;display:flex;flex-wrap:wrap;gap:.25rem 1.25rem"><span><a href="../06-build-along/index.html">&larr; Unit 6: The Build-Along: IssueBot from Issue to Pull Request</a></span><span><a href="../../stack/index.html">Inside the Agent Stack</a></span><span><a href="../08-security-money/index.html">Unit 8: Security and Money: The Lethal Trifecta and Cost per Finished Task &rarr;</a></span></nav>
     </div>
   </div>
   <p class="standfirst">Last week you built IssueBot and watched it work. This week you watch it fail, on purpose, in six different ways. You'll learn a five-part method for finding what broke: read the symptom from the evidence, name the layer whose job it was to stop it, check the outer layers first, fix that layer with a check the model can't skip, and run the same case again to prove the fix. By Friday you'll have diagnosed and fixed a failure the class code gets wrong.</p>
@@ -296,7 +297,7 @@
          alt="A page from a 1947 computer log book. Handwritten entries list times and test results. In the middle, a real moth is taped to the page, and the note beside it reads: First actual case of bug being found."
          loading="lazy"
          onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'help',textContent:'[Image: the Harvard Mark II log book page from September 9, 1947, with a moth taped to it.]'}))">
-    <figcaption><span class="fignum">Figure 7.1</span>The Harvard Mark II log book, September 9, 1947. The moth is still taped to the page, next to the place it was found. U.S. Naval History and Heritage Command photo NH 96566-KN; public domain, via <a href="https://commons.wikimedia.org/wiki/File:H96566k.jpg">Wikimedia Commons</a>.</figcaption>
+    <figcaption><span class="fignum">Figure 7.1</span>The Harvard Mark II log book, September 9, 1947. The moth is still taped to the page, next to the place it was found. U.S. Naval History and Heritage Command photo NH 96566-KN; public domain, via <a href="https://commons.wikimedia.org/wiki/File:H96566k.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>.</figcaption>
   </figure>
   <p>On September 9, 1947, the team running the Harvard Mark II computer found the cause of a fault: a moth caught in a relay. They taped it into the log book with the note "First actual case of bug being found" (Figure 7.1). The word "bug" was already engineering slang, so the joke was that this one was a real insect. Look at what else is on the page. The log says where the moth was, <em>Relay #70, Panel F</em>, and what the machine did before and after. That page is evidence, written at the time, with a location.</p>
   <p>Debugging an agent needs the same two things: evidence you can point at, and a place to look. The agent's own words ("Fixed!") are not evidence. A trace line, a file in the diff, a test result are. And the place to look is one of the five layers you have built since Unit 1. <strong>This unit is about finding the layer that broke before you change anything, and proving the fix with the same case that failed.</strong></p>
@@ -834,7 +835,7 @@ def compare(before, after):
   <aside class="callout callout-info" aria-label="Whose method this is">
     <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
     <p class="callout-label">Whose method this is</p>
-    <p>The symptom table, the "outer layers first" rule, the seven questions and the twenty-failure catalog are the source article's. The layer names follow its five-layer stack, which Unit 1 called a map, not a law: Anthropic, OpenAI and LangChain describe the loop as part of the harness, so in their words most of this week's symptoms are harness symptoms. The method underneath is older and widely shared. Anthropic's guide <a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a> tells builders to read the agent's transcripts and give it ground truth from the environment (test results, tool output) at each step. Site reliability teams write blameless postmortems that name the cause and the check that will catch it next time. And "write a test that reproduces the bug before you fix it" is the same idea as Part 5's replay.</p>
+    <p>The symptom table, the "outer layers first" rule, the seven questions and the twenty-failure catalog are the source article's. The layer names follow its five-layer stack, which Unit 1 called a map, not a law: Anthropic, OpenAI and LangChain describe the loop as part of the harness, so in their words most of this week's symptoms are harness symptoms. The method underneath is older and widely shared. Anthropic's guide <a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener noreferrer">Building effective agents</a> tells builders to read the agent's transcripts and give it ground truth from the environment (test results, tool output) at each step. Site reliability teams write blameless postmortems that name the cause and the check that will catch it next time. And "write a test that reproduces the bug before you fix it" is the same idea as Part 5's replay.</p>
   </aside>
 
   <h3>Model Work and Code Work in Debugging</h3>
@@ -1011,11 +1012,11 @@ evidence = collect(workspace, state)                          # files on disk, n
 <section aria-labelledby="more-h">
   <h2 id="more-h">For More Information</h2>
   <ul class="reading">
-    <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Building effective agents</a><span class="desc">Anthropic's guide to agent patterns. Its advice to read your agent's transcripts and give it ground truth from the environment at every step is Part 1 of this unit's method.</span></li>
-    <li><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Effective harnesses for long-running agents</a><span class="desc">Anthropic's engineering post on the failures long agent runs hit (declaring victory early, losing track between sessions) and the harness changes that fixed them.</span></li>
-    <li><a href="https://code.claude.com/docs/en/agent-sdk/hooks">Intercept and control agent behavior with hooks</a><span class="desc">The Agent SDK page for the Stop and PreToolUse hooks that most of this week's fixes turn back on.</span></li>
-    <li><a href="https://sre.google/sre-book/postmortem-culture/">Postmortem Culture: Learning from Failure</a><span class="desc">A chapter of Google's Site Reliability Engineering book on writing up failures without blame, naming the cause and the action that prevents a repeat. Your Unit 7 report is a small one.</span></li>
-    <li><a href="https://git-scm.com/docs/git-bisect">git bisect documentation</a><span class="desc">Git's tool for finding the commit that introduced a bug by binary search. The same "one change at a time, then test" idea as turning HARNESS switches on one by one.</span></li>
+    <li><a href="https://www.anthropic.com/engineering/building-effective-agents" target="_blank" rel="noopener noreferrer">Building effective agents</a><span class="desc">Anthropic's guide to agent patterns. Its advice to read your agent's transcripts and give it ground truth from the environment at every step is Part 1 of this unit's method.</span></li>
+    <li><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents" target="_blank" rel="noopener noreferrer">Effective harnesses for long-running agents</a><span class="desc">Anthropic's engineering post on the failures long agent runs hit (declaring victory early, losing track between sessions) and the harness changes that fixed them.</span></li>
+    <li><a href="https://code.claude.com/docs/en/agent-sdk/hooks" target="_blank" rel="noopener noreferrer">Intercept and control agent behavior with hooks</a><span class="desc">The Agent SDK page for the Stop and PreToolUse hooks that most of this week's fixes turn back on.</span></li>
+    <li><a href="https://sre.google/sre-book/postmortem-culture/" target="_blank" rel="noopener noreferrer">Postmortem Culture: Learning from Failure</a><span class="desc">A chapter of Google's Site Reliability Engineering book on writing up failures without blame, naming the cause and the action that prevents a repeat. Your Unit 7 report is a small one.</span></li>
+    <li><a href="https://git-scm.com/docs/git-bisect" target="_blank" rel="noopener noreferrer">git bisect documentation</a><span class="desc">Git's tool for finding the commit that introduced a bug by binary search. The same "one change at a time, then test" idea as turning HARNESS switches on one by one.</span></li>
   </ul>
 </section>
 
@@ -1040,7 +1041,7 @@ const T = {
 "~--- step: plan ------------------------------------------------------",
 "~  tool: Read ISSUE.md",
 "~  tool: Write contract-current.json",
-"+Stage 1 CONTRACT: OK  files=['cart.py', 'test_issue5.py']  done_when=4 items",
+"+Stage 1 CONTRACT: OK  files_to_change=['cart.py']  test_first=test_issue5.py  done_when=4 items",
 " ",
 "~--- step: implement -------------------------------------------------",
 "~  tool: Write test_issue5.py",
@@ -1194,7 +1195,7 @@ const T = {
 "~--- step: plan ------------------------------------------------------",
 "~  tool: Read ISSUE.md",
 "~  tool: Write contract-current.json",
-"+Stage 1 CONTRACT: OK  files=['cart.py', 'test_issue5.py']  done_when=4 items",
+"+Stage 1 CONTRACT: OK  files_to_change=['cart.py']  test_first=test_issue5.py  done_when=4 items",
 " ",
 "~--- step: implement -------------------------------------------------",
 "~(... 20 more lines of IssueBot's output, as in the run above it ...)",

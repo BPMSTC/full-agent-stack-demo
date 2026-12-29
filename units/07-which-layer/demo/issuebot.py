@@ -20,6 +20,7 @@ is in layers.py.
 # --- Imports ----------------------------------------------------------------
 import difflib          # build a unified diff (the reviewer reads it)
 import json             # read and write the contract, state and trace files
+import re               # match the one shell command the implementer may run
 import shutil           # copy a folder (for the test-first proof)
 import tempfile         # a throwaway folder for the test-first proof
 from datetime import datetime, timezone  # time stamps for trace lines
@@ -148,6 +149,7 @@ def plan_options(workspace):
         setting_sources=["project"],         # load the workspace's CLAUDE.md and .claude/settings.json
         allowed_tools=["Read", "Glob", "Grep", "Write"],  # tools that run without asking
         permission_mode="dontAsk",           # any tool NOT allowed is denied (nobody is there to ask)
+        disallowed_tools=["Bash"],           # not even the read-only shell commands Claude Code allows by default
         max_turns=8,                         # LOOP stop rule: at most 8 model turns
         max_budget_usd=0.50,                 # LOOP stop rule: stop if this run passes 50 cents
         hooks={"PreToolUse": [HookMatcher(matcher="Write|Edit", hooks=[only_the_contract])]},
@@ -188,7 +190,7 @@ def check_contract(workspace):
         problems.append("done_when is empty: copy the issue's acceptance criteria")
     # Unit 7's added check (PROMPT layer): every acceptance criterion must be in done_when.
     elif HARNESS.contract_matches_issue:
-        criteria = issue_criteria(Path(workspace) / "ISSUE.md")
+        criteria = issue_criteria(issue_path(workspace))
         if len(contract["done_when"]) < len(criteria):
             problems.append(f"done_when has {len(contract['done_when'])} items; the issue has "
                             f"{len(criteria)} acceptance criteria")
@@ -277,6 +279,7 @@ async def require_green(input_data, tool_use_id, context):
 
 # The tools the implementer may use without asking. Bash only for pytest:
 # "Bash(python -m pytest *)" is a permission rule that matches that command.
+# The only_pytest() hook below makes that limit hold (see the note above it).
 IMPLEMENT_TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Bash(python -m pytest *)"]
 
 # Where IssueBot keeps its state and its trace lines.
@@ -325,6 +328,66 @@ async def protect_tests(input_data, tool_use_id, context):
     if Path(rel).name.startswith("test_") and (Path(SAMPLE_PROJECT) / rel).exists():
         return _deny(f"Blocked: {rel} is an existing test. Add a new test file instead.")
     return {}
+
+
+# Claude Code runs a built-in set of read-only shell commands (cat, ls, cd,
+# grep and more) WITHOUT asking, even in dontAsk mode, so the allow list alone
+# does not keep Bash to pytest. "cat .env" counts as read-only too, and the
+# Read(./.env) deny rule only covers the file tools. This hook closes the gap.
+# Characters that join or redirect shell commands. None may appear in pytest's arguments.
+SHELL_JOINERS = re.compile(r"[;&|<>`$()\n]")
+# An optional "cd <folder> &&" in front: models often add it on their own.
+CD_PREFIX = re.compile(r'^cd\s+("[^"]+"|\'[^\']+\'|\S+)\s*&&\s*')
+
+
+async def only_pytest(input_data, tool_use_id, context):
+    """PreToolUse wall: Bash may run "python -m pytest ..." and nothing else.
+
+    WALL, CODE WORK: one right answer per command. A leading "cd" into the
+    workspace itself is allowed, because models add it out of habit. After
+    that, the command must start with "python -m pytest" and contain no
+    character that could join on a second command or a redirect.
+    """
+    command = input_data["tool_input"].get("command", "").strip()
+    cwd = Path(input_data["cwd"]).resolve()
+    match = CD_PREFIX.match(command)
+    if match:                                          # strip "cd <folder> &&" if it goes nowhere new
+        folder = match.group(1).strip("\"'")
+        target = Path(folder) if Path(folder).is_absolute() else cwd / folder
+        if target.resolve() != cwd:
+            return _deny("Blocked: cd may only name the workspace you are already in.")
+        command = command[match.end():]
+    if not (command == "python -m pytest" or command.startswith("python -m pytest ")):
+        return _deny("Blocked: Bash may only run python -m pytest. Use Read, Glob and Grep to look at files.")
+    if SHELL_JOINERS.search(command):
+        return _deny("Blocked: run python -m pytest on its own, with nothing chained or redirected.")
+    return {}
+
+
+# --- Cut the untrusted text off from the steps that have tools ----------------
+# Only the planner reads the stranger's issue. Once its contract passes the
+# checks, IssueBot moves ISSUE.md OUT of the workspace, so the implementer and
+# the reviewer have no file to open: stay_inside() denies any path outside the
+# workspace, and only_pytest() denies "cat". The contract is all they get.
+
+def hidden_issue_path(workspace):
+    """Where ISSUE.md goes after the plan step: a folder next to the workspace, not inside it."""
+    return Path(str(workspace) + "-issue") / "ISSUE.md"
+
+
+def hide_issue(workspace):
+    """Move ISSUE.md out of the workspace (CODE WORK). Safe to run twice."""
+    inside = Path(workspace) / "ISSUE.md"
+    if inside.exists():
+        hidden = hidden_issue_path(workspace)
+        hidden.parent.mkdir(exist_ok=True)       # the folder next to the workspace
+        inside.replace(hidden)                   # move the file (replaces an old copy)
+
+
+def issue_path(workspace):
+    """Where the issue is now: in the workspace before the plan step, next to it after."""
+    inside = Path(workspace) / "ISSUE.md"
+    return inside if inside.exists() else hidden_issue_path(workspace)
 
 
 def new_state():
@@ -413,7 +476,7 @@ def implement_options(workspace):
         cwd=str(workspace),
         model=MODEL,
         system_prompt=role_prompt(IMPLEMENT_ROLE),
-        setting_sources=["project"],      # CLAUDE.md map + .claude/settings.json allow/deny lists
+        setting_sources=["project"],      # CLAUDE.md map + .claude/settings.json deny list
         allowed_tools=IMPLEMENT_TOOLS,
         permission_mode="dontAsk",        # anything not on the list is denied
         max_turns=25,                     # LOOP stop rule for one run
@@ -425,7 +488,8 @@ def implement_options(workspace):
 def implement_hooks():
     """The implementer's hooks, with the ones HARNESS switched off left out."""
     # Walls run BEFORE a tool call (they can deny it).
-    pre = [HookMatcher(matcher="Read|Edit|Write|Glob|Grep", hooks=[stay_inside])]
+    pre = [HookMatcher(matcher="Read|Edit|Write|Glob|Grep", hooks=[stay_inside]),
+           HookMatcher(matcher="Bash", hooks=[only_pytest])]
     if HARNESS.protect_tests:
         pre.append(HookMatcher(matcher="Edit|Write", hooks=[protect_tests]))
     hooks = {"PreToolUse": pre,
@@ -659,7 +723,9 @@ def run_graph(workspace, runner=common.run_agent, ask=input, say=print, resume=F
             else:
                 state.update(next="implement",
                              files=contract["files_to_change"] + [contract["test_first"]])
-                say(f"Stage 1 CONTRACT: OK  files={state['files']}  done_when={len(contract['done_when'])} items")
+                hide_issue(workspace)   # CODE WORK: the stranger's text leaves the workspace
+                say(f"Stage 1 CONTRACT: OK  files_to_change={contract['files_to_change']}  "
+                    f"test_first={contract['test_first']}  done_when={len(contract['done_when'])} items")
                 trace(workspace, "plan", run, passed=True)
         elif step == "implement":
             run = runner(implement_task(state), implement_options(workspace), say=say)  # MODEL WORK

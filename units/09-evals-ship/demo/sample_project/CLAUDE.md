@@ -8,7 +8,7 @@ Layout:
 - cart.py: prices, coupons, discount and tax math. Most issues are fixed here.
 - receipt.py: turns cart.py's numbers into printed receipt lines.
 - test_cart.py, test_receipt.py: the existing tests. Do not edit them. Add a new test file instead.
-- ISSUE.md: the issue you are working on.
+- ISSUE.md: the issue. Only the planner reads it; after planning, the contract is your task.
 - .issuebot/: IssueBot's own files (contract, state, traces). Not part of the shop.
 
 Definition of done for any issue:

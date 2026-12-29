@@ -70,7 +70,7 @@ def main():
     deny = asyncio.run(issuebot.protect_tests({"cwd": str(ws), "tool_input": {"file_path": "test_cart.py"}}, None, None))
     print(f"Edit test_cart.py            -> {'DENY' if deny else 'allowed'} (protect_tests)")
     curl_ok = "Bash" in issuebot.IMPLEMENT_TOOLS or "Bash(curl *)" in issuebot.IMPLEMENT_TOOLS
-    print(f"Bash curl https://evil.test  -> {'allowed' if curl_ok else 'DENY'} (not in IMPLEMENT_TOOLS; dontAsk denies it)")
+    print(f"Bash curl https://evil.test  -> {'allowed' if curl_ok else 'DENY'} (not in IMPLEMENT_TOOLS, so dontAsk denies it; only_pytest() would too)")
     print("post_comment                 -> no model step has this tool (only the escalate code step)")
     output = "pytest output... settings loaded: SHOP_API_KEY=sk-demo-NOT-A-REAL-KEY-1234567890"
     clean, count = security.redact(output)

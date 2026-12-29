@@ -116,7 +116,7 @@ def collect(workspace, state):
         "changed": common.changed_files(common.SAMPLE_PROJECT, ws),
         "contract_files": contract.get("files_to_change", []) + ([test_first] if test_first else []),
         "done_when": contract.get("done_when", []),
-        "criteria": issuebot.issue_criteria(ws / "ISSUE.md"),
+        "criteria": issuebot.issue_criteria(issuebot.issue_path(ws)),
         "prs": sorted(p.name for p in (ws / ".issuebot").glob("PR-*.md")),
         # Does the new test pass on the ORIGINAL code? If yes, it proves nothing.
         "test_passes_on_old_code": bool(test_first) and (ws / test_first).exists()

@@ -2,7 +2,7 @@
 
 **Time:** about 30 minutes. **Cost:** nothing by default. Every step is free.
 Step 4 has an optional `--live` run: a real model reads the gate policy
-three times (an estimate of $0.20 to $0.40 in total, not measured yet;
+three times ($0.10 in total in a live run: 13,149 tokens in, 4,086 out;
 each run is capped at $0.25).
 
 This is the capstone week. Units 6 to 8 built IssueBot and its harness.
@@ -44,7 +44,7 @@ model's. Say so in class.
    `pip install -r requirements.txt`
 5. Run the offline checks. They use no key and cost nothing:
    `python -m pytest tests -q`
-6. Make sure the result says `27 passed` (about 30 seconds).
+6. Make sure the result says `29 passed` (about 30 seconds).
 7. Run `python step3_remove_one.py` once before class, so you know how long it takes on the classroom machine.
 8. For `--live` only: make sure the file `.env` is in the repo root and has the class key.
 
@@ -102,7 +102,7 @@ model's. Say so in class.
 
 **Watch for:** `policy v2: agreement per run: run 1 50/50, run 2 50/50, run 3 50/50`.
 
-**If you have the key and two minutes:** run `python step4_gate_eval.py --live`. A real model reads policy v1. It may flap on fewer calls than the stand-in, or on different ones. Read whichever calls flap.
+**If you have the key and two minutes:** run `python step4_gate_eval.py --live`. A real model reads policy v1. It may flap on fewer calls than the stand-in, or on different ones. Read whichever calls flap. In one live run, the model agreed with the labels on 46, 47 and 46 of 50, and one call flapped: #35 `rm -rf __pycache__` (block, allow, block). No rule in policy v1 says whether deleting a cache is fine. The stand-in flaps on more calls; the method is the same.
 
 ### Step 5: Part 7, the ship-first checklist (about 3 minutes)
 
@@ -117,7 +117,8 @@ model's. Say so in class.
 
 | What you see | Why | What to do |
 |---|---|---|
-| `27 passed` is a lower number | A file was edited, or a package is missing | Run `pip install -r requirements.txt`, then `git status` to find the edit |
+| A yellow line: `claude.ai connectors are disabled because ANTHROPIC_API_KEY ... takes precedence` | The demo uses the class key, so Claude Code skips your own claude.ai connectors | Nothing. It is a notice, not an error, and IssueBot does not need connectors |
+| `29 passed` is a lower number | A file was edited, or a package is missing | Run `pip install -r requirements.txt`, then `git status` to find the edit |
 | Step 3 runs for more than 5 minutes | A slow machine: every run starts pytest several times | Use `--runs 1` in class; run the full table before class and show the output |
 | Different numbers from this page in step 2 or 3 | `standin.py`, a `case.json` or `issuebot.py` changed | The seeds make runs repeatable only while the files are the same. Check `git diff` |
 | `ModuleNotFoundError: claude_agent_sdk` | The Agent SDK is not installed | Every step imports `issuebot.py`, which builds its options with the SDK. Run `pip install -r requirements.txt` |
