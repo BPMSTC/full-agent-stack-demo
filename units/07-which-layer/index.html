@@ -293,11 +293,11 @@
 <section aria-labelledby="hook-h">
   <h2 id="hook-h">Relay #70, Panel F</h2>
   <figure class="marginfig">
-    <img src="https://upload.wikimedia.org/wikipedia/commons/8/8a/H96566k.jpg"
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/e7/First_Computer_Bug%2C_1947.jpg/960px-First_Computer_Bug%2C_1947.jpg"
          alt="A page from a 1947 computer log book. Handwritten entries list times and test results. In the middle, a real moth is taped to the page, and the note beside it reads: First actual case of bug being found."
          loading="lazy"
          onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'help',textContent:'[Image: the Harvard Mark II log book page from September 9, 1947, with a moth taped to it.]'}))">
-    <figcaption><span class="fignum">Figure 7.1</span>The Harvard Mark II log book, September 9, 1947. The moth is still taped to the page, next to the place it was found. U.S. Naval History and Heritage Command photo NH 96566-KN; public domain, via <a href="https://commons.wikimedia.org/wiki/File:H96566k.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>.</figcaption>
+    <figcaption><span class="fignum">Figure 7.1</span>The Harvard Mark II log book, September 9, 1947. The moth is still taped to the page, next to the place it was found. U.S. Naval History and Heritage Command photo NH 96566-KN; public domain, via <a href="https://commons.wikimedia.org/wiki/File:First_Computer_Bug,_1947.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>.</figcaption>
   </figure>
   <p>On September 9, 1947, the team running the Harvard Mark II computer found the cause of a fault: a moth caught in a relay. They taped it into the log book with the note "First actual case of bug being found" (Figure 7.1). The word "bug" was already engineering slang, so the joke was that this one was a real insect. Look at what else is on the page. The log says where the moth was, <em>Relay #70, Panel F</em>, and what the machine did before and after. That page is evidence, written at the time, with a location.</p>
   <p>Debugging an agent needs the same two things: evidence you can point at, and a place to look. The agent's own words ("Fixed!") are not evidence. A trace line, a file in the diff, a test result are. And the place to look is one of the five layers you have built since Unit 1. <strong>This unit is about finding the layer that broke before you change anything, and proving the fix with the same case that failed.</strong></p>
