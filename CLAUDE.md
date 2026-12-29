@@ -6,9 +6,9 @@ A course module that teaches software developer students at Mid-State Technical
 College how a working AI agent system is built, layer by layer:
 **prompt → context → harness → loop → graph**.
 
-The guide for the course is one source article, saved in `source/article/`:
+The guide for the course is one source article (not kept in this repo):
 seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack in
-One Course", X, Nov 10, 2026. Each course unit maps to one section of that article.
+One Course", X, Nov 10, 2026, https://x.com/seeconvm/status/2120230075496853684. Each course unit maps to one section of that article.
 
 The instructor is Brent. Students are the audience for everything under `units/`.
 Never name Brent (or anyone) in student-facing files, demo files or code: say
@@ -16,13 +16,12 @@ Never name Brent (or anyone) in student-facing files, demo files or code: say
 
 ## Source material rules
 
-- `source/article/` is reference material. Do not edit it. Read
-  `source/article/README.md` first for the outline map and known capture gaps.
+- This repo is public. Never add the article's text or images to it. The README
+  credits the author and links to the original post.
 - The article is someone else's work. Write our own explanations, examples and
   code. Do not paste long passages from it into student materials. Short quotes
   are fine with credit to the author.
-- The article's diagrams in `source/article/images/` are for instructor
-  reference. Make our own visuals for student-facing pages unless Brent says otherwise.
+- Do not reuse the article's diagrams. Make our own visuals for student-facing pages.
 - Prices, model names and product features in the article change fast. Check
   current facts on the web before you put them in a unit.
 
@@ -121,7 +120,6 @@ docs/IMPECCABLE.md     how the course uses Paul Bakaus's Impeccable design toolk
 PRODUCT.md             Impeccable product record (who the pages are for, constraints)
 DESIGN.md              Impeccable design system for the pages ("The Annotated Textbook")
 tools/build_site.py    builds the public website (GitHub Pages) from the pages only
-source/article/        reference article (read-only)
 stack/index.html       companion site: the finished stack, component by component (reading only)
 units/
   NN-topic/
@@ -160,8 +158,10 @@ for how pages look. Unit 1 is its reference build.
 - 2026-12-07: Design direction is "The Annotated Textbook" (not The Line Map
   or The Patent Plate). Pages drop the Tailwind CDN for scoped CSS.
 - 2026-12-29: The site is public on GitHub Pages. `tools/build_site.py` publishes only
-  `stack/index.html` (as the front page) and `units/*/index.html`. Never publish
-  `source/article/`, demo files or notes. Everything in a page's HTML is public, comments too.
+  `stack/index.html` (as the front page) and `units/*/index.html`. The site never
+  includes demo files or notes. Everything in a page's HTML is public, comments too.
+- 2026-12-29: The repo goes public so GitHub Pages can run. The source article's folder was
+  removed from the current files (it stays in the Git history), and the README credits the author.
 
 ## Open decisions
 
