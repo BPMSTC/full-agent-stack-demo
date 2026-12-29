@@ -6,4 +6,6 @@ in `../evals/`: each case puts one bug back in to make its own repo.
 The demo scripts never edit this folder. Each eval run copies the case's
 repo to a workspace outside the repo, and IssueBot works on the copy.
 `CLAUDE.md` is the map the agent reads; `.claude/settings.json` holds the
-permission rules (allow and deny lists) that Claude Code loads.
+deny list, which Claude Code always applies. The allow list is in code
+(`allowed_tools` in `issuebot.py`): Claude Code ignores a project's own allow
+list until a person trusts the folder.

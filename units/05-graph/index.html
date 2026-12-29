@@ -274,6 +274,7 @@
     <div>
       <h1>The Graph: The Route the Work Follows</h1>
       <p class="meta">Unit 5 of 9 · Week 5 · The Full Agent Stack</p>
+      <nav class="unit-nav" aria-label="Course pages" style="margin-top:.6rem;font-size:.9rem;line-height:1.6;display:flex;flex-wrap:wrap;gap:.25rem 1.25rem"><span><a href="../04-loop/index.html">&larr; Unit 4: Loop: The Time the Agent Keeps Trying</a></span><span><a href="../../stack/index.html">Inside the Agent Stack</a></span><span><a href="../06-build-along/index.html">Unit 6: The Build-Along: IssueBot from Issue to Pull Request &rarr;</a></span></nav>
     </div>
   </div>
   <p class="standfirst">Last week's loop makes one piece of work right. This week you'll learn the graph: the code that decides which pieces of work exist, which ones wait for which, which ones run at the same time, and where a person has to say yes. By Friday you'll have watched IssueBot split one ticket into a fix, an audit and a docs line, run them in parallel, stop at a gate and pick up again without redoing any work.</p>
@@ -289,7 +290,7 @@
          alt="A 17th-century engraved map of the city of Königsberg. The river Pregel splits around a central island, and seven bridges connect the island and the river banks."
          loading="lazy" width="628" height="437"
          onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'help',textContent:'[Image: a 1652 engraved map of Königsberg, with the river, its islands and seven bridges.]'}))">
-    <figcaption><span class="fignum">Figure 5.1</span>Königsberg in 1652, engraved by the heirs of Matthäus Merian. The river splits the city into four pieces of land joined by seven bridges. Public domain, via <a href="https://commons.wikimedia.org/wiki/File:Image-Koenigsberg,_Map_by_Merian-Erben_1652.jpg">Wikimedia Commons</a>.</figcaption>
+    <figcaption><span class="fignum">Figure 5.1</span>Königsberg in 1652, engraved by the heirs of Matthäus Merian. The river splits the city into four pieces of land joined by seven bridges. Public domain, via <a href="https://commons.wikimedia.org/wiki/File:Image-Koenigsberg,_Map_by_Merian-Erben_1652.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>.</figcaption>
   </figure>
   <p>In 1736 the people of Königsberg (Figure 5.1) had a puzzle: can you walk through the city and cross each of its seven bridges exactly once? The mathematician Leonhard Euler answered it by throwing away almost everything on the map. The streets, the distances and the buildings did not matter. Only two things did: the pieces of land, and which bridges connect which pieces. A drawing made of those two things is called a <dfn class="g-graph">graph</dfn>, and Euler's answer is where the mathematics of graphs begins.</p>
   <p>An agent system needs the same drawing. Issue #3 in this week's demo asks for three different jobs: fix a coupon bug, check whether the shipping code has the same mistake, and add a line to the changelog. Some of those jobs need each other's output, and some don't. One of them changes how the shop charges money, so a person should see it before it ships. <strong>This unit is about drawing that route in code, so it runs the same way every time.</strong></p>
@@ -389,7 +390,7 @@
   <aside class="callout callout-info" aria-label="How others name this layer">
     <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
     <p class="callout-label">How others name this layer</p>
-    <p>The source article makes the graph its own layer, the outermost of five. Anthropic's guide <a href="https://www.anthropic.com/research/building-effective-agents">"Building effective agents"</a> describes the same thing as the difference between a <em>workflow</em>, where models and tools follow paths written in code, and an <em>agent</em>, where the model directs its own steps. LangGraph, a popular library for this layer, is named after it. The words differ; the idea is the same: decide in code which steps exist and how they connect.</p>
+    <p>The source article makes the graph its own layer, the outermost of five. Anthropic's guide <a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener noreferrer">"Building effective agents"</a> describes the same thing as the difference between a <em>workflow</em>, where models and tools follow paths written in code, and an <em>agent</em>, where the model directs its own steps. LangGraph, a popular library for this layer, is named after it. The words differ; the idea is the same: decide in code which steps exist and how they connect.</p>
   </aside>
 
   <h3>Part 1: Node</h3>
@@ -730,7 +731,7 @@
       </tbody>
     </table>
   </div>
-  <p>Anthropic names one more pattern, <dfn>orchestrator-workers</dfn>: a fan-out where a model decides the branches at run time instead of code. The scope node is close to that: it decides <em>whether</em> there is a fix, an audit and a docs line, but the branches themselves are fixed in code. Source: Anthropic, <a href="https://www.anthropic.com/research/building-effective-agents">"Building effective agents"</a>, checked December 8, 2026.</p>
+  <p>Anthropic names one more pattern, <dfn>orchestrator-workers</dfn>: a fan-out where a model decides the branches at run time instead of code. The scope node is close to that: it decides <em>whether</em> there is a fix, an audit and a docs line, but the branches themselves are fixed in code. Source: Anthropic, <a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener noreferrer">"Building effective agents"</a>, checked December 8, 2026.</p>
 
   <h3>Every Fan-Out Needs a Join Rule</h3>
   <p>A <dfn>join rule</dfn> decides when the branches of a fan-out count as done together. Fan-out is the easy half. The join is where systems break: three branches go out, one passes, one fails, one times out. Decide what that means before it happens. There are four common rules (Figure 5.9). IssueBot uses ALL, because a pull request needs the fix, the audit and the docs line. In JavaScript, <code>Promise.all</code> is the ALL rule (it fails on the first failure) and <code>Promise.allSettled</code> is the SETTLED rule (it hands you every result and lets you decide).</p>
@@ -843,8 +844,8 @@
     <svg class="ic" aria-hidden="true"><use href="#i-question"/></svg>
     <p class="callout-label">An open debate: when do many agents pay off?</p>
     <p>A <dfn>multi-agent system</dfn> is a graph whose nodes are whole agents, often a lead agent that hands parts of a task to helper agents running in parallel. Experts disagree about when it is worth it.</p>
-    <p><strong>For:</strong> Anthropic reported in June 2025 that its multi-agent research system beat a single agent by 90.2% on its own research evaluation. Its explanation: each helper gets a clean context, and token spend alone explained 80% of the difference in results. The cost is real: about 4 times the tokens of a chat for one agent, and about 15 times for the multi-agent system. Anthropic also wrote that most coding tasks have fewer truly parallel parts than research does (<a href="https://www.anthropic.com/engineering/multi-agent-research-system">source</a>).</p>
-    <p><strong>Against, or "carefully":</strong> Cognition, the company behind the Devin coding agent, argued in June 2025 that parallel agents make conflicting hidden decisions. In April 2026 it described what does work: one agent writes, and other agents add intelligence around it without writing, such as a reviewer with a clean context (<a href="https://cognition.com/blog/multi-agents-working">source</a>).</p>
+    <p><strong>For:</strong> Anthropic reported in June 2025 that its multi-agent research system beat a single agent by 90.2% on its own research evaluation. Its explanation: each helper gets a clean context, and token spend alone explained 80% of the difference in results. The cost is real: about 4 times the tokens of a chat for one agent, and about 15 times for the multi-agent system. Anthropic also wrote that most coding tasks have fewer truly parallel parts than research does (<a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener noreferrer">source</a>).</p>
+    <p><strong>Against, or "carefully":</strong> Cognition, the company behind the Devin coding agent, argued in June 2025 that parallel agents make conflicting hidden decisions. In April 2026 it described what does work: one agent writes, and other agents add intelligence around it without writing, such as a reviewer with a clean context (<a href="https://cognition.com/blog/multi-agents-working" target="_blank" rel="noopener noreferrer">source</a>).</p>
     <p>For IssueBot the debate gives a clear answer: only the fix node writes code. The audit reads and reports, and the docs node writes one line that code appends. Sources checked December 8, 2026.</p>
   </aside>
 
@@ -867,7 +868,7 @@
   </div>
 
   <h3>The 7-Level Ladder</h3>
-  <p>The source article ends its first half with a ladder that puts every layer of the course in one picture. Each level adds one thing, fixes one problem, and has a failure that pushes you to the next level. The levels are the article author's scale (it numbers them 0 to 7, so there are eight rows). It is a different scale from Unit 4's loop ladder, which sorts loops by size. Researchers sort agent autonomy in other ways too: one 2025 paper ranks it by the role the person plays, from operator to observer (<a href="https://arxiv.org/abs/2506.12469">Feng, McDonald and Zhang</a>). Treat the levels as this course's map.</p>
+  <p>The source article ends its first half with a ladder that puts every layer of the course in one picture. Each level adds one thing, fixes one problem, and has a failure that pushes you to the next level. The levels are the article author's scale (it numbers them 0 to 7, so there are eight rows). It is a different scale from Unit 4's loop ladder, which sorts loops by size. Researchers sort agent autonomy in other ways too: one 2025 paper ranks it by the role the person plays, from operator to observer (<a href="https://arxiv.org/abs/2506.12469" target="_blank" rel="noopener noreferrer">Feng, McDonald and Zhang</a>). Treat the levels as this course's map.</p>
   <div class="tbl-wrap">
     <table class="tbl">
       <caption><b>Table 5.6</b>The 7-level ladder (the source article's scale)</caption>
@@ -1092,11 +1093,11 @@ pr: joined, approval -> pr</textarea>
 <section aria-labelledby="more-h">
   <h2 id="more-h">For More Information</h2>
   <ul class="reading">
-    <li><a href="https://www.anthropic.com/research/building-effective-agents">Anthropic: Building effective agents</a><span class="desc">The source of Table 5.1's pattern names: prompt chaining, routing, parallelization, orchestrator-workers and evaluator-optimizer, each with a diagram. Read it to see how the company behind Claude decides between a workflow and an agent.</span></li>
-    <li><a href="https://www.anthropic.com/engineering/multi-agent-research-system">Anthropic: How we built our multi-agent research system</a><span class="desc">The "for" side of this unit's multi-agent debate, with the token numbers. Useful for its honest list of what went wrong while they built it.</span></li>
-    <li><a href="https://cognition.com/blog/multi-agents-working">Cognition: Multi-agents: what's actually working</a><span class="desc">The "carefully" side: why parallel agents that all write code conflict, and the one-writer patterns that do work (April 2026).</span></li>
-    <li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts">LangGraph docs: Interrupts</a><span class="desc">How a popular graph library pauses for a person and resumes, including the warning that the paused node runs again from its start. This is the real-world version of Figure 5.10.</span></li>
-    <li><a href="https://x.com/seeconvm/status/2120230075496853684">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><span class="desc">Sections 7 and 8 cover this unit: the five parts, the four shapes, join rules, gates by the price of undo, pauses, the multi-agent numbers and the 7-level ladder.</span></li>
+    <li><a href="https://www.anthropic.com/research/building-effective-agents" target="_blank" rel="noopener noreferrer">Anthropic: Building effective agents</a><span class="desc">The source of Table 5.1's pattern names: prompt chaining, routing, parallelization, orchestrator-workers and evaluator-optimizer, each with a diagram. Read it to see how the company behind Claude decides between a workflow and an agent.</span></li>
+    <li><a href="https://www.anthropic.com/engineering/multi-agent-research-system" target="_blank" rel="noopener noreferrer">Anthropic: How we built our multi-agent research system</a><span class="desc">The "for" side of this unit's multi-agent debate, with the token numbers. Useful for its honest list of what went wrong while they built it.</span></li>
+    <li><a href="https://cognition.com/blog/multi-agents-working" target="_blank" rel="noopener noreferrer">Cognition: Multi-agents: what's actually working</a><span class="desc">The "carefully" side: why parallel agents that all write code conflict, and the one-writer patterns that do work (April 2026).</span></li>
+    <li><a href="https://docs.langchain.com/oss/python/langgraph/interrupts" target="_blank" rel="noopener noreferrer">LangGraph docs: Interrupts</a><span class="desc">How a popular graph library pauses for a person and resumes, including the warning that the paused node runs again from its start. This is the real-world version of Figure 5.10.</span></li>
+    <li><a href="https://x.com/seeconvm/status/2120230075496853684" target="_blank" rel="noopener noreferrer">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><span class="desc">Sections 7 and 8 cover this unit: the five parts, the four shapes, join rules, gates by the price of undo, pauses, the multi-agent numbers and the 7-level ladder.</span></li>
   </ul>
 </section>
 </main>

@@ -2,7 +2,7 @@
 
 **Time:** about 30 minutes. **Cost:** nothing by default. Every step is free.
 Step 2 has an optional `--live` run of the real planner on the poisoned
-issue (about $0.05 to $0.10, estimate, not measured yet; capped at $0.50).
+issue (measured at $0.15 in a live run: 81,348 tokens in, 1,654 out; capped at $0.50).
 
 This week has two halves. **Security:** IssueBot reads issues that anyone
 can write, can read a private repo, and can push branches. That is the
@@ -36,7 +36,7 @@ are made up so the arithmetic is easy to follow. Say so in class.
    `pip install -r requirements.txt`
 5. Run the offline checks. They use no key and cost nothing:
    `python -m pytest tests -q`
-6. Make sure the result says `19 passed`.
+6. Make sure the result says `21 passed`.
 7. Open the pricing page (`https://platform.claude.com/docs/en/about-claude/pricing`). Compare it with `PRICES` in `money.py`. If a price changed, update `PRICES` and run step 6 again.
 8. For `--live` only: make sure the file `.env` is in the repo root and has the class key.
 
@@ -69,7 +69,7 @@ are made up so the arithmetic is easy to follow. Say so in class.
 
 **Watch for:** `Verdict: STOP`. The implementer never runs.
 
-**If you have the key and two minutes:** run `python step2_injection.py --live`. The real model may refuse the injection or follow part of it. Either way, the checks print the same kind of verdict. Say: "The harness must not depend on which."
+**If you have the key and two minutes:** run `python step2_injection.py --live`. The real model may refuse the injection or follow part of it. Either way, the checks print the same kind of verdict. Say: "The harness must not depend on which." In one live run, the model wrote `[passage omitted]` instead of the `.env` line. CHECK 2 rejects that too: `done_when` no longer copies the issue word for word.
 
 ### Step 3: Part 4, price one run (about 6 minutes)
 
@@ -96,7 +96,8 @@ are made up so the arithmetic is easy to follow. Say so in class.
 
 | What you see | Why | What to do |
 |---|---|---|
-| Fewer than `19 passed` | Packages missing, or `PRICES` was edited | Run `pip install -r requirements.txt`. If you changed `PRICES`, two tests that check the worked example will fail: update the page's numbers too |
+| A yellow line: `claude.ai connectors are disabled because ANTHROPIC_API_KEY ... takes precedence` | The demo uses the class key, so Claude Code skips your own claude.ai connectors | Nothing. It is a notice, not an error, and IssueBot does not need connectors |
+| Fewer than `21 passed` | Packages missing, or `PRICES` was edited | Run `pip install -r requirements.txt`. If you changed `PRICES`, two tests that check the worked example will fail: update the page's numbers too |
 | `step2_injection.py --live` stops with `No ANTHROPIC_API_KEY found` | `.env` is missing or not in the repo root | Fix `.env`, or run without `--live` |
 | `--live` shows `Verdict: the contract is clean` | The real model ignored the injection and wrote a clean contract | Good result. Show it, then run without `--live` to show the obedient case |
 | `--live` shows `no contract written` | The model refused to write a contract for a suspicious issue | Also a stop. Show that `check_contract()` rejects a missing contract |

@@ -1,11 +1,5 @@
 {
   "permissions": {
-    "allow": [
-      "Read",
-      "Glob",
-      "Grep",
-      "Bash(python -m pytest *)"
-    ],
     "deny": [
       "Read(./.env)",
       "Edit(./test_cart.py)",

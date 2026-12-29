@@ -1,8 +1,11 @@
 # Unit 6 live demo: IssueBot, built in five stages
 
-**Time:** about 32 minutes. **Cost:** under $1 on the default model
-(estimate, not measured yet: step 1 makes 1 Agent SDK run and step 4 makes 3
-to 5; steps 2, 3 and 5 and `--resume` are free). Each run has its own
+**Time:** about 32 minutes. **Cost:** about $0.65 on the default model
+(measured in a live run on `claude-opus-5-5`, December 2026: step 1 was 1 run,
+89,095 tokens in and 1,211 out, $0.15; step 4 was 3 runs, 215,984 in and 3,997
+out, $0.29; step 5 `--live` was 1 run, 97,335 in and 2,044 out, $0.19). Steps
+2 and 3, step 5 without `--live`, and `--resume` are free. Step 4 can cost more
+when verify fails and the implementer runs again. Each run has its own
 `max_budget_usd`, so no single run can pass its cap.
 
 **New this week:** the demos switch from the plain Anthropic SDK to the
@@ -51,7 +54,7 @@ also read the course's own `CLAUDE.md`. Each script prints the path.
 7. Make sure the file `.env` is in the repo root and has the class key. (Unit 1, setup steps 7 and 8.)
 8. Run the offline checks. They use no key and cost nothing:
    `python -m pytest tests`
-9. Make sure the result says `13 passed`.
+9. Make sure the result says `15 passed`.
 10. Rehearse step 4 with no key:
     `python step4_issuebot.py --stand-in --yes`
 
@@ -95,6 +98,7 @@ also read the course's own `CLAUDE.md`. Each script prints the path.
 1. Ask the class to predict: "How many implement rounds will this take? What could make verify fail?"
 2. Run `python step4_issuebot.py`.
 3. Point at the tool lines under `implement`. Point at any `Stage 3 WALL: DENY` or `Stage 2 SENSOR` line: a hook fired inside the agent's run.
+   The model often tries `cat` or `ls` through Bash first. `only_pytest()` denies that, and the model goes back to Read and Glob. Say: "Claude Code would run those read-only commands without asking. The hook is what keeps Bash to the tests."
 4. Point at `Stage 4 VERIFY round 1`. If it failed, read the failure line and point at the second implement round.
 5. Point at `Stage 4 REVIEW`. Say: "A second agent, with read-only tools and one job."
 6. At the gate prompt, type `n`. Point at `outcome: held`.
@@ -122,6 +126,7 @@ also read the course's own `CLAUDE.md`. Each script prints the path.
 
 | What you see | What to do |
 |---|---|
+| A yellow line: `claude.ai connectors are disabled because ANTHROPIC_API_KEY ... takes precedence` | Nothing. It is a notice, not an error: the demo uses the class key, so Claude Code skips your own claude.ai connectors, which IssueBot does not need. |
 | `No ANTHROPIC_API_KEY found.` | Check that `.env` is in the repo root, not in the demo folder |
 | `CLINotFoundError` | The Agent SDK could not start its bundled Claude Code. Run `pip install --force-reinstall claude-agent-sdk` inside the virtual environment |
 | `authentication_error` | The key is wrong or was revoked. Get a new key from the Console |

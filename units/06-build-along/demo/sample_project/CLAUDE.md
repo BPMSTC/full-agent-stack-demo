@@ -7,7 +7,7 @@ Run the tests: `python -m pytest -q`. One test file: `python -m pytest -q test_i
 Layout:
 - cart.py: prices, coupons, discount and tax math. Most issues are fixed here.
 - test_cart.py: the existing tests. Do not edit them. Add a new test file instead.
-- ISSUE.md: the issue you are working on.
+- ISSUE.md: the issue. Only the planner reads it; after planning, the contract is your task.
 - .issuebot/: IssueBot's own files (contract, state, traces). Not part of the shop.
 
 Definition of done for any issue:

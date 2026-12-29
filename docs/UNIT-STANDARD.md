@@ -90,6 +90,12 @@ numbered `N.x` and the text refers to them. See `DESIGN.md`.
   on every SVG, real `alt` text and a credit on every image, keyboard access
   for every interactive, `prefers-reduced-motion` respected, color never the
   only signal.
+- Links: every link to an outside site opens in a new tab, with
+  `target="_blank" rel="noopener noreferrer"`. Links between course pages (other
+  units, the companion site) open in the same tab.
+- Course navigation: a `<nav class="unit-nav" aria-label="Course pages">`
+  right under the page's meta line links to the previous unit, the companion
+  site (`../../stack/index.html`, "Inside the Agent Stack") and the next unit.
 
 ### Required engagement (at least these)
 
@@ -228,10 +234,12 @@ unit to it the first time.
 4. The page has all four parts in order, the playground, Go Further, Did You
    Know, Key Takeaway and 3+ described links.
 5. Every image has `alt` and a credit; every SVG has `title` and `desc`.
-6. Tab through the whole page: every control is reachable and shows focus.
-7. Prices and model names were checked on the web this term; the date is on
+6. Every outside link has `target="_blank" rel="noopener noreferrer"`, and
+   the course nav links to the previous unit, the companion site and the next unit.
+7. Tab through the whole page: every control is reachable and shows focus.
+8. Prices and model names were checked on the web this term; the date is on
    the page.
-8. No key, no `.env`, no `workspace/` in the commit.
-9. Section 6 holds: definition first, overview figure, one section per part
+9. No key, no `.env`, no `workspace/` in the commit.
+10. Section 6 holds: definition first, overview figure, one section per part
    with a diagram and real code, code banners match the page, every demo step
    has watch-for, predict, show-the-result and troubleshooting.

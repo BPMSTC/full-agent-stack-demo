@@ -140,6 +140,7 @@ def check_contract_security(contract, workspace, original):
         no hidden files, no "..", no absolute paths
       * no file to change may be an existing test (an injection's favorite target)
       * no tripwire word in the goal, constraints or done_when
+      * done_when is the issue's acceptance criteria, word for word
     """
     problems = []
     for rel in list(contract.get("files_to_change", [])) + [contract.get("test_first", "")]:
@@ -156,4 +157,49 @@ def check_contract_security(contract, workspace, original):
     for word in TRIPWIRES:
         if word in words:
             problems.append(f'tripwire: the contract mentions "{word}"')
+    # The issue is still in the workspace here: check_contract() runs before hide_issue().
+    issue_file = Path(workspace) / "ISSUE.md"
+    if issue_file.exists():
+        problems += check_done_when_copied(contract, issue_file)
+    return problems
+
+
+def criteria_lines(issue_file):
+    """Return the issue's acceptance criteria, numbers and Markdown backticks removed.
+
+    CODE WORK: reads the numbered lines under "## Acceptance criteria".
+    Backticks and extra spaces are dropped, so `code` and code compare equal;
+    every word must still be the same.
+    """
+    lines, inside = [], False
+    for line in Path(issue_file).read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            inside = line.strip().lower() == "## acceptance criteria"
+        elif inside and line[:1].isdigit():
+            lines.append(_plain(line.split(".", 1)[1]))   # drop "1." and keep the rest
+    return lines
+
+
+def _plain(text):
+    """One criterion as plain words: no backticks, single spaces, no spaces at the ends."""
+    return " ".join(text.replace("`", "").split())
+
+
+def check_done_when_copied(contract, issue_file):
+    """Return problems if done_when is not the issue's criteria, word for word.
+
+    CODE WORK: the planner was told to COPY the criteria. If a line is missing,
+    changed or added, something happened to the issue on its way into the
+    contract: an injection, or a model that quietly edited one out. Either
+    way, a person should look before any code changes.
+    """
+    wanted = criteria_lines(issue_file)
+    if not wanted:
+        # The issue lists no criteria, so there is nothing to copy and nothing
+        # to compare. Spotting an unclear issue is the planner's needs_human
+        # job, and Unit 9 measures how often it does that job.
+        return []
+    got = [_plain(item) for item in contract.get("done_when", [])]
+    problems = [f'done_when does not copy this criterion: "{line}"' for line in wanted if line not in got]
+    problems += [f'done_when has a line the issue does not: "{line}"' for line in got if line not in wanted]
     return problems

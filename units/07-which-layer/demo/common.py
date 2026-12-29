@@ -72,6 +72,10 @@ def fresh_workspace():
     # Delete any copy left over from an earlier run.
     if WORKSPACE.exists():
         shutil.rmtree(WORKSPACE)
+    # Also delete the issue an earlier run moved next to the workspace.
+    hidden = Path(str(WORKSPACE) + "-issue")
+    if hidden.exists():
+        shutil.rmtree(hidden)
     # Copy the whole sample project, including the hidden .claude folder.
     shutil.copytree(SAMPLE_PROJECT, WORKSPACE)
     # Make IssueBot's own folder for its contract, state, traces and PR.
@@ -82,10 +86,11 @@ def fresh_workspace():
 def project_files(folder):
     """Return the shop's files in `folder` as sorted relative paths (strings).
 
-    Skips IssueBot's own folder, Claude Code's settings folder and Python's
-    cache folders, because those are not part of the shop's code.
+    Skips IssueBot's own folder, Claude Code's settings folder, Python's
+    cache folders and ISSUE.md, because those are not part of the shop's code.
     """
-    skip = {".issuebot", ".claude", "__pycache__", ".pytest_cache"}
+    skip = {".issuebot", ".claude", "__pycache__", ".pytest_cache",
+            "ISSUE.md"}   # the issue is input, not shop code (and it moves out after planning)
     found = []
     # rglob("*") walks every file and folder under `folder`.
     for path in Path(folder).rglob("*"):

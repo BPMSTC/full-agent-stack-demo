@@ -63,8 +63,10 @@ def main():
     print(f"outcome:        {state['outcome']}")
     common.print_cost(state["_runs"])
     print("\nSee the model's change:")
-    print(f"  git diff --no-index {common.SAMPLE_PROJECT / 'cart.py'} {workspace / 'cart.py'}")
-    print(f"  type/cat {workspace / '.issuebot' / f'PR-{issuebot.ISSUE_NUMBER}.md'}")
+    # Quotes around each path, because a folder name with spaces (common on
+    # Windows) would otherwise split one path into two arguments.
+    print(f'  git diff --no-index "{common.SAMPLE_PROJECT / "cart.py"}" "{workspace / "cart.py"}"')
+    print(f'  type (Windows) or cat (Mac, Linux): "{workspace / ".issuebot" / f"PR-{issuebot.ISSUE_NUMBER}.md"}"')
 
 
 if __name__ == "__main__":
