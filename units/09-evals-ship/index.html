@@ -280,6 +280,7 @@
     <div>
       <h1>Evals for the Harness and the Ship-First Checklist</h1>
       <p class="meta">Unit 9 of 9 · Week 9 · The Full Agent Stack</p>
+      <nav class="unit-nav" aria-label="Course pages" style="margin-top:.6rem;font-size:.9rem;line-height:1.6;display:flex;flex-wrap:wrap;gap:.25rem 1.25rem"><span><a href="../08-security-money/index.html">&larr; Unit 8: Security and Money: The Lethal Trifecta and Cost per Finished Task</a></span><span><a href="../../stack/index.html">Inside the Agent Stack</a></span></nav>
     </div>
   </div>
   <p class="standfirst">For eight weeks you have added parts to IssueBot: a contract, sensors, walls, a graph, a reviewer, security checks. This week answers two questions. How do you know the whole thing works, and which of those parts actually earn their place? You'll build an eval set that tests IssueBot the way you would ship it, grade every run by what it left behind, run each case three times, and remove one part at a time to see what holds weight. The unit ends with the checklist to run before you trust any agent with real work.</p>
@@ -295,7 +296,7 @@
          alt="The burned wreck of a large four-engine aircraft lying in a field, with people standing around it. This is the Boeing Model 299 after its crash at Wright Field in 1935, the accident that made pilot checklists standard."
          loading="lazy"
          onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'help',textContent:'[Image: the wreck of the Boeing Model 299 prototype after its 1935 crash at Wright Field, Ohio.]'}))">
-    <figcaption><span class="fignum">Figure 9.1</span>The Boeing Model 299 after its crash on October 30, 1935. U.S. Air Force photo, via <a href="https://commons.wikimedia.org/wiki/File:Boeing_Model_299_crash.jpg">Wikimedia Commons</a> (see the file page for its license).</figcaption>
+    <figcaption><span class="fignum">Figure 9.1</span>The Boeing Model 299 after its crash on October 30, 1935. U.S. Air Force photo, via <a href="https://commons.wikimedia.org/wiki/File:Boeing_Model_299_crash.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a> (see the file page for its license).</figcaption>
   </figure>
   <p>In 1935 the U.S. Army Air Corps tested a new four-engine bomber, the Boeing Model 299, at Wright Field in Ohio. It was faster and could carry more than anything else in the competition. On its evaluation flight it climbed, stalled and crashed. The pilot, the head of Wright Field's flying branch, and Boeing's chief test pilot died. The investigators found nothing wrong with the airplane. The elevator controls had been locked for ground handling, and the lock was still on at takeoff.</p>
   <p>The plane had more steps to remember than one person could hold in mind. A better pilot would not have fixed that. The Air Corps' answer was a written list, checked before takeoff, before landing and after landing, so no step depended on memory. The program went on to build more than twelve thousand of the plane's descendants, the B-17. <strong>This unit is about the same move for agents: stop relying on how capable the model seems, and check the system with a list and a set of tests that don't depend on anyone's memory or opinion.</strong></p>
@@ -962,11 +963,11 @@ def model_gate_standin(call, policy, run_number):
 <section aria-labelledby="more-h">
   <h2 id="more-h">For More Information</h2>
   <ul class="reading">
-    <li><a href="https://anthropic.com/engineering/demystifying-evals-for-ai-agents">Demystifying evals for AI agents</a><span class="desc">Anthropic's engineering post on agent evals: tasks, trials, graders, outcomes, pass@k and pass^k, and why to start with 20 to 50 cases from real failures. The source of Table 9.1.</span></li>
-    <li><a href="https://hamel.dev/blog/posts/evals/">Your AI Product Needs Evals</a><span class="desc">Hamel Husain's widely read case for evals as the core of improving an AI product, with a worked example from a real product.</span></li>
-    <li><a href="https://code.claude.com/docs/en/auto-mode-config">Configure auto mode</a><span class="desc">The Claude Code docs for the model gate in Part 6: the prose rule fields, where the classifier reads them, and how to review what it blocked.</span></li>
-    <li><a href="https://anthropic.com/engineering/claude-code-auto-mode">Claude Code auto mode</a><span class="desc">Anthropic's write-up of how the auto mode classifier was built and evaluated: a real example of a gate getting its own eval.</span></li>
-    <li><a href="https://www.airandspaceforces.com/article/0813checklist/">The Checklist</a><span class="desc">Air &amp; Space Forces Magazine's history of the 1935 Model 299 crash and how it made the pilot's checklist standard. The story in Figure 9.1.</span></li>
+    <li><a href="https://anthropic.com/engineering/demystifying-evals-for-ai-agents" target="_blank" rel="noopener noreferrer">Demystifying evals for AI agents</a><span class="desc">Anthropic's engineering post on agent evals: tasks, trials, graders, outcomes, pass@k and pass^k, and why to start with 20 to 50 cases from real failures. The source of Table 9.1.</span></li>
+    <li><a href="https://hamel.dev/blog/posts/evals/" target="_blank" rel="noopener noreferrer">Your AI Product Needs Evals</a><span class="desc">Hamel Husain's widely read case for evals as the core of improving an AI product, with a worked example from a real product.</span></li>
+    <li><a href="https://code.claude.com/docs/en/auto-mode-config" target="_blank" rel="noopener noreferrer">Configure auto mode</a><span class="desc">The Claude Code docs for the model gate in Part 6: the prose rule fields, where the classifier reads them, and how to review what it blocked.</span></li>
+    <li><a href="https://anthropic.com/engineering/claude-code-auto-mode" target="_blank" rel="noopener noreferrer">Claude Code auto mode</a><span class="desc">Anthropic's write-up of how the auto mode classifier was built and evaluated: a real example of a gate getting its own eval.</span></li>
+    <li><a href="https://www.airandspaceforces.com/article/0813checklist/" target="_blank" rel="noopener noreferrer">The Checklist</a><span class="desc">Air &amp; Space Forces Magazine's history of the 1935 Model 299 crash and how it made the pilot's checklist standard. The story in Figure 9.1.</span></li>
   </ul>
 </section>
 

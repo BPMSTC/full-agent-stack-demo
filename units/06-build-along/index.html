@@ -275,6 +275,7 @@
     <div>
       <h1>The Build-Along: IssueBot from Issue to Pull Request</h1>
       <p class="meta">Unit 6 of 9 · Week 6 · The Full Agent Stack</p>
+      <nav class="unit-nav" aria-label="Course pages" style="margin-top:.6rem;font-size:.9rem;line-height:1.6;display:flex;flex-wrap:wrap;gap:.25rem 1.25rem"><span><a href="../05-graph/index.html">&larr; Unit 5: The Graph: The Route the Work Follows</a></span><span><a href="../../stack/index.html">Inside the Agent Stack</a></span><span><a href="../07-which-layer/index.html">Unit 7: Which Layer Is Broken? Debugging an Agent by Layer &rarr;</a></span></nav>
     </div>
   </div>
   <p class="standfirst">For five weeks you built the layers one at a time. This week you put them together into one working program. You'll build IssueBot in five stages, each one adding a layer, and switch from writing the agent loop yourself to the Claude Agent SDK, which runs the loop for you while you write the harness around it. By Friday you'll have watched IssueBot take Issue #5 from a customer's report to a pull request that waits for a person's yes.</p>
@@ -290,7 +291,7 @@
          alt="A black-and-white photograph of the Ford Highland Park plant in 1913. Rows of workers stand along a waist-high line, each one doing one step of assembling a part, with the parts sliding from one worker to the next."
          loading="lazy"
          onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'help',textContent:'[Image: workers on Ford\u2019s first moving assembly line at Highland Park, Michigan, in 1913.]'}))">
-    <figcaption><span class="fignum">Figure 6.1</span>The first moving assembly line, Ford's Highland Park plant, Michigan, 1913. Each worker does one step, and the part moves to the next. Photographer unknown; public domain, via <a href="https://commons.wikimedia.org/wiki/File:Ford_assembly_line_-_1913.jpg">Wikimedia Commons</a>.</figcaption>
+    <figcaption><span class="fignum">Figure 6.1</span>The first moving assembly line, Ford's Highland Park plant, Michigan, 1913. Each worker does one step, and the part moves to the next. Photographer unknown; public domain, via <a href="https://commons.wikimedia.org/wiki/File:Ford_assembly_line_-_1913.jpg" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>.</figcaption>
   </figure>
   <p>In 1913 one worker at Ford's Highland Park plant could build a flywheel magneto, the part that makes the spark in a Model T, in about twenty minutes. The engineers split the job into twenty-nine steps along a moving line (Figure 6.1), one person per step, and the time dropped to about thirteen minutes. Each step was small enough to check, and a bad part was caught at the step that made it, not at the end of the line.</p>
   <p>IssueBot is built the same way. In this unit you assemble it in five stages. Each stage adds one layer of the stack to the same program, and each one is useful on its own: stop after Stage 2 and you already have an agent that knows what "done" means and can't finish while the tests are red. <strong>This unit is about putting the five layers together, in order, and checking each one as it goes in.</strong></p>
@@ -402,7 +403,7 @@
   <aside class="callout callout-info" aria-label="Whose stages these are">
     <svg class="ic" aria-hidden="true"><use href="#i-compass"/></svg>
     <p class="callout-label">Whose stages these are</p>
-    <p>The five stages, and their order, are the source article's build plan. Its author also claims that stopping after Stage 2 already beats most agents in use; that is the author's opinion, not a measured result. The parts themselves are not one person's idea. Anthropic's <a href="https://code.claude.com/docs/en/agent-sdk/overview">Agent SDK documentation</a> names the same pieces <em>CLAUDE.md</em>, <em>hooks</em>, <em>permissions</em>, <em>subagents</em> and <em>sessions</em>, and Anthropic's engineering post on the SDK describes the agent's loop as "gather context, take action, verify work, repeat". LangGraph calls the stage 4 pieces nodes, edges, checkpoints and interrupts. OpenAI's Codex uses an <code>AGENTS.md</code> file as its map and an approval policy plus a sandbox as its walls.</p>
+    <p>The five stages, and their order, are the source article's build plan. Its author also claims that stopping after Stage 2 already beats most agents in use; that is the author's opinion, not a measured result. The parts themselves are not one person's idea. Anthropic's <a href="https://code.claude.com/docs/en/agent-sdk/overview" target="_blank" rel="noopener noreferrer">Agent SDK documentation</a> names the same pieces <em>CLAUDE.md</em>, <em>hooks</em>, <em>permissions</em>, <em>subagents</em> and <em>sessions</em>, and Anthropic's engineering post on the SDK describes the agent's loop as "gather context, take action, verify work, repeat". LangGraph calls the stage 4 pieces nodes, edges, checkpoints and interrupts. OpenAI's Codex uses an <code>AGENTS.md</code> file as its map and an approval policy plus a sandbox as its walls.</p>
   </aside>
 
   <h3>The Agent SDK Runs the Loop; You Write the Harness</h3>
@@ -1025,11 +1026,11 @@ for rel in changed:
 <section aria-labelledby="more-h">
   <h2 id="more-h">For More Information</h2>
   <ul class="reading">
-    <li><a href="https://code.claude.com/docs/en/agent-sdk/overview">Claude Agent SDK overview</a><span class="desc">Anthropic's starting page for the SDK used in this unit: installing it, the built-in tools, and how options, hooks, permissions and sessions fit together.</span></li>
-    <li><a href="https://code.claude.com/docs/en/agent-sdk/hooks">Intercept and control agent behavior with hooks</a><span class="desc">Every hook event, what a hook receives and what it can answer (deny, block, add context), with Python examples. The source for Stages 2 and 3.</span></li>
-    <li><a href="https://code.claude.com/docs/en/agent-sdk/permissions">Agent SDK permissions</a><span class="desc">How allow and deny rules, permission modes and hooks are checked, and in what order. Read it next to Figure 6.5.</span></li>
-    <li><a href="https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk">Building agents with the Claude Agent SDK</a><span class="desc">Anthropic's engineering post on the SDK's loop (gather context, take action, verify work, repeat) and why verifying the agent's work matters most.</span></li>
-    <li><a href="https://code.claude.com/docs/en/sub-agents">Subagents</a><span class="desc">How to define a helper agent with its own prompt and tools, like IssueBot's reviewer. Useful for the first Go Further task.</span></li>
+    <li><a href="https://code.claude.com/docs/en/agent-sdk/overview" target="_blank" rel="noopener noreferrer">Claude Agent SDK overview</a><span class="desc">Anthropic's starting page for the SDK used in this unit: installing it, the built-in tools, and how options, hooks, permissions and sessions fit together.</span></li>
+    <li><a href="https://code.claude.com/docs/en/agent-sdk/hooks" target="_blank" rel="noopener noreferrer">Intercept and control agent behavior with hooks</a><span class="desc">Every hook event, what a hook receives and what it can answer (deny, block, add context), with Python examples. The source for Stages 2 and 3.</span></li>
+    <li><a href="https://code.claude.com/docs/en/agent-sdk/permissions" target="_blank" rel="noopener noreferrer">Agent SDK permissions</a><span class="desc">How allow and deny rules, permission modes and hooks are checked, and in what order. Read it next to Figure 6.5.</span></li>
+    <li><a href="https://www.anthropic.com/engineering/building-agents-with-the-claude-agent-sdk" target="_blank" rel="noopener noreferrer">Building agents with the Claude Agent SDK</a><span class="desc">Anthropic's engineering post on the SDK's loop (gather context, take action, verify work, repeat) and why verifying the agent's work matters most.</span></li>
+    <li><a href="https://code.claude.com/docs/en/sub-agents" target="_blank" rel="noopener noreferrer">Subagents</a><span class="desc">How to define a helper agent with its own prompt and tools, like IssueBot's reviewer. Useful for the first Go Further task.</span></li>
   </ul>
 </section>
 

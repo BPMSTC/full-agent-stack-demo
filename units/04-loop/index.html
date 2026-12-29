@@ -196,11 +196,12 @@
     <h1>Loop: The Time the Agent Keeps Trying</h1>
     <p class="standfirst">The harness made the agent capable. Nothing in it makes the agent correct. This week you add the part that does: a check that can fail, feedback that says what went wrong, and rules, run by code, for when to stop.</p>
     <p class="docline"><span>UNIT 4 OF 9</span><span>WEEK 4</span><span>LOOP LAYER</span><span>ABOUT 2.5 HOURS</span></p>
+    <nav class="unit-nav" aria-label="Course pages" style="margin-top:.6rem;font-size:.9rem;line-height:1.6;display:flex;flex-wrap:wrap;gap:.25rem 1.25rem"><span><a href="../03-harness/index.html">&larr; Unit 3: Harness: The Space the Agent Works In</a></span><span><a href="../../stack/index.html">Inside the Agent Stack</a></span><span><a href="../05-graph/index.html">Unit 5: The Graph: The Route the Work Follows &rarr;</a></span></nav>
   </div>
   <nav class="contents" aria-labelledby="toc-h">
     <p id="toc-h">CONTENTS</p>
     <ol>
-      <li><a href="#theory">Theory</a><span class="pg">4.1</span></li>
+      <li><a href="#theory-h">Theory</a><span class="pg">4.1</span></li>
       <li><a href="#connection">Connection</a><span class="pg">4.2</span></li>
       <li><a href="#demo">Live demo</a><span class="pg">4.3</span></li>
       <li><a href="#practice">Try it</a><span class="pg">4.4</span></li>
@@ -218,7 +219,7 @@
     <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/1/1e/Centrifugal_governor.png/960px-Centrifugal_governor.png" width="960" height="798" loading="lazy"
       alt="An engraving of a centrifugal governor: two heavy metal balls on hinged arms hang from a spinning upright shaft. Linkages run from the arms down to a valve. As the shaft spins faster the balls swing outward and upward, and the linkage closes the steam valve; as it slows they drop and open it."
       onerror="this.outerHTML='&lt;p class=&quot;img-fallback&quot;&gt;Image could not load: a 1900 engraving of a centrifugal governor, two weighted balls on a spinning shaft linked to a steam valve.&lt;/p&gt;'">
-    <figcaption><span class="figlabel">FIG. 4.1</span>A centrifugal governor, engraved for R. Routledge, <i>Discoveries and Inventions of the Nineteenth Century</i> (13th edition, 1900). Public domain, via <a href="https://commons.wikimedia.org/wiki/File:Centrifugal_governor.png">Wikimedia Commons</a>.</figcaption>
+    <figcaption><span class="figlabel">FIG. 4.1</span>A centrifugal governor, engraved for R. Routledge, <i>Discoveries and Inventions of the Nineteenth Century</i> (13th edition, 1900). Public domain, via <a href="https://commons.wikimedia.org/wiki/File:Centrifugal_governor.png" target="_blank" rel="noopener noreferrer">Wikimedia Commons</a>.</figcaption>
   </figure>
   <p class="lead">A steam engine has a problem: when the load changes, its speed changes, and nobody can stand at the valve all day. The governor in Fig. 4.1 solves it without a person. The spinning shaft swings two heavy balls outward. When the engine runs too fast, the balls fly higher and the linkage closes the steam valve a little. When it slows, they drop and open it. Measure, compare, correct, again, hundreds of times a minute.</p>
   <p>Notice what makes it work. The governor does not ask the engine how it feels. It measures the real speed with a real sensor, and that measurement drives the correction. This unit is about the same idea for an agent: a <dfn>loop</dfn>, which means repeating produce, check, correct until a check you trust says stop. The model produces. Everything else in the loop should be as hard to fool as a pair of spinning iron balls.</p>
@@ -643,7 +644,7 @@
       <tbody>
         <tr><td><strong>L0</strong> agent loop</td><td>model, tool, result, model</td><td>seconds</td><td>Unit 1's tiny agent. It stops when the model stops asking for tools, so the model decides when it is done</td></tr>
         <tr><td><strong>L1</strong> verify loop</td><td>act, check, fix</td><td>minutes</td><td><strong>This week.</strong> A check the model does not control decides when to stop</td></tr>
-        <tr><td><strong>L2</strong> evaluator loop</td><td>builder, separate judge, fix</td><td>minutes to hours</td><td>For work a script can't grade, such as a page design. A second model grades the first against written criteria. Anthropic's engineers describe this shape as a <a href="https://www.anthropic.com/engineering/harness-design-long-running-apps">generator and evaluator harness</a></td></tr>
+        <tr><td><strong>L2</strong> evaluator loop</td><td>builder, separate judge, fix</td><td>minutes to hours</td><td>For work a script can't grade, such as a page design. A second model grades the first against written criteria. Anthropic's engineers describe this shape as a <a href="https://www.anthropic.com/engineering/harness-design-long-running-apps" target="_blank" rel="noopener noreferrer">generator and evaluator harness</a></td></tr>
         <tr><td><strong>L3</strong> session loop</td><td>fresh session, same goal, resume</td><td>hours to days</td><td>Files carry the memory between restarts (Unit 3's <code>PROGRESS.md</code>)</td></tr>
         <tr><td><strong>L4</strong> scheduled loop</td><td>timer or event, run, report</td><td>days to weeks</td><td>A loop that starts without you, on a schedule or when CI fails (Fig. 4.3)</td></tr>
         <tr><td><strong>L5</strong> improvement loop</td><td>runs, traces, change the harness</td><td>weeks to months</td><td>Repeated failures in traces become a new check, tool or rule (Unit 9)</td></tr>
@@ -861,11 +862,11 @@
 <section aria-labelledby="more-h">
   <h2 id="more-h">For More Information</h2>
   <ul class="reading">
-    <li><a href="https://www.anthropic.com/engineering/harness-design-long-running-apps">Anthropic: Harness design for long-running application development</a><span class="desc">How Anthropic paired a builder agent with a separate evaluator, and why a judge needs examples and hard thresholds before it is useful. The background for the L2 rung of the loop ladder.</span></li>
-    <li><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents">Anthropic: Effective harnesses for long-running agents</a><span class="desc">The session loop (L3) in practice: fresh sessions that pick up from a progress file and a feature list, and test each feature before marking it done.</span></li>
-    <li><a href="https://docs.pytest.org/en/stable/reference/exit-codes.html">pytest docs: Exit codes</a><span class="desc">What each pytest exit code means. Demo step 1 uses them to decide RED, GREEN or BROKEN without reading any text.</span></li>
-    <li><a href="https://en.wikipedia.org/wiki/Centrifugal_governor">Wikipedia: Centrifugal governor</a><span class="desc">The machine in this unit's opening, how it works, and how Maxwell's study of it started the science of feedback control.</span></li>
-    <li><a href="https://x.com/seeconvm/status/2120230075496853684">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><span class="desc">Section 6 covers this unit: the evidence ranking, the seven parts, the loop ladder, the three exits and the loop problems in Table 4.3.</span></li>
+    <li><a href="https://www.anthropic.com/engineering/harness-design-long-running-apps" target="_blank" rel="noopener noreferrer">Anthropic: Harness design for long-running application development</a><span class="desc">How Anthropic paired a builder agent with a separate evaluator, and why a judge needs examples and hard thresholds before it is useful. The background for the L2 rung of the loop ladder.</span></li>
+    <li><a href="https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents" target="_blank" rel="noopener noreferrer">Anthropic: Effective harnesses for long-running agents</a><span class="desc">The session loop (L3) in practice: fresh sessions that pick up from a progress file and a feature list, and test each feature before marking it done.</span></li>
+    <li><a href="https://docs.pytest.org/en/stable/reference/exit-codes.html" target="_blank" rel="noopener noreferrer">pytest docs: Exit codes</a><span class="desc">What each pytest exit code means. Demo step 1 uses them to decide RED, GREEN or BROKEN without reading any text.</span></li>
+    <li><a href="https://en.wikipedia.org/wiki/Centrifugal_governor" target="_blank" rel="noopener noreferrer">Wikipedia: Centrifugal governor</a><span class="desc">The machine in this unit's opening, how it works, and how Maxwell's study of it started the science of feedback control.</span></li>
+    <li><a href="https://x.com/seeconvm/status/2120230075496853684" target="_blank" rel="noopener noreferrer">seeco: Prompt, Context, Harness, Loop, Graph (the course's source article)</a><span class="desc">Section 6 covers this unit: the evidence ranking, the seven parts, the loop ladder, the three exits and the loop problems in Table 4.3.</span></li>
   </ul>
 </section>
 </main>
