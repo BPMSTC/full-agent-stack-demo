@@ -15,6 +15,8 @@ prompt, context, harness, loop and graph. One unit per week, nine weeks.
 | 8 | [08 Security and money: the lethal trifecta and cost per finished task](units/08-security-money/) | Draft for review |
 | 9 | [09 Evals for the harness and the ship-first checklist (capstone)](units/09-evals-ship/) | Draft for review |
 
+- `stack/index.html` is the companion site: every component of the finished IssueBot, what is
+  deterministic, where a model is used and why. It is for reading only, with no exercises.
 - `units/NN-topic/index.html` is the lesson page. Open it in a browser.
 - `units/NN-topic/demo/DEMO.md` is the live-demo run sheet.
 - `docs/UNIT-STANDARD.md` is the standard every unit follows.

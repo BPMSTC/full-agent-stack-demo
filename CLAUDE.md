@@ -121,6 +121,7 @@ docs/IMPECCABLE.md     how the course uses Paul Bakaus's Impeccable design toolk
 PRODUCT.md             Impeccable product record (who the pages are for, constraints)
 DESIGN.md              Impeccable design system for the pages ("The Annotated Textbook")
 source/article/        reference article (read-only)
+stack/index.html       companion site: the finished stack, component by component (reading only)
 units/
   NN-topic/
     index.html         standalone lesson page: theory, connection, demo walkthrough, assignment
@@ -152,6 +153,9 @@ for how pages look. Unit 1 is its reference build.
 - 2026-12-07: All Python code is thoroughly commented (standing rule).
 - 2026-12-07: No personal names in student-facing material.
 - 2026-12-07: Page design will use Paul Bakaus's Impeccable toolkit.
+- 2026-12-28: The companion site (`stack/index.html`) informs and shows only, like a
+  textbook: no exercises, playground or Go Further panel. When a demo's code, tools,
+  limits or costs change, update its component entry there too.
 - 2026-12-07: Design direction is "The Annotated Textbook" (not The Line Map
   or The Patent Plate). Pages drop the Tailwind CDN for scoped CSS.
 

@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inside the Agent Stack | The Full Agent Stack</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+  /* Fonts are imported here, inside <style>, so they still load if Blackboard strips <head> links. */
+  @import url('https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&family=Atkinson+Hyperlegible+Next:wght@400;700&family=IBM+Plex+Mono:wght@400;600&display=swap');
+
+  /* ------------------------------------------------------------------
+     Design system: DESIGN.md, "The Annotated Textbook".
+     Page mechanics: docs/UNIT-STANDARD.md.
+     Every rule is scoped under .bb-shell so the page also works when
+     Blackboard inserts it as a fragment. No Tailwind, no external CSS.
+     ------------------------------------------------------------------ */
+  .bb-shell {
+    /* Paper and ink */
+    --paper: #fbf8f1; --raised: #ffffff; --deep: #f2ede1;
+    --ink: #1f1d1a; --text: #2b2925; --muted: #57534b; --mink: #4a463f;
+    --rule: #ddd5c4; --focus: #1d4ed8; --link: #1d4ed8;
+    /* Five layers + the model: the same color means the same layer in every unit. */
+    --prompt: #be123c; --context: #c2410c; --harness: #15803d;
+    --loop: #0369a1; --graph: #6d28d9; --model: #1e293b;
+    /* Highlighter tints for glossed terms */
+    --g-prompt: #ffe4e6; --g-context: #ffedd5; --g-harness: #dcfce7;
+    --g-loop: #e0f2fe; --g-graph: #ede9fe; --g-model: #e2e8f0; --g-plain: #fde68a;
+    /* Type */
+    --serif: "Literata", "Iowan Old Style", Georgia, serif;
+    --sans: "Atkinson Hyperlegible Next", "Segoe UI", system-ui, sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+    /* The working margin */
+    --margin: 16rem; --gutter: 3rem;
+
+    position: relative; isolation: isolate; overflow: hidden;
+    max-width: 66rem; margin: 0 auto;
+    background: var(--paper); color: var(--text);
+    border: 1px solid var(--rule); border-radius: 6px;
+    font-family: var(--serif); font-size: 1.125rem; line-height: 1.65;
+    caret-color: var(--ink); accent-color: var(--ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  .bb-shell *, .bb-shell *::before, .bb-shell *::after { box-sizing: border-box; }
+  .bb-shell ::selection { background: var(--g-plain); color: var(--ink); }
+  .bb-shell [hidden], .bb-shell .hidden { display: none !important; }
+  .bb-shell .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  /* Page column: on wide screens the right padding becomes the working margin. */
+  .bb-shell .page { padding: 2rem 1.25rem 3rem; }
+  @media (min-width: 700px) { .bb-shell .page { padding: 3rem 3rem 4rem; } }
+  @media (min-width: 1100px) { .bb-shell .page { padding-right: calc(3rem + var(--margin) + var(--gutter)); } }
+
+  /* Running text */
+  .bb-shell p, .bb-shell li { max-width: 66ch; }
+  .bb-shell p { margin: 0 0 1.1rem; }
+  .bb-shell a { color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  .bb-shell a:hover { text-decoration-thickness: 2px; }
+  .bb-shell :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; border-radius: 3px; }
+  .bb-shell strong { font-weight: 700; color: var(--ink); }
+  .bb-shell q { font-style: italic; }
+  .bb-shell .skip { position: absolute; left: 1rem; top: -4rem; z-index: 5; background: var(--ink); color: var(--paper); padding: .6rem 1rem; border-radius: 4px; font: 700 .9rem/1.2 var(--sans); }
+  .bb-shell .skip:focus { top: 1rem; }
+
+  /* Headings */
+  .bb-shell h1, .bb-shell h2, .bb-shell h3 { color: var(--ink); font-family: var(--serif); text-wrap: balance; }
+  .bb-shell h1 { font-size: clamp(2.1rem, 1.6rem + 2vw, 3.1rem); line-height: 1.1; font-weight: 700; letter-spacing: -.01em; margin: 0; }
+  .bb-shell h2 { font-size: clamp(1.6rem, 1.35rem + 1vw, 2rem); line-height: 1.2; font-weight: 700; margin: 0 0 1.1rem; }
+  .bb-shell h2 .secno { font-weight: 400; color: var(--muted); margin-right: .45em; font-variant-numeric: lining-nums; }
+  .bb-shell h3 { font-size: 1.3rem; line-height: 1.3; font-weight: 700; margin: 3rem 0 .8rem; clear: both; }
+  .bb-shell h4.sub { font: italic 400 1.15rem/1.4 var(--serif); color: var(--ink); margin: 2rem 0 .5rem; }
+  .bb-shell .part { margin-top: 4.5rem; padding-top: 3rem; border-top: 1px solid var(--rule); clear: both; }
+
+  /* Chapter opener */
+  .bb-shell .opener { display: flex; flex-direction: column; padding-bottom: 2.25rem; margin-bottom: 2.5rem; border-bottom: 3px double var(--ink); }
+  .bb-shell .opener-title { display: flex; gap: 1.25rem; align-items: flex-start; }
+  .bb-shell .numeral { font: 400 clamp(4rem, 3rem + 4vw, 6rem)/.85 var(--serif); color: var(--ink); font-variant-numeric: lining-nums; padding-right: 1.25rem; border-right: 1px solid var(--rule); }
+  .bb-shell .meta { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin: .8rem 0 0; }
+  .bb-shell .standfirst { font: italic 400 1.25rem/1.55 var(--serif); color: var(--text); margin: 1.5rem 0 0; }
+  .bb-shell .contents { font-family: var(--sans); margin-top: 1.5rem; order: 4; }
+  @media (min-width: 1100px) { .bb-shell .opener { display: block; } }
+  .bb-shell .contents-h { font: 700 .875rem/1.3 var(--sans); color: var(--ink); margin: 0 0 .4rem; }
+  .bb-shell .contents ol { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+  .bb-shell .contents li { border-bottom: 1px solid var(--rule); }
+  .bb-shell .contents a { display: flex; gap: .6rem; padding: .35rem 0; color: var(--ink); text-decoration: none; font-size: .9375rem; }
+  .bb-shell .contents a:hover span:last-child { text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .contents .tocno { color: var(--muted); min-width: 2rem; font-variant-numeric: tabular-nums; }
+
+  /* Glosses: a defined term gets a highlighter band in its layer's tint. */
+  .bb-shell dfn { font-style: normal; font-weight: 600; color: var(--ink); background: linear-gradient(transparent 42%, var(--gl, var(--g-plain)) 42%); padding: 0 .12em; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .bb-shell .g-prompt { --gl: var(--g-prompt); } .bb-shell .g-context { --gl: var(--g-context); }
+  .bb-shell .g-harness { --gl: var(--g-harness); } .bb-shell .g-loop { --gl: var(--g-loop); }
+  .bb-shell .g-graph { --gl: var(--g-graph); } .bb-shell .g-model { --gl: var(--g-model); }
+
+  /* Side notes: in the margin on wide screens, a small note under the paragraph on narrow ones. */
+  .bb-shell .sidenote, .bb-shell .marginfig {
+    display: block; font: 400 .9375rem/1.5 var(--sans); color: var(--mink);
+    margin: .6rem 0 1.1rem; padding: .65rem .85rem;
+    background: var(--deep); border: 1px solid var(--rule); border-radius: 4px; max-width: 66ch;
+  }
+  .bb-shell .sidenote b { color: var(--ink); }
+  .bb-shell .sidenote .t-prompt { color: var(--prompt); } .bb-shell .sidenote .t-context { color: var(--context); }
+  .bb-shell .sidenote .t-harness { color: var(--harness); } .bb-shell .sidenote .t-loop { color: var(--loop); }
+  .bb-shell .sidenote .t-graph { color: var(--graph); }
+  .bb-shell .marginfig { background: none; border: 0; padding: 0; margin: 0 0 1.5rem; }
+  .bb-shell .marginfig img { display: block; width: 100%; max-width: 26rem; height: auto; border: 1px solid var(--rule); border-radius: 4px; background: var(--raised); }
+  .bb-shell .marginfig figcaption { margin-top: .5rem; color: var(--muted); }
+  @media (min-width: 1100px) {
+    .bb-shell .sidenote, .bb-shell .marginfig, .bb-shell .contents.in-margin {
+      float: right; clear: right; width: var(--margin);
+      margin: .2rem calc(-1 * (var(--margin) + var(--gutter))) 1.25rem 0;
+      padding: 0; background: none; border: 0; position: relative;
+    }
+    .bb-shell .contents.in-margin { margin-top: 0; }
+    .bb-shell .page .wide { margin-right: calc(-1 * (var(--margin) + var(--gutter))); clear: both; }
+  }
+
+  /* Figures */
+  .bb-shell .fig { margin: 2.25rem 0; }
+  .bb-shell .fig svg:not(.ic) { display: block; width: 100%; height: auto; }
+  .bb-shell .fig svg text { font-family: var(--sans); }
+  .bb-shell figcaption { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin-top: .7rem; max-width: 66ch; }
+  .bb-shell .fignum { font-weight: 700; color: var(--ink); margin-right: .35em; }
+
+  /* Panels */
+  .bb-shell .panel { background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; padding: 1.5rem; margin: 2.25rem 0; }
+  .bb-shell .panel-h { font: 700 1.05rem/1.35 var(--sans); color: var(--ink); margin: 0 0 .5rem; }
+  .bb-shell .panel-h .num { font-weight: 400; color: var(--muted); margin-right: .5em; }
+  .bb-shell .help { font: 400 .9375rem/1.5 var(--sans); color: var(--muted); }
+  .bb-shell .cols { display: grid; gap: 1.5rem; }
+  @media (min-width: 760px) { .bb-shell .cols-2 { grid-template-columns: 1fr 1fr; } .bb-shell .cols-3-2 { grid-template-columns: 3fr 2fr; } }
+  .bb-shell .row { display: flex; flex-wrap: wrap; gap: .5rem; margin: .75rem 0; }
+
+  /* Buttons and fields */
+  .bb-shell .btn { display: inline-flex; align-items: center; gap: .45rem; font: 700 .875rem/1.2 var(--sans); padding: 9px 16px; border: 1.5px solid var(--ink); background: var(--raised); color: var(--ink); border-radius: 4px; cursor: pointer; }
+  .bb-shell .btn:hover { background: var(--deep); text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .btn[aria-pressed="true"], .bb-shell .btn-primary { background: var(--ink); color: var(--paper); }
+  .bb-shell .btn[aria-pressed="true"]:hover, .bb-shell .btn-primary:hover { background: #3a3631; }
+  .bb-shell .btn:disabled { opacity: .5; cursor: not-allowed; text-decoration: none; }
+  .bb-shell .btn .chk { display: none; } .bb-shell .btn[aria-pressed="true"] .chk { display: inline; }
+  .bb-shell .ic { width: 1.1rem; height: 1.1rem; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bb-shell .lbl { display: block; font: 700 .9rem/1.4 var(--sans); color: var(--ink); margin: 0 0 .35rem; }
+  .bb-shell .field { display: block; width: 100%; font: 400 .9rem/1.5 var(--mono); color: var(--ink); background: var(--raised); padding: .6rem .7rem; border: 1.5px solid var(--rule); border-radius: 4px; }
+  .bb-shell .field:hover { border-color: var(--ink); }
+  .bb-shell select.field, .bb-shell input.field { font-family: var(--sans); font-size: .95rem; }
+  .bb-shell input[type="range"] { width: 100%; }
+  .bb-shell output { font-variant-numeric: tabular-nums; }
+  .bb-shell .form-row { margin-bottom: 1.1rem; }
+
+  /* Layer chips: the layer's name is always written inside. */
+  .bb-shell .chip { display: inline-block; font: 700 .8rem/1.45 var(--sans); padding: 1px 7px; border-radius: 3px; color: #fff; white-space: nowrap; vertical-align: .08em; }
+  .bb-shell .c-prompt { background: var(--prompt); } .bb-shell .c-context { background: var(--context); }
+  .bb-shell .c-harness { background: var(--harness); } .bb-shell .c-loop { background: var(--loop); }
+  .bb-shell .c-graph { background: var(--graph); } .bb-shell .c-model { background: var(--model); }
+
+  /* Callouts: WD1 meanings, a full edge (never a side stripe) and an SVG icon. */
+  .bb-shell .callout { display: grid; grid-template-columns: 1.4rem 1fr; column-gap: .8rem; padding: 18px 22px; margin: 2.25rem 0; background: var(--cbg); border: 1.5px solid var(--cedge); border-radius: 6px; clear: both; }
+  .bb-shell .callout > .ic { grid-row: 1 / span 9; width: 1.35rem; height: 1.35rem; color: var(--cedge); margin-top: .15rem; }
+  .bb-shell .callout > :not(.ic) { grid-column: 2; }
+  .bb-shell .callout-label { font: 700 .9rem/1.35 var(--sans); color: var(--cink); margin: 0 0 .35rem; }
+  .bb-shell .callout p:last-child { margin-bottom: 0; }
+  .bb-shell .callout-tip { --cbg: #fff4dc; --cedge: #b45309; --cink: #7c2d12; }
+  .bb-shell .callout-dyk { --cbg: #f3eefe; --cedge: #7c3aed; --cink: #4c1d95; }
+  .bb-shell .callout-info { --cbg: #e9f8f0; --cedge: #047857; --cink: #064e3b; }
+  .bb-shell .callout-further { --cbg: #e6f4f3; --cedge: #0f766e; --cink: #134e4a; }
+  .bb-shell .principle { font-size: 1.2rem; line-height: 1.55; }
+
+  /* Tables, set like a book: strong rules top and bottom, hairlines between rows. */
+  .bb-shell .tbl-wrap { overflow-x: auto; margin: 2.25rem 0; }
+  .bb-shell .tbl { width: 100%; border-collapse: collapse; font-size: 1rem; line-height: 1.5; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+  .bb-shell .tbl caption { caption-side: top; text-align: left; font: 400 .9375rem/1.45 var(--sans); color: var(--muted); padding-bottom: .55rem; }
+  .bb-shell .tbl caption b { color: var(--ink); margin-right: .35em; }
+  .bb-shell .tbl th { font: 700 .875rem/1.35 var(--sans); color: var(--ink); text-align: left; padding: .6rem .75rem; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
+  .bb-shell .tbl tbody th { font-weight: 700; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell .tbl td { padding: .6rem .75rem; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  .bb-shell .tbl tbody tr:last-child td, .bb-shell .tbl tbody tr:last-child th { border-bottom: 0; }
+  .bb-shell .tbl .num { text-align: right; font-variant-numeric: tabular-nums lining-nums; font-family: var(--sans); }
+  .bb-shell .tbl-tight td, .bb-shell .tbl-tight th { padding: .45rem .5rem; }
+
+  /* Code */
+  .bb-shell pre { margin: 1.4rem 0 1.6rem; background: var(--deep); border: 1px solid var(--rule); border-radius: 6px; overflow-x: auto; clear: both; }
+  .bb-shell pre code { display: block; padding: 16px 20px; font: 400 .875rem/1.6 var(--mono); color: var(--ink); background: transparent; }
+  .bb-shell :not(pre) > code { font-family: var(--mono); font-size: .84em; background: var(--deep); border: 1px solid var(--rule); padding: .02em .32em; border-radius: 3px; }
+  .bb-shell .hljs-comment { color: #57534b; font-style: italic; }
+  .bb-shell .hljs-keyword, .bb-shell .hljs-literal { color: #7a1f3d; font-weight: 600; }
+  .bb-shell .hljs-string { color: #7a4a00; }
+  .bb-shell .hljs-number { color: #0d5c63; }
+  .bb-shell .hljs-title, .bb-shell .hljs-title.function_ { color: #1e3a8a; }
+  .bb-shell .hljs-built_in { color: #5b2e86; }
+  .bb-shell .terminal { background: #1f1d1a; color: #ede8dc; font: 400 .85rem/1.55 var(--mono); border-radius: 6px; padding: 16px 20px; white-space: pre-wrap; min-height: 16rem; margin: 0; }
+  .bb-shell .terminal .ok { color: #86efac; } .bb-shell .terminal .bad { color: #fca5a5; } .bb-shell .terminal .dim { color: #a8a29e; }
+
+  /* Numbered procedures */
+  .bb-shell ol.steps { list-style: none; counter-reset: s; padding: 0; margin: 0 0 1.5rem; }
+  .bb-shell ol.steps > li { counter-increment: s; position: relative; padding: .3rem 0 .3rem 2.6rem; }
+  .bb-shell ol.steps > li::before { content: counter(s); position: absolute; left: 0; top: .5rem; width: 1.7rem; height: 1.7rem; border: 1.5px solid var(--ink); border-radius: 50%; font: 700 .8rem/1.55rem var(--sans); text-align: center; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+  /* End matter */
+  .bb-shell .takeaway { margin: 3rem 0; padding: 1.5rem 0; border-top: 3px double var(--ink); border-bottom: 3px double var(--ink); clear: both; }
+  .bb-shell .takeaway h2 { font-size: 1.35rem; margin-bottom: .6rem; }
+  .bb-shell .takeaway p { font-size: 1.2rem; line-height: 1.6; margin: 0; }
+  .bb-shell .reading { list-style: none; padding: 0; margin: 0; border-top: 1px solid var(--rule); }
+  .bb-shell .reading li { padding: .9rem 0; border-bottom: 1px solid var(--rule); max-width: 70ch; }
+  .bb-shell .reading a { font-weight: 700; }
+  .bb-shell .reading .desc { display: block; font: 400 .98rem/1.55 var(--sans); color: var(--text); margin-top: .25rem; }
+  .bb-shell footer { padding: 1.5rem 1.25rem 2rem; border-top: 1px solid var(--rule); font: 400 .875rem/1.55 var(--sans); color: var(--muted); }
+  @media (min-width: 700px) { .bb-shell footer { padding: 1.5rem 3rem 2rem; } }
+
+  /* ---- Site additions: the three kinds of work, the pager and the figures ---- */
+  /* Kind marks follow Figure 6.2: dark = model, white = code, amber = a person. The word is always written. */
+  .bb-shell .kind { display: inline-block; font: 700 .8rem/1.45 var(--sans); padding: 1px 8px; border-radius: 3px; border: 1.5px solid var(--ink); white-space: nowrap; vertical-align: .08em; }
+  .bb-shell .k-model { background: var(--model); border-color: var(--model); color: #fff; }
+  .bb-shell .k-code { background: #fff; color: var(--ink); }
+  .bb-shell .k-person { background: #fef3c7; border-color: #b45309; color: #713f12; }
+  .bb-shell .c-stack { background: #57534b; }
+  .bb-shell .item { margin: 0 0 3rem; }
+  .bb-shell .item h3, .bb-shell .item h4 { margin-top: 0; clear: none; }
+  .bb-shell .item h4 { font: 700 1.2rem/1.3 var(--serif); color: var(--ink); margin-bottom: .6rem; }
+  .bb-shell .item pre { margin: 1rem 0; clear: none; }
+  .bb-shell .item pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bb-shell .item .term-sm { background: #1f1d1a; color: #ede8dc; font: 400 .82rem/1.55 var(--mono); border: 0; border-radius: 6px; padding: 14px 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .bb-shell .spec { display: grid; grid-template-columns: 9.5rem 1fr; margin: 1.1rem 0 1.3rem; border-top: 1px solid var(--ink); font: 400 .95rem/1.5 var(--sans); }
+  .bb-shell .spec dt, .bb-shell .spec dd { margin: 0; padding: .45rem 0; border-bottom: 1px solid var(--rule); min-width: 0; overflow-wrap: anywhere; }
+  .bb-shell .spec dt { font-weight: 700; color: var(--ink); padding-right: .8rem; }
+  .bb-shell .lead-in { font-weight: 700; color: var(--ink); }
+  @media (max-width: 560px) { .bb-shell .spec { grid-template-columns: 1fr; } .bb-shell .spec dt { border-bottom: 0; padding-bottom: 0; } .bb-shell .spec dd { padding-top: .1rem; } }
+  /* Pager: with JavaScript, one item shows at a time. Without it (or when printed), every item shows. */
+  .bb-shell .pager { margin: 2rem 0; }
+  .bb-shell .pager-list { display: none; }
+  .bb-shell .pager.on { display: grid; gap: 1.5rem 2.25rem; }
+  .bb-shell .pager.on .pager-list { display: block; }
+  .bb-shell .pager.on:not(.all) .item { margin: 0; }
+  .bb-shell .pager.on:not(.all) .item:not(.cur) { display: none; }
+  .bb-shell .pager > * { min-width: 0; }
+  @media (min-width: 860px) { .bb-shell .pager.on { grid-template-columns: 14.5rem 1fr; } }
+  .bb-shell .pager-list p { font: 700 .875rem/1.3 var(--sans); color: var(--ink); margin: .9rem 0 .15rem; }
+  .bb-shell .pager-list p:first-child { margin-top: 0; }
+  .bb-shell .pager-list ol { list-style: none; margin: 0; padding: 0; }
+  .bb-shell .pager-list li { border-bottom: 1px solid var(--rule); }
+  .bb-shell .pager-list button { display: flex; gap: .55rem; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-radius: 3px; padding: .34rem .4rem; font: 400 .95rem/1.35 var(--sans); color: var(--ink); cursor: pointer; }
+  .bb-shell .pager-list button:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .bb-shell .pager-list button[aria-current="true"] { background: var(--g-plain); font-weight: 700; }
+  .bb-shell .sq { flex: none; width: .8rem; height: .8rem; border: 1.5px solid var(--ink); border-radius: 2px; background: #fff; }
+  .bb-shell .sq.k-model { background: var(--model); } .bb-shell .sq.k-person { background: #fbbf24; border-color: #b45309; }
+  .bb-shell .sq.k-mixed { background: linear-gradient(135deg, var(--model) 50%, #fff 50%); }
+  @media (max-width: 859px) { .bb-shell .pager-list ol { columns: 2; column-gap: 1.25rem; } .bb-shell .pager-list li { break-inside: avoid; } }
+  .bb-shell .pager-nav { display: none; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: 1.25rem; font: 400 .9375rem/1.4 var(--sans); color: var(--muted); }
+  .bb-shell .pager.on .pager-nav { display: flex; }
+  .bb-shell .pager-nav .pos { margin: 0 .4rem; font-variant-numeric: tabular-nums; }
+  .bb-shell .pager.all .step-btn, .bb-shell .pager.all .pos { display: none; }
+  .bb-shell .key { display: flex; flex-wrap: wrap; gap: .4rem 1.2rem; font: 400 .9375rem/1.5 var(--sans); color: var(--muted); margin: 0 0 1rem; }
+  .bb-shell .key span { display: inline-flex; align-items: center; gap: .45rem; }
+  .bb-shell svg a { cursor: pointer; text-decoration: none; }
+  .bb-shell .cost-tbl td, .bb-shell .cost-tbl thead th:not(:first-child) { text-align: right; font-family: var(--sans); font-variant-numeric: tabular-nums lining-nums; }
+  .bb-shell svg a:hover text { text-decoration: underline; }
+  .bb-shell svg a:focus-visible rect, .bb-shell svg a:focus-visible path { stroke: var(--focus); stroke-width: 4; }
+  .bb-shell svg .mono { font-family: var(--mono) !important; }
+  .bb-shell .svg-scroll { overflow-x: auto; } .bb-shell .svg-scroll svg { min-width: 760px; }
+  .bb-shell .gloss-tbl td:first-child, .bb-shell .gloss-tbl th[scope=row] { white-space: nowrap; }
+  @media (max-width: 700px) { .bb-shell .tbl-wide { min-width: 44rem; } }
+  @media print { .bb-shell .pager.on { display: block; } .bb-shell .pager-list, .bb-shell .pager-nav { display: none !important; } .bb-shell .pager.on .item { display: block !important; margin-bottom: 2rem !important; } }
+</style>
+</head>
+<body style="margin:0;padding:12px;background:#e8e2d4">
+<div class="bb-shell">
+<a class="skip" href="#main">Skip to main content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.3 1 2.1V17h6v-.2c0-.8.4-1.6 1-2.1A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m16.2 7.8-2.1 6.3-6.3 2.1 2.1-6.3z"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M8 8h.01M16 16h.01M12 12h.01M16 8h.01M8 16h.01"/></symbol>
+  <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+</svg>
+<div class="page">
+
+<header class="opener">
+  <nav class="contents in-margin" aria-labelledby="toc-h">
+    <p class="contents-h" id="toc-h">On this page</p>
+    <ol>
+      <li><a href="#kinds"><span class="tocno">1</span><span>Three kinds of work</span></a></li>
+      <li><a href="#structure"><span class="tocno">2</span><span>The structure</span></a></li>
+      <li><a href="#model-use"><span class="tocno">3</span><span>When we use a model</span></a></li>
+      <li><a href="#components"><span class="tocno">4</span><span>The components</span></a></li>
+      <li><a href="#run"><span class="tocno">5</span><span>One run, step by step</span></a></li>
+      <li><a href="#contain"><span class="tocno">6</span><span>Containing nondeterminism</span></a></li>
+      <li><a href="#trust"><span class="tocno">7</span><span>Trust boundaries</span></a></li>
+      <li><a href="#cost"><span class="tocno">8</span><span>What it costs</span></a></li>
+      <li><a href="#choices"><span class="tocno">9</span><span>Choices and alternatives</span></a></li>
+      <li><a href="#glossary"><span class="tocno">10</span><span>Glossary</span></a></li>
+    </ol>
+  </nav>
+  <div class="opener-title"><div>
+    <h1>Inside the Agent Stack</h1>
+    <p class="meta">A companion to the nine units · The Full Agent Stack</p>
+  </div></div>
+  <p class="standfirst">The units build IssueBot one layer at a time. This page takes the finished system and looks at each part: what it does, whether it gives the same answer every time, where a model is used and for what, and why it is built that way.</p>
+</header>
+
+<main id="main">
+<section aria-labelledby="intro-h">
+  <h2 id="intro-h">Who Lands the Spacecraft?</h2>
+  <figure class="marginfig">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/d/db/Margaret_Hamilton_-_restoration.jpg/960px-Margaret_Hamilton_-_restoration.jpg" width="960" height="1194"
+      alt="A black-and-white photograph from 1969. Software engineer Margaret Hamilton stands beside a stack of printed program listings that is as tall as she is."
+      onerror="this.replaceWith(Object.assign(document.createElement('p'),{className:'help',textContent:'[Image: Margaret Hamilton beside a stack of Apollo software listings as tall as she is, 1969.]'}))">
+    <figcaption><span class="fignum">Figure 1</span>Margaret Hamilton in 1969 with listings of the software that she and her MIT team wrote for the Apollo missions. Public domain, restored by Adam Cuerden, via <a href="https://commons.wikimedia.org/wiki/File:Margaret_Hamilton_-_restoration.jpg">Wikimedia Commons</a>.</figcaption>
+  </figure>
+  <p>In July 1969, a computer was guiding the Apollo 11 lander down to the Moon, and it was heading for a crater surrounded by boulders. Neil Armstrong took over the steering and flew on to a clearer spot. The computer did not switch off. It kept controlling how fast the lander came down, many small and exact corrections at a time, while a person judged where to land.</p>
+  <p>The landing worked because each job went to the part that was good at it. An agent system is divided the same way, except that it has three kinds of worker: code, a model and a person. <strong>Most of the design of an agent is deciding which of the three does each job.</strong></p>
+  <p><dfn>IssueBot</dfn> is the agent this course builds. It takes a bug report, fixes the bug, and prepares a pull request that a person can merge. Every example on this page comes from it.</p>
+</section>
+
+<section id="kinds" class="part" aria-labelledby="kinds-h">
+  <h2 id="kinds-h"><span class="secno">1</span>Three Kinds of Work</h2>
+  <aside class="sidenote"><b>Deterministic</b> and <b>nondeterministic</b> describe whether a result can change when the input does not. They say nothing about whether the result is right.</aside>
+  <p>Something is <dfn>deterministic</dfn> when the same input always gives the same result. Adding two numbers is deterministic, and so is running a set of tests on the same files. Something is <dfn class="g-model">nondeterministic</dfn> when the same input can give different results. Asking a model to fix a bug is nondeterministic, because it may write the fix one way today and another way tomorrow.</p>
+  <figure class="fig wide"><div class="svg-scroll" tabindex="0" role="region" aria-label="Figure 2 diagram"><svg viewBox="0 0 900 300" role="img" aria-labelledby="f2-t f2-d"><title id="f2-t">The same input, three times</title><desc id="f2-d">On the left, code: running the tests on the same files three times gives 7 passed each time. On the right, a model: asking for a fix to the same bug three times can give three differently written fixes, and all three are correct.</desc><defs><marker id="m2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker></defs><text x="10" y="24" font-size="15" fill="#1f1d1a" text-anchor="start" font-weight="700">Code: run the tests on the same files</text><text x="420" y="24" font-size="15" fill="#1f1d1a" text-anchor="start" font-weight="700">Model: fix the same bug</text><rect x="10" y="126" width="120" height="50" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/><text x="70" y="156" font-size="14" fill="#1f1d1a" text-anchor="middle" font-weight="700">run_tests()</text><rect x="420" y="126" width="110" height="50" rx="3" fill="#1e293b"/><text x="475" y="156" font-size="14" fill="#fff" text-anchor="middle" font-weight="700">model</text><path d="M130 151 L196 75" stroke="#1f1d1a" stroke-width="1.5" fill="none" marker-end="url(#m2)"/><rect x="200" y="50" width="160" height="50" rx="3" fill="#f2ede1" stroke="#ddd5c4"/><text class="mono" x="280" y="80" font-size="14" text-anchor="middle" fill="#1f1d1a">7 passed</text><path d="M130 151 L196 151" stroke="#1f1d1a" stroke-width="1.5" fill="none" marker-end="url(#m2)"/><rect x="200" y="126" width="160" height="50" rx="3" fill="#f2ede1" stroke="#ddd5c4"/><text class="mono" x="280" y="156" font-size="14" text-anchor="middle" fill="#1f1d1a">7 passed</text><path d="M130 151 L196 227" stroke="#1f1d1a" stroke-width="1.5" fill="none" marker-end="url(#m2)"/><rect x="200" y="202" width="160" height="50" rx="3" fill="#f2ede1" stroke="#ddd5c4"/><text class="mono" x="280" y="232" font-size="14" text-anchor="middle" fill="#1f1d1a">7 passed</text><path d="M530 151 L566 75" stroke="#1f1d1a" stroke-width="1.5" fill="none" marker-end="url(#m2)"/><rect x="570" y="50" width="326" height="50" rx="3" fill="#f2ede1" stroke="#ddd5c4"/><text class="mono" x="580" y="80" font-size="11.5" fill="#1f1d1a">return COUPONS.get(code.strip().upper(), 0)</text><path d="M530 151 L566 151" stroke="#1f1d1a" stroke-width="1.5" fill="none" marker-end="url(#m2)"/><rect x="570" y="126" width="326" height="50" rx="3" fill="#f2ede1" stroke="#ddd5c4"/><text class="mono" x="580" y="147" font-size="11.5" fill="#1f1d1a">code = code.strip().upper()</text><text class="mono" x="580" y="165" font-size="11.5" fill="#1f1d1a">return COUPONS.get(code, 0)</text><path d="M530 151 L566 227" stroke="#1f1d1a" stroke-width="1.5" fill="none" marker-end="url(#m2)"/><rect x="570" y="202" width="326" height="50" rx="3" fill="#f2ede1" stroke="#ddd5c4"/><text class="mono" x="580" y="223" font-size="11.5" fill="#1f1d1a">key = code.upper().strip()</text><text class="mono" x="580" y="241" font-size="11.5" fill="#1f1d1a">return COUPONS[key] if key in COUPONS else 0</text><text x="280" y="280" font-size="13.5" fill="#57534b" text-anchor="middle" font-weight="400">One answer, every time</text><text x="733" y="280" font-size="13.5" fill="#57534b" text-anchor="middle" font-weight="400">Three different answers, all correct</text></svg></div><figcaption><span class="fignum">Figure 2</span>The same input, three times. The fixes on the right were written for this page to show the idea. All three make every test for Issue #5 pass.</figcaption></figure>
+  <p>This is a property of the tool, and it is not a defect. A model writes text by choosing likely next pieces, and several choices are often reasonable. Anthropic's own documentation says that even at the setting meant to reduce variety, called temperature 0, results are not fully deterministic. So you plan for the variety. You use it where many answers could be right, and you keep it away from questions with one right answer.</p>
+  <div class="tbl-wrap wide" tabindex="0" role="region" aria-label="Table 1"><table class="tbl tbl-wide "><caption><b>Table 1</b>How to decide who does a job</caption><thead><tr><th scope="col">Who</th><th scope="col">Give it the job when</th><th scope="col">In IssueBot</th><th scope="col">Same input, same result?</th></tr></thead><tbody>
+<tr><th scope="row"><span class="kind k-code">Code</span></th><td>There is one right answer and a rule can find it</td><td>Run the tests, check a path, count attempts, pick the next step</td><td>Yes</td></tr>
+<tr><th scope="row"><span class="kind k-model">Model</span></th><td>The input is messy, many answers could be right, and it takes judgment</td><td>Understand the bug report, write the fix, review the change</td><td>No</td></tr>
+<tr><th scope="row"><span class="kind k-person">Person</span></th><td>Someone has to be responsible for what happens next</td><td>Approve the merge, take over when IssueBot gives up</td><td>No</td></tr>
+</tbody></table></div>
+  <p>Two small cautions keep this honest. First, code is only as deterministic as what it depends on. A test that uses the current time or the network can pass once and fail once, with no change to the code. Second, deterministic does not mean correct. A wrong rule gives the same wrong answer every time. The advantage is that you can find it, fix it and know that it stays fixed.</p>
+</section>
+
+<section id="structure" class="part" aria-labelledby="structure-h">
+  <h2 id="structure-h"><span class="secno">2</span>The Structure: Models Inside, Code Around</h2>
+  <p>IssueBot is a fixed route of steps written in code. Three of those steps start a model. Around each of the three is a set of limits that says what the model may use, what it may not touch and when it must stop. Everything between them is code, and the last step is a person.</p>
+  <figure class="fig wide"><div class="svg-scroll" tabindex="0" role="region" aria-label="Figure 3 diagram"><svg viewBox="0 0 980 560" role="group" aria-labelledby="f3-t f3-d"><title id="f3-t">The structure of IssueBot</title><desc id="f3-d">Left to right: trigger (code), planner (model), check the contract (code), implementer (model), verify (code), a router, reviewer (model), a router, pull request (code), human gate (person). The first router can go back to the implementer or escalate to a person. The second router can do the same. Under each model step is its harness: the tools it may use, its walls and its stop rules. A bar below them holds the state file and the traces, which every step writes to. At the bottom, the weekly loop reads the traces and proposes a change to the harness, and evals test the whole system.</desc><defs><marker id="m-k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker><marker id="m-b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#0369a1"/></marker><marker id="m-r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#b91c1c"/></marker></defs><text x="8" y="24" font-size="15" fill="#6d28d9" text-anchor="start" font-weight="700">The graph: the route the work follows</text><a href="#c-trigger"><rect x="8" y="150" width="74" height="50" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/><text x="45.0" y="180.0" text-anchor="middle" font-size="14" font-weight="700" fill="#1f1d1a">trigger</text></a><a href="#c-planner"><rect x="106" y="150" width="86" height="50" rx="3" fill="#1e293b" stroke="#1e293b" stroke-width="1.6"/><text x="149.0" y="180.0" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">planner</text></a><a href="#c-contract"><rect x="216" y="150" width="88" height="50" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/><text x="260.0" y="172.0" text-anchor="middle" font-size="14" font-weight="700" fill="#1f1d1a">check the</text><text x="260.0" y="189.0" text-anchor="middle" font-size="12" fill="#1f1d1a">contract</text></a><a href="#c-implementer"><rect x="328" y="150" width="116" height="50" rx="3" fill="#1e293b" stroke="#1e293b" stroke-width="1.6"/><text x="386.0" y="180.0" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">implementer</text></a><a href="#c-verify"><rect x="468" y="150" width="72" height="50" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/><text x="504.0" y="180.0" text-anchor="middle" font-size="14" font-weight="700" fill="#1f1d1a">verify</text></a><a href="#c-routers" aria-label="Router"><path d="M560 175 L576 159 L592 175 L576 191 Z" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/></a><a href="#c-reviewer"><rect x="620" y="150" width="90" height="50" rx="3" fill="#1e293b" stroke="#1e293b" stroke-width="1.6"/><text x="665.0" y="180.0" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">reviewer</text></a><a href="#c-routers" aria-label="Router"><path d="M730 175 L746 159 L762 175 L746 191 Z" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/></a><a href="#c-openpr"><rect x="790" y="150" width="76" height="50" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/><text x="828.0" y="172.0" text-anchor="middle" font-size="14" font-weight="700" fill="#1f1d1a">pull</text><text x="828.0" y="189.0" text-anchor="middle" font-size="12" fill="#1f1d1a">request</text></a><a href="#c-gate"><rect x="892" y="150" width="80" height="50" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/><text x="932.0" y="172.0" text-anchor="middle" font-size="14" font-weight="700" fill="#713f12">human</text><text x="932.0" y="189.0" text-anchor="middle" font-size="12" fill="#713f12">gate</text></a><path d="M82 175 H104" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#m-k)" /><path d="M192 175 H214" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#m-k)" /><path d="M304 175 H326" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#m-k)" /><path d="M444 175 H466" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#m-k)" /><path d="M540 175 H558" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#m-k)" /><path d="M592 175 H618" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#m-k)" /><path d="M710 175 H728" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#m-k)" /><path d="M762 175 H788" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#m-k)" /><path d="M866 175 H890" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#m-k)" /><path d="M576 159 C576 92,410 92,410 147" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#m-b)" /><text x="493" y="92" font-size="12.5" fill="#0c4a6e" text-anchor="middle" font-weight="400">checks failed: try again</text><path d="M746 159 C746 32,365 32,365 147" fill="none" stroke="#0369a1" stroke-width="2" marker-end="url(#m-b)" /><text x="556" y="52" font-size="12.5" fill="#0c4a6e" text-anchor="middle" font-weight="400">reviewer blocked it: try again</text><path d="M576 191 V238" fill="none" stroke="#b91c1c" stroke-width="1.6" marker-end="url(#m-r)" /><path d="M746 191 V252 H662" fill="none" stroke="#b91c1c" stroke-width="1.6" marker-end="url(#m-r)" /><a href="#c-stops"><rect x="492" y="240" width="168" height="26" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/><text x="576" y="258" text-anchor="middle" font-size="13" font-weight="700" fill="#713f12">escalate to a person</text></a><path d="M149 202 V288" fill="none" stroke="#15803d" stroke-width="1.4"  stroke-dasharray="4 3"/><path d="M386 202 V288" fill="none" stroke="#15803d" stroke-width="1.4"  stroke-dasharray="4 3"/><path d="M690 202 V288" fill="none" stroke="#15803d" stroke-width="1.4"  stroke-dasharray="4 3"/><rect x="40" y="290" width="226" height="148" rx="4" fill="#fff" stroke="#15803d" stroke-width="2"/><text x="50" y="311" font-size="13" fill="#14532d" text-anchor="start" font-weight="700">Planner's harness</text><text x="50" y="331" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">Tools: Read, Glob, Grep, Write</text><text x="50" y="349" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">Wall: may write only the contract</text><text x="50" y="367" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">No Bash</text><text x="50" y="385" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">Stops at 8 turns or $0.50</text><rect x="290" y="290" width="310" height="148" rx="4" fill="#fff" stroke="#15803d" stroke-width="2"/><text x="300" y="311" font-size="13" fill="#14532d" text-anchor="start" font-weight="700">Implementer's harness</text><text x="300" y="331" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">Tools: Read, Glob, Grep, Edit, Write, Bash</text><text x="300" y="349" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">Walls: stay in the workspace, leave old</text><text x="300" y="367" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">tests alone, Bash runs only pytest</text><text x="300" y="385" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">Sensor: lint after every edit</text><text x="300" y="403" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">Verify hook: no stopping on red tests</text><text x="300" y="421" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">Stops at 25 turns or $1.00</text><rect x="624" y="290" width="226" height="148" rx="4" fill="#fff" stroke="#15803d" stroke-width="2"/><text x="634" y="311" font-size="13" fill="#14532d" text-anchor="start" font-weight="700">Reviewer's harness</text><text x="634" y="331" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">Tools: Read, Glob, Grep</text><text x="634" y="349" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">No Edit, Write or Bash</text><text x="634" y="367" font-size="12" fill="#1f1d1a" text-anchor="start" font-weight="400">Stops at 6 turns or $0.40</text><a href="#c-state"><rect x="40" y="456" width="396" height="36" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/><text x="238" y="479" text-anchor="middle" font-size="13.5"><tspan font-weight="700">state file</tspan>: where the work is, saved after each step</text></a><a href="#c-traces"><rect x="454" y="456" width="396" height="36" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/><text x="652" y="479" text-anchor="middle" font-size="13.5"><tspan font-weight="700">traces</tspan>: what each step did and what it cost</text></a><a href="#c-weekly"><rect x="454" y="516" width="396" height="36" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6" stroke-dasharray="5 3"/><text x="652" y="539" text-anchor="middle" font-size="13.5"><tspan font-weight="700">weekly loop</tspan>: read the traces, propose one new check</text></a><a href="#c-evals"><rect x="40" y="516" width="396" height="36" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6" stroke-dasharray="5 3"/><text x="238" y="539" text-anchor="middle" font-size="13.5"><tspan font-weight="700">evals</tspan>: run the whole system on known issues</text></a><path d="M652 492 V513" fill="none" stroke="#1f1d1a" stroke-width="1.6" marker-end="url(#m-k)" /></svg></div><figcaption><span class="fignum">Figure 3</span>IssueBot, the whole system. Dark boxes are model work, white boxes are code, and amber boxes are a person. Diamonds are routers, which are code. The dashed boxes run outside a single issue. Select any box in the graph or the lower rows to read about that component.</figcaption></figure>
+  <aside class="sidenote"><b>Layer</b>: a part of the system that surrounds and controls the parts inside it.</aside>
+  <p>The course names five <dfn>layers</dfn>, and each one surrounds the one before it. The model sits in the center.</p>
+  <div class="tbl-wrap wide" tabindex="0" role="region" aria-label="Table 2"><table class="tbl tbl-wide "><caption><b>Table 2</b>The layers, from the inside out</caption><thead><tr><th scope="col">Layer</th><th scope="col">What it is</th><th scope="col">Mostly</th></tr></thead><tbody>
+<tr><th scope="row"><span class="chip c-prompt">Prompt</span></th><td>The words the model is given for one step</td><td>Fixed text, sent by code</td></tr>
+<tr><th scope="row"><span class="chip c-context">Context</span></th><td>Everything the model can see on one call: the prompt, the map, the files and the results so far</td><td>Chosen by code and, through its tools, by the model</td></tr>
+<tr><th scope="row"><span class="chip c-harness">Harness</span></th><td>The space one agent works in: its tools, walls, sensors, memory and records</td><td>Code</td></tr>
+<tr><th scope="row"><span class="chip c-loop">Loop</span></th><td>The repeating: act, check, try again, and stop</td><td>Code around model turns</td></tr>
+<tr><th scope="row"><span class="chip c-graph">Graph</span></th><td>The route through several steps, and who decides what comes next</td><td>Code, plus one person</td></tr>
+</tbody></table></div>
+  <p>These five layers are one author's way to draw the map. They come from the article this course is based on. Anthropic, OpenAI and LangChain describe the same parts, and they put the lines in other places. For example, all three treat the loop as part of the harness or runtime. <a href="../units/01-agent-stack/index.html">Unit 1</a> compares them side by side.</p>
+  <p>Look at Figure 3 again and count the dark boxes. There are three, in a drawing full of white ones. That is normal for an agent people can rely on. The model does the part nothing else can do, and most of the engineering is in everything around it.</p>
+</section>
+
+<section id="model-use" class="part" aria-labelledby="mu-h">
+  <h2 id="mu-h"><span class="secno">3</span>When We Use a Model, and for What</h2>
+  <aside class="sidenote"><b>JSON</b>: a plain text format for structured data. A <b>diff</b> is a line-by-line list of what changed.</aside>
+  <p>IssueBot uses a model for four jobs. Three happen for every issue, and one happens once a week. In each case the input is text that no fixed rule could handle, and the output is checked before anything depends on it: by code for the first three jobs, and by a person for the fourth.</p>
+  <div class="tbl-wrap wide" tabindex="0" role="region" aria-label="Table 3"><table class="tbl tbl-wide "><caption><b>Table 3</b>The four model jobs in IssueBot</caption><thead><tr><th scope="col">Job</th><th scope="col">What goes in</th><th scope="col">What comes out</th><th scope="col">Why a rule could not do it</th></tr></thead><tbody>
+<tr><th scope="row"><a href="#c-planner">Write the contract</a></th><td>A bug report and the project</td><td>A JSON contract</td><td>People describe the same bug in endless ways, and rarely name the function</td></tr>
+<tr><th scope="row"><a href="#c-implementer">Write the test and the fix</a></th><td>The contract, the project and any failures</td><td>Changed files</td><td>There are many correct fixes and no formula for finding one</td></tr>
+<tr><th scope="row"><a href="#c-reviewer">Review the change</a></th><td>The contract and the diff</td><td>APPROVE or BLOCKING, with reasons</td><td>"Could this surprise another part of the program?" is a judgment</td></tr>
+<tr><th scope="row"><a href="#c-weekly">Suggest a new check</a></th><td>Last week's most common failure</td><td>One proposal</td><td>Inventing a check takes an idea. Counting the failures does not, so code does that part</td></tr>
+</tbody></table></div>
+  <p>The jobs that do <em>not</em> use a model are as important. It would be easy to ask the model whether the tests passed, whether it stayed in the right files, or what should happen next. It would usually answer correctly. IssueBot gives all three questions to code, because "usually" is a poor answer to a question that has a certain one, and because code answers it for free.</p>
+  <aside class="callout callout-tip"><svg class="ic" aria-hidden="true"><use href="#i-bulb"/></svg><p class="callout-label">Best practice</p><p>For each step you design, ask: "If I had the answer key, could a short program check this?" If a program can do the job, use the program. If a program can only check the job, let a model do it and let the program check. If neither is possible, plan for a person to look.</p></aside>
+</section>
+
+<section id="components" class="part" aria-labelledby="comp-h">
+  <h2 id="comp-h"><span class="secno">4</span>The Components, One by One</h2>
+  <p>IssueBot has 23 components worth knowing by name. Each entry answers the same questions: what it is, who does the work, whether it is deterministic, whether a model is involved, why we use it, and what happens without it. The code is from the course's demos, shortened where you see three dots.</p>
+  <p class="key"><span><i class="sq k-model"></i>Model</span><span><i class="sq k-code"></i>Code</span><span><i class="sq k-person"></i>Person</span><span><i class="sq k-mixed"></i>More than one</span></p>
+  <div class="pager wide" id="components-pager" data-label="Components">
+  <nav class="pager-list" aria-label="Components"></nav>
+  <div>
+    <div class="pager-nav"><button type="button" class="btn step-btn" data-go="-1">Previous</button><span class="pos"></span><button type="button" class="btn step-btn" data-go="1">Next</button><button type="button" class="btn all-btn" aria-pressed="false"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Show all</button></div>
+    <article class="item" id="c-model" data-name="The model" data-group="Model" data-kind="model">
+      <h3>The model</h3>
+      <p>The model is the large language model, Claude, that reads text and writes the next piece of text. In IssueBot that text is either words or a request to use a tool.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd>None. The five layers go around it</dd>
+        <dt>Who does the work</dt><dd><span class="kind k-model">Model</span></dd>
+        <dt>Deterministic?</dt><dd>No.</dd>
+        <dt>Use of a model</dt><dd>Used in four jobs: writing the contract, writing the fix, reviewing the fix, and proposing one weekly improvement.</dd>
+        <dt>Where to find it</dt><dd><code>MODEL</code> in <code>common.py</code>, read from <code>CLAUDE_MODEL</code></dd>
+      </dl>
+      <p>The model never touches a file by itself. It asks, and code decides whether to do what it asked. It also remembers nothing between runs: each run knows only what is put in front of it.</p>
+      <p><span class="lead-in">Why we use it.</span> An issue is messy text from a person, and no fixed rule can turn every possible bug report into a fix. The model is the one part that can read something new and make a sensible judgment about it. The course default is <code>claude-opus-5-5</code>, and one setting changes it.</p>
+      <p><span class="lead-in">Without it.</span> You have an ordinary script. It can run the tests, but it cannot read a complaint and work out which line of code is wrong.</p>
+
+      <p class="help">Taught in <a href="../units/01-agent-stack/index.html">Unit 1</a>.</p>
+    </article><article class="item" id="c-prompts" data-name="Role and task prompts" data-group="Prompt" data-kind="code">
+      <h3>Role and task prompts</h3>
+      <p>A prompt is the instruction text the model reads. A role prompt says who the model is in this step, and a task prompt says what to do now.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-prompt">Prompt</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes, the text is fixed.</dd>
+        <dt>Use of a model</dt><dd>No model writes these. People wrote them, and the model reads them.</dd>
+        <dt>Where to find it</dt><dd><code>PLAN_ROLE</code>, <code>IMPLEMENT_ROLE</code>, <code>REVIEWER</code>, <code>plan_task()</code>, <code>implement_task()</code></dd>
+      </dl>
+      <p>Code builds the prompt from fixed strings, so the same step always starts from the same instructions. What the model does after reading them can still vary.</p>
+      <p><span class="lead-in">Why we use it.</span> Three short roles work better here than one long one, because each step needs different rules. The planner is told never to change code. The reviewer is told how to start its answer, so that code can read it.</p>
+      <p><span class="lead-in">Without it.</span> The model guesses what you want. It may fix the bug, explain the bug or rewrite the file, and you will not know which until it is done.</p>
+<pre><code class="language-python">PLAN_ROLE = """ROLE: planner
+You turn one issue into a contract. You never change code."""</code></pre>
+      <p class="help">Taught in <a href="../units/02-prompt-context/index.html">Unit 2</a>.</p>
+    </article><article class="item" id="c-contract" data-name="The contract" data-group="Prompt" data-kind="mixed">
+      <h3>The contract</h3>
+      <p>The contract is a short JSON file that says what will be done: the goal, the constraints, the files to change, the test to write first, and the list of things that must be true at the end.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-prompt">Prompt</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-model">Model</span> <span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>The writing varies; the check does not.</dd>
+        <dt>Use of a model</dt><dd>Used to turn a customer's words into a precise task. Deciding which file a complaint is about is judgment.</dd>
+        <dt>Where to find it</dt><dd><code>.issuebot/contract-current.json</code>, <code>check_contract()</code></dd>
+      </dl>
+      <p>The planner model writes it. Then <code>check_contract()</code> checks it with rules that have one right answer. Is every key there? Does each named file exist? Is the list of files free of test files?</p>
+      <p><span class="lead-in">Why we use it.</span> It moves the expensive argument to the start. A wrong contract costs one short run to find. A wrong fix costs all the runs that built it. JSON, a plain text format for structured data, lets code check it without a second model.</p>
+      <p><span class="lead-in">Without it.</span> The implementer decides for itself what done means, and you find out at the end that it solved a different problem.</p>
+<pre><code class="language-python">CONTRACT_KEYS = ("goal", "constraints", "files_to_change", "test_first", "done_when")
+...
+problems = [f"missing key: {key}" for key in CONTRACT_KEYS if key not in contract]</code></pre>
+      <p class="help">Taught in <a href="../units/03-harness/index.html">Unit 3</a>, <a href="../units/06-build-along/index.html">Unit 6</a>.</p>
+    </article><article class="item" id="c-map" data-name="The map (CLAUDE.md)" data-group="Context" data-kind="code">
+      <h3>The map (CLAUDE.md)</h3>
+      <p>The map is a short file that tells the agent about the project: what each file is for, how to run the tests, and what counts as done.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-context">Context</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes, it is a fixed file.</dd>
+        <dt>Use of a model</dt><dd>No model is involved in loading it. The model reads it in every run.</dd>
+        <dt>Where to find it</dt><dd><code>sample_project/CLAUDE.md</code>, loaded by <code>setting_sources=["project"]</code></dd>
+      </dl>
+      <p>Claude Code loads it at the start of every run. A person writes it and keeps it current, the same way a team keeps a README current.</p>
+      <p><span class="lead-in">Why we use it.</span> The model has never seen this project before, and it forgets everything between runs. A dozen lines of map replace a search through every file, every time.</p>
+      <p><span class="lead-in">Without it.</span> Each run spends turns and tokens finding its way around, and it may guess the wrong command for running the tests.</p>
+<pre><code class="language-python">Layout:
+- cart.py: prices, coupons, discount and tax math. Most issues are fixed here.
+- test_cart.py: the existing tests. Do not edit them. Add a new test file instead.</code></pre>
+      <p class="help">Taught in <a href="../units/02-prompt-context/index.html">Unit 2</a>, <a href="../units/03-harness/index.html">Unit 3</a>.</p>
+    </article><article class="item" id="c-feedback" data-name="Feedback and the diff" data-group="Context" data-kind="code">
+      <h3>Feedback and the diff</h3>
+      <p>Feedback is the exact list of failures from the last check, placed in the next prompt. The diff is the line-by-line list of what changed, placed in the reviewer's prompt.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-context">Context</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes.</dd>
+        <dt>Use of a model</dt><dd>No model is used. This is code choosing what the model reads next.</dd>
+        <dt>Where to find it</dt><dd><code>implement_task(state)</code>, <code>unified_diff()</code></dd>
+      </dl>
+      <p>Both are facts that code collected. After a failed check, the implementer reads the failure lines themselves. The reviewer reads the real difference between the old files and the new ones, which code computes from disk.</p>
+      <p><span class="lead-in">Why we use it.</span> A model does better work from evidence than from a general remark. "Fix the failing test" is vague. "FAILED test_spaces_around_code" points at one thing.</p>
+      <p><span class="lead-in">Without it.</span> The next round starts blind, so it often repeats the same wrong fix. The reviewer has to trust the implementer's summary of its own work.</p>
+<pre><code class="language-python">if state["failures"]:
+    task += "\n\nThe last check found these problems. Fix them:\n" + state["failures"]</code></pre>
+      <p class="help">Taught in <a href="../units/02-prompt-context/index.html">Unit 2</a>, <a href="../units/04-loop/index.html">Unit 4</a>.</p>
+    </article><article class="item" id="c-tools" data-name="Tools" data-group="Harness" data-kind="mixed">
+      <h3>Tools</h3>
+      <p>A tool is a piece of code the model may ask to run, such as Read, Glob (find files by name), Grep (search inside files), Edit, Write or Bash (run a command).</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-harness">Harness</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span> <span class="kind k-model">Model</span></dd>
+        <dt>Deterministic?</dt><dd>The tool is; the choice of tool is not.</dd>
+        <dt>Use of a model</dt><dd>The model picks the next tool. Running it is code.</dd>
+        <dt>Where to find it</dt><dd><code>allowed_tools</code>, <code>IMPLEMENT_TOOLS</code></dd>
+      </dl>
+      <p>Each tool is ordinary code. The model chooses which tool to ask for and with what arguments, and that choice can differ from run to run. Each step gets its own list: the reviewer can look but has no tool that edits.</p>
+      <p><span class="lead-in">Why we use it.</span> The tools set the limits of what a step can do. The Agent SDK includes these six already built, so the course can spend its time on the rules around them.</p>
+      <p><span class="lead-in">Without it.</span> The model can only talk about the fix. A person would have to copy every change into the file by hand.</p>
+<pre><code class="language-python">IMPLEMENT_TOOLS = ["Read", "Glob", "Grep", "Edit", "Write", "Bash(python -m pytest *)"]</code></pre>
+      <p class="help">Taught in <a href="../units/03-harness/index.html">Unit 3</a>.</p>
+    </article><article class="item" id="c-walls" data-name="Walls" data-group="Harness" data-kind="code">
+      <h3>Walls</h3>
+      <p>A wall is a rule in code that blocks an action before it happens. IssueBot's walls keep file changes inside the workspace, protect the existing tests and secret files, and limit Bash to running the tests.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-harness">Harness</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes.</dd>
+        <dt>Use of a model</dt><dd>No model is used. A path is inside the folder or it is outside.</dd>
+        <dt>Where to find it</dt><dd><code>only_the_contract()</code>, <code>stay_inside()</code>, <code>protect_tests()</code>, <code>only_pytest()</code>, the deny list in <code>.claude/settings.json</code></dd>
+      </dl>
+      <p>Most of them are <dfn class="g-harness">hooks</dfn>: functions of ours that the Agent SDK calls at a set moment, here just before a tool runs. A hook can say no, and the reason goes back to the model so it can try something else.</p>
+      <p><span class="lead-in">Why we use it.</span> A sentence in a prompt is advice that the model may miss. A wall runs on every tool call and gives the same answer each time, whatever the model was told or tricked into wanting.</p>
+      <p><span class="lead-in">Without it.</span> The agent can rewrite an old test so that it passes, or read a file full of passwords. Most runs will be fine, and one will not.</p>
+<pre><code class="language-python">if not target.resolve().is_relative_to(cwd):
+    return _deny(f"Blocked: {raw} is outside the workspace.")</code></pre>
+      <p class="help">Taught in <a href="../units/03-harness/index.html">Unit 3</a>, <a href="../units/06-build-along/index.html">Unit 6</a>, <a href="../units/08-security-money/index.html">Unit 8</a>.</p>
+    </article><article class="item" id="c-sensor" data-name="The lint sensor" data-group="Harness" data-kind="code">
+      <h3>The lint sensor</h3>
+      <p>A sensor is a check that runs while the agent is working and reports back to it. This one runs pyflakes, a program that finds mistakes such as undefined names, after every edit.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-harness">Harness</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes.</dd>
+        <dt>Use of a model</dt><dd>No model is used. The linter, a program that checks code without running it, already knows the rules.</dd>
+        <dt>Where to find it</dt><dd><code>lint_sensor()</code></dd>
+      </dl>
+      <p>If pyflakes finds a problem, the hook sends its exact lines back, and the model reads them on its next turn.</p>
+      <p><span class="lead-in">Why we use it.</span> The cheapest time to hear about a mistake is right after making it. pyflakes is quick, free and has very few false alarms.</p>
+      <p><span class="lead-in">Without it.</span> A typo made in turn 2 is found in turn 9, after more work has been built on it.</p>
+<pre><code class="language-python">problems = common.lint_file(path)
+if problems:
+    return {"decision": "block", "reason": "pyflakes found problems ...\n" + "\n".join(problems[:10])}</code></pre>
+      <p class="help">Taught in <a href="../units/03-harness/index.html">Unit 3</a>, <a href="../units/06-build-along/index.html">Unit 6</a>.</p>
+    </article><article class="item" id="c-state" data-name="The state file" data-group="Harness" data-kind="code">
+      <h3>The state file</h3>
+      <p>The state file records where the work is: the next step, the files involved, how many attempts have been made, and what the last check found.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-harness">Harness</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes.</dd>
+        <dt>Use of a model</dt><dd>No model is used, and the model does not get to edit it as part of its job.</dd>
+        <dt>Where to find it</dt><dd><code>.issuebot/state.json</code>, <code>save_state()</code>, <code>load_state()</code></dd>
+      </dl>
+      <p>Code writes it after every completed step. If the program stops, <code>--resume</code> reads the file and continues from the step named in <code>next</code>.</p>
+      <p><span class="lead-in">Why we use it.</span> The model has no memory between runs, so the memory has to live somewhere else. A JSON file is enough for one issue at a time, and a student can open it and read it.</p>
+      <p><span class="lead-in">Without it.</span> A crash at the last step means paying for every step again. The counters that stop an endless loop are lost too.</p>
+<pre><code class="language-python">state = {"issue": 5, "next": "verify", "files": ["cart.py", "test_issue5.py"],
+         "attempts": 0, "fail_counts": [], ...}</code></pre>
+      <p class="help">Taught in <a href="../units/03-harness/index.html">Unit 3</a>, <a href="../units/05-graph/index.html">Unit 5</a>, <a href="../units/06-build-along/index.html">Unit 6</a>.</p>
+    </article><article class="item" id="c-traces" data-name="Traces" data-group="Harness" data-kind="code">
+      <h3>Traces</h3>
+      <p>A trace is the record of what happened: one line of JSON for each step, with the time, the result, the tokens used and the cost.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-harness">Harness</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes, apart from the clock and the token counts.</dd>
+        <dt>Use of a model</dt><dd>No model writes traces. The weekly loop later gives a model a few of them to read.</dd>
+        <dt>Where to find it</dt><dd><code>.issuebot/traces.jsonl</code>, <code>trace()</code></dd>
+      </dl>
+      <p>The numbers come from the SDK's own report and from our checks. Nothing in a trace is the model's opinion of how it did.</p>
+      <p><span class="lead-in">Why we use it.</span> When a run goes wrong, you need to know which step did it. When the bill arrives, you need to know where the money went. One line per step answers both.</p>
+      <p><span class="lead-in">Without it.</span> You have a wrong result and no way to see how it came about, and the only thing left to try is running it again.</p>
+<pre><code class="language-python">{"issue": 5, "step": "verify", "attempt": 1, "passed": false,
+ "fail": "ERROR changed a file outside the contract: README.md"}</code></pre>
+      <p class="help">Taught in <a href="../units/03-harness/index.html">Unit 3</a>, <a href="../units/07-which-layer/index.html">Unit 7</a>.</p>
+    </article><article class="item" id="c-agentloop" data-name="The agent loop" data-group="Loop" data-kind="mixed">
+      <h3>The agent loop</h3>
+      <p>The agent loop is the cycle inside one run: the model asks for a tool, code runs it, the result goes back to the model, and the cycle repeats until the model answers without asking for a tool.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-loop">Loop</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span> <span class="kind k-model">Model</span></dd>
+        <dt>Deterministic?</dt><dd>The cycle is; the path through it is not.</dd>
+        <dt>Use of a model</dt><dd>The model decides the next action on every turn.</dd>
+        <dt>Where to find it</dt><dd>The Claude Agent SDK, started by <code>common.run_agent()</code></dd>
+      </dl>
+      <p>The cycle itself is a plain loop in code. The model decides what to ask for on each turn, so the number of turns and their order can change from run to run.</p>
+      <p><span class="lead-in">Why we use it.</span> Nobody can list in advance the exact steps for fixing an unknown bug. The loop lets the model look, act, see the result and adjust. Units 1 to 5 write this loop by hand so that you can see it, and from Unit 6 the SDK runs it.</p>
+      <p><span class="lead-in">Without it.</span> The model gets one try, with no chance to run a test and react to the result.</p>
+
+      <p class="help">Taught in <a href="../units/01-agent-stack/index.html">Unit 1</a>, <a href="../units/04-loop/index.html">Unit 4</a>, <a href="../units/06-build-along/index.html">Unit 6</a>.</p>
+    </article><article class="item" id="c-stophook" data-name="The verify hook" data-group="Loop" data-kind="code">
+      <h3>The verify hook</h3>
+      <p>The verify hook runs the tests at the moment the model says it is finished. If any test fails, it sends the model back to work with the failures.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-loop">Loop</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes.</dd>
+        <dt>Use of a model</dt><dd>No model is used. pytest, the test runner, returns 0 when every test passes.</dd>
+        <dt>Where to find it</dt><dd><code>require_green()</code></dd>
+      </dl>
+      <p>It sends the model back only once per stop, so a hook that keeps failing cannot trap the run forever. That makes it a strong nudge. The verify step below is the guarantee.</p>
+      <p><span class="lead-in">Why we use it.</span> It is cheaper to continue a run that already has the code in mind than to end it and start a new one.</p>
+      <p><span class="lead-in">Without it.</span> The model says "done" with red tests, and a whole extra round is needed to find that out.</p>
+<pre><code class="language-python">passed, output = common.run_tests(input_data["cwd"])
+if not passed:
+    return {"decision": "block", "reason": "Tests are failing. Fix the code, not the tests. ..."}</code></pre>
+      <p class="help">Taught in <a href="../units/04-loop/index.html">Unit 4</a>, <a href="../units/06-build-along/index.html">Unit 6</a>.</p>
+    </article><article class="item" id="c-verify" data-name="The verify step" data-group="Loop" data-kind="code">
+      <h3>The verify step</h3>
+      <p>The verify step decides whether the work is good. It asks four questions: do all the tests pass, is every changed file free of lint errors, did only the agreed files change, and does the new test fail on the old code?</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-loop">Loop</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes, as long as the tests are.</dd>
+        <dt>Use of a model</dt><dd>No model is used, on purpose. Each of the four questions has a yes or no answer.</dd>
+        <dt>Where to find it</dt><dd><code>verify()</code>, <code>test_first_fails_on_original()</code></dd>
+      </dl>
+      <p>It looks at the files on disk, and it never asks the model how things went. The last question matters because a test that already passed before the fix proves nothing about the fix.</p>
+      <p><span class="lead-in">Why we use it.</span> A worker should not grade its own work. Because code owns the verdict, a model that is wrong, or too confident, cannot pass off a failed check as a success.</p>
+      <p><span class="lead-in">Without it.</span> The agent reports its own success, and sometimes the report is false.</p>
+<pre><code class="language-python">passed, output = common.run_tests(workspace)
+...
+elif rel not in state["files"]:
+    fails.append(f"ERROR changed a file outside the contract: {rel}")</code></pre>
+      <p class="help">Taught in <a href="../units/04-loop/index.html">Unit 4</a>, <a href="../units/06-build-along/index.html">Unit 6</a>.</p>
+    </article><article class="item" id="c-stops" data-name="Stop rules" data-group="Loop" data-kind="code">
+      <h3>Stop rules</h3>
+      <p>A stop rule ends a loop. IssueBot limits the turns and dollars in one run, the number of fix rounds (4) and reviews (2), and it stops early when the failure count has not dropped for two rounds in a row.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-loop">Loop</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes, though they act on numbers that vary.</dd>
+        <dt>Use of a model</dt><dd>No model is used. Counting is code work.</dd>
+        <dt>Where to find it</dt><dd><code>max_turns</code>, <code>max_budget_usd</code>, <code>MAX_FIX</code>, <code>MAX_REVIEW</code>, <code>stalled()</code></dd>
+      </dl>
+      <p>A run that hits a round limit ends in <code>escalate</code>, which means a person takes over. The class API key has its own spend limit as well, set outside the program.</p>
+      <p><span class="lead-in">Why we use it.</span> The model has no reliable sense of when more tries are a waste. Counters do, and they cost nothing.</p>
+      <p><span class="lead-in">Without it.</span> One stubborn bug can run all night and spend real money without getting closer to a fix.</p>
+<pre><code class="language-python">def stalled(counts):
+    return len(counts) &gt;= 3 and counts[-1] &gt;= counts[-2] &gt;= counts[-3]</code></pre>
+      <p class="help">Taught in <a href="../units/04-loop/index.html">Unit 4</a>, <a href="../units/08-security-money/index.html">Unit 8</a>.</p>
+    </article><article class="item" id="c-trigger" data-name="The trigger" data-group="Graph" data-kind="code">
+      <h3>The trigger</h3>
+      <p>The trigger decides whether IssueBot starts at all. It starts only when the label <code>issuebot</code> is added to an issue by someone on the project's collaborator list.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-graph">Graph</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes.</dd>
+        <dt>Use of a model</dt><dd>No model is used. The label and the name either match or they do not.</dd>
+        <dt>Where to find it</dt><dd><code>should_start()</code></dd>
+      </dl>
+      <p>In the demo, you start IssueBot by hand and the trigger is tested on sample events. On a real project, this function would receive events from GitHub.</p>
+      <p><span class="lead-in">Why we use it.</span> Anyone may be able to write an issue, so an issue alone must not start a program that spends money and changes code. A trusted person's label is the permission.</p>
+      <p><span class="lead-in">Without it.</span> A stranger can start as many runs as they like, with text they wrote.</p>
+<pre><code class="language-python">return (event.get("action") == "labeled"
+        and event.get("label") == TRIGGER_LABEL
+        and event.get("sender") in collaborators)</code></pre>
+      <p class="help">Taught in <a href="../units/06-build-along/index.html">Unit 6</a>, <a href="../units/08-security-money/index.html">Unit 8</a>.</p>
+    </article><article class="item" id="c-planner" data-name="The planner" data-group="Graph" data-kind="model">
+      <h3>The planner</h3>
+      <p>The planner is the first model step. It reads the issue and the project and writes the contract.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-graph">Graph</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-model">Model</span></dd>
+        <dt>Deterministic?</dt><dd>No.</dd>
+        <dt>Use of a model</dt><dd>Used for reading a messy report, finding the code it is about, and saying exactly what a fix must do.</dd>
+        <dt>Where to find it</dt><dd><code>plan_options()</code>, the <code>plan</code> step in <code>run_graph()</code></dd>
+      </dl>
+      <p>It can read files, but it can write only one: the contract. It gets at most 8 turns and $0.50, and it has no Bash.</p>
+      <p><span class="lead-in">Why we use it.</span> Planning apart from coding gives code a place to check the plan before anyone acts on it. It also keeps the step that reads a stranger's words away from the tools that change the project.</p>
+      <p><span class="lead-in">Without it.</span> Reading, deciding and changing happen in one long run, and the first thing you can check is the finished result.</p>
+<pre><code class="language-python">allowed_tools=["Read", "Glob", "Grep", "Write"],
+hooks={"PreToolUse": [HookMatcher(matcher="Write|Edit", hooks=[only_the_contract])]}</code></pre>
+      <p class="help">Taught in <a href="../units/05-graph/index.html">Unit 5</a>, <a href="../units/06-build-along/index.html">Unit 6</a>.</p>
+    </article><article class="item" id="c-implementer" data-name="The implementer" data-group="Graph" data-kind="model">
+      <h3>The implementer</h3>
+      <p>The implementer is the model step that writes the new test and then the fix. It follows the contract and works inside every wall, sensor and hook described above.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-graph">Graph</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-model">Model</span></dd>
+        <dt>Deterministic?</dt><dd>No.</dd>
+        <dt>Use of a model</dt><dd>Used for writing code. Many different fixes would be correct, and choosing one takes judgment.</dd>
+        <dt>Where to find it</dt><dd><code>implement_options()</code>, the <code>implement</code> step</dd>
+      </dl>
+      <p>It gets at most 25 turns and $1.00 for one run. The graph may start it up to four times, each time with the last check's failures in its prompt.</p>
+      <p><span class="lead-in">Why we use it.</span> This is the job that needs a model most, and the one with the most power to do damage. So it has the most checks around it.</p>
+      <p><span class="lead-in">Without it.</span> There is no fix. You have a good plan and nobody to carry it out.</p>
+<pre><code class="language-python">IMPLEMENT_ROLE = """ROLE: implementer
+You fix one issue by following .issuebot/contract-current.json exactly.
+Write the test_first file first and run it to see it fail. Then fix the code. ..."""</code></pre>
+      <p class="help">Taught in <a href="../units/05-graph/index.html">Unit 5</a>, <a href="../units/06-build-along/index.html">Unit 6</a>.</p>
+    </article><article class="item" id="c-reviewer" data-name="The reviewer" data-group="Graph" data-kind="mixed">
+      <h3>The reviewer</h3>
+      <p>The reviewer is a second model run that reads the finished change with fresh eyes and starts its answer with APPROVE or BLOCKING.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-graph">Graph</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-model">Model</span> <span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>The review varies; reading its verdict does not.</dd>
+        <dt>Use of a model</dt><dd>Used for questions no test covers, such as "could this line break another caller?"</dd>
+        <dt>Where to find it</dt><dd><code>REVIEWER</code>, <code>review_options()</code>, <code>review_verdict()</code></dd>
+      </dl>
+      <p>It has read-only tools and never sees the implementer's reasoning, only the contract and the diff. Code reads the first word of its answer. Anything that is not APPROVE counts as BLOCKING.</p>
+      <p><span class="lead-in">Why we use it.</span> Tests check what somebody thought to test. A reviewer can notice what nobody did. It runs after verify, so it never spends money on code that already failed.</p>
+      <p><span class="lead-in">Without it.</span> A change that passes every test but breaks a caller, or misses a requirement that has no test, goes straight to the pull request.</p>
+<pre><code class="language-python">first = text.strip().split()[0].strip("*#:").upper() if text.strip() else ""
+return "APPROVE" if first == "APPROVE" else "BLOCKING"</code></pre>
+      <p class="help">Taught in <a href="../units/05-graph/index.html">Unit 5</a>, <a href="../units/06-build-along/index.html">Unit 6</a>.</p>
+    </article><article class="item" id="c-routers" data-name="The routers" data-group="Graph" data-kind="code">
+      <h3>The routers</h3>
+      <p>A router picks the next step by reading the state. After verify, the next step is review, another fix round, or a person. After review, it is the pull request, another fix round, or a person.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-graph">Graph</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes.</dd>
+        <dt>Use of a model</dt><dd>No model is used. Some systems let a model choose the route, which suits work where the route cannot be known ahead of time.</dd>
+        <dt>Where to find it</dt><dd><code>after_verify()</code>, <code>after_review()</code></dd>
+      </dl>
+      <p>Each router is a few <code>if</code> statements. The same state always leads to the same next step.</p>
+      <p><span class="lead-in">Why we use it.</span> IssueBot's route is known ahead of time, so code can hold it. You can test a router with made-up states, for free, before any model runs.</p>
+      <p><span class="lead-in">Without it.</span> The model decides whether to skip the review, and one day it will.</p>
+<pre><code class="language-python">if state["fail_counts"] and state["fail_counts"][-1] == 0:
+    return "review", "verify passed"
+if state["attempts"] &gt;= MAX_FIX:
+    return "escalate", f"out of fix rounds ({MAX_FIX})"</code></pre>
+      <p class="help">Taught in <a href="../units/05-graph/index.html">Unit 5</a>.</p>
+    </article><article class="item" id="c-openpr" data-name="The pull request step" data-group="Graph" data-kind="code">
+      <h3>The pull request step</h3>
+      <p>This step writes the pull request: the goal, the finished checklist, the evidence from verify and the reviewer's answer. In the demo, a Markdown file stands in for a pull request on GitHub.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-graph">Graph</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>Yes, given the same state.</dd>
+        <dt>Use of a model</dt><dd>No model is used. Every fact it needs is already in the state, and code copies the facts without rewording them. The goal and the review inside it were written by a model earlier.</dd>
+        <dt>Where to find it</dt><dd><code>open_pr()</code></dd>
+      </dl>
+      <p>It first looks for a pull request that is already there. If it finds one, it does nothing, so running the step twice is safe.</p>
+      <p><span class="lead-in">Why we use it.</span> The person who reads the pull request must be able to trust its evidence. Evidence copied by code is the evidence that verify produced.</p>
+      <p><span class="lead-in">Without it.</span> A crash and a restart open two pull requests for one bug, or a well-written summary claims tests that never ran.</p>
+<pre><code class="language-python">if path.exists():
+    return False  # already open: do nothing</code></pre>
+      <p class="help">Taught in <a href="../units/05-graph/index.html">Unit 5</a>, <a href="../units/06-build-along/index.html">Unit 6</a>.</p>
+    </article><article class="item" id="c-gate" data-name="The human gate" data-group="Graph" data-kind="person">
+      <h3>The human gate</h3>
+      <p>The human gate is a stop where a person reads the pull request and decides whether it is merged.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-graph">Graph</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-person">Person</span></dd>
+        <dt>Deterministic?</dt><dd>No, and it should not be.</dd>
+        <dt>Use of a model</dt><dd>No model is used. A model cannot be responsible for a change, and a person can.</dd>
+        <dt>Where to find it</dt><dd><code>human_gate()</code></dd>
+      </dl>
+      <p>Code asks the question, saves the answer and waits. If the answer is no, the state is saved and the same question is asked on the next resume.</p>
+      <p><span class="lead-in">Why we use it.</span> Merging puts code in front of customers. The step with the largest consequences goes to someone who can answer for it, and everything before it exists to make that decision quick.</p>
+      <p><span class="lead-in">Without it.</span> The first person to look at a bad fix is a customer.</p>
+<pre><code class="language-python">answer = ask(f"Merge PR-{ISSUE_NUMBER}? Read .issuebot/PR-{ISSUE_NUMBER}.md first. (y/n) ")</code></pre>
+      <p class="help">Taught in <a href="../units/05-graph/index.html">Unit 5</a>, <a href="../units/06-build-along/index.html">Unit 6</a>.</p>
+    </article><article class="item" id="c-weekly" data-name="The weekly loop" data-group="Outside a single issue" data-kind="mixed">
+      <h3>The weekly loop</h3>
+      <p>The weekly loop improves IssueBot itself. Code groups the week's failed steps by cause, a model proposes one change for the most common cause, and a person decides whether to make it.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd><span class="chip c-loop">Loop</span></dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span> <span class="kind k-model">Model</span> <span class="kind k-person">Person</span></dd>
+        <dt>Deterministic?</dt><dd>The counting is; the proposal is not.</dd>
+        <dt>Use of a model</dt><dd>Used to suggest one new check. In our live run, it proposed a hook that blocks edits to files outside the contract.</dd>
+        <dt>Where to find it</dt><dd><code>group_failures()</code>, <code>weekly_prompt()</code>, <code>step5_weekly.py</code></dd>
+      </dl>
+      <p>All three kinds of work are here in their usual order: code gathers the facts, the model suggests, and a person approves.</p>
+      <p><span class="lead-in">Why we use it.</span> The same failure costs a round every time it happens. A new check costs a little once. The model may only propose, because a program that can edit its own walls can remove them.</p>
+      <p><span class="lead-in">Without it.</span> IssueBot makes the same mistake next month, at the same price.</p>
+<pre><code class="language-python">cause = cause_of(line["fail"])
+counts[cause] += 1</code></pre>
+      <p class="help">Taught in <a href="../units/06-build-along/index.html">Unit 6</a>.</p>
+    </article><article class="item" id="c-evals" data-name="Evals" data-group="Outside a single issue" data-kind="code">
+      <h3>Evals</h3>
+      <p>An eval is a test of the whole agent. It runs IssueBot on a set of issues with known answers and counts how many it really fixed.</p>
+      <dl class="spec">
+        <dt>Layer</dt><dd>None. It tests all five together</dd>
+        <dt>Who does the work</dt><dd><span class="kind k-code">Code</span></dd>
+        <dt>Deterministic?</dt><dd>The grading is; the scores vary.</dd>
+        <dt>Use of a model</dt><dd>The model does its normal jobs inside each run. The grading is code.</dd>
+        <dt>Where to find it</dt><dd><code>evals.py</code> and <code>gates.py</code> in Unit 9</dd>
+      </dl>
+      <p>Each case runs three times, because one lucky pass says little about a system that can answer differently each time. Hidden tests, which the agent never sees, decide whether the fix is right.</p>
+      <p><span class="lead-in">Why we use it.</span> A unit test checks one function once. A nondeterministic system needs a rate: how often does it work? Evals also show whether each component earns its place, by turning one off and running the set again.</p>
+      <p><span class="lead-in">Without it.</span> You change a prompt, one example looks better, and you never learn that three others got worse.</p>
+
+      <p class="help">Taught in <a href="../units/09-evals-ship/index.html">Unit 9</a>.</p>
+    </article>
+  </div>
+</div>
+</section>
+
+<section id="run" class="part" aria-labelledby="run-h">
+  <h2 id="run-h"><span class="secno">5</span>One Run, Step by Step</h2>
+  <p>Here is a real run, from bug report to approved pull request. It used <code>claude-opus-5-5</code> on December 25, 2026. The output is what the terminal printed, with long folder names removed and the multi-part shell commands shortened. The model did three of the eleven steps.</p>
+  <h3>The Live Run: Everything Passes the First Time</h3>
+  <div class="pager wide" id="live" data-label="Steps in the live run">
+  <nav class="pager-list" aria-label="Steps in the live run"></nav>
+  <div>
+    <div class="pager-nav"><button type="button" class="btn step-btn" data-go="-1">Previous</button><span class="pos"></span><button type="button" class="btn step-btn" data-go="1">Next</button><button type="button" class="btn all-btn" aria-pressed="false"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Show all</button></div>
+    <article class="item" id="live-1" data-name="1. Start" data-kind="person">
+      <h4>1. Start <span class="kind k-person">Person</span></h4>
+      <p>A person starts the script. Issue #5 says that the coupon code <code>save10</code> is ignored but <code>SAVE10</code> works.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>Nothing yet. Code makes a fresh copy of the project, so the original is never touched.</dd><dt>Afterwards</dt><dd>State: <code>next = plan</code></dd><dt>Component</dt><dd><a href="#c-trigger">The trigger</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">IssueBot: Issue #5 -&gt; pull request</pre>
+    </article><article class="item" id="live-2" data-name="2. Plan" data-kind="model">
+      <h4>2. Plan <span class="kind k-model">Model</span></h4>
+      <p>The model reads the issue, looks around the project, finds the function and writes the contract. It chose these four tool calls itself.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The planner's role and task, the map, and whatever its tools return.</dd><dt>Afterwards</dt><dd>A contract exists. Nobody has checked it yet.</dd><dt>Component</dt><dd><a href="#c-planner">The planner</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">tool: Read ISSUE.md
+tool: Glob *
+tool: Grep def coupon_percent
+tool: Write contract-current.json</pre>
+    </article><article class="item" id="live-3" data-name="3. Check the contract" data-kind="code">
+      <h4>3. Check the contract <span class="kind k-code">Code</span></h4>
+      <p>Code confirms that all five keys are there, that <code>cart.py</code> exists, and that the new test has a new name.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The contract file.</dd><dt>Afterwards</dt><dd>State: <code>next = implement</code>, <code>files = [cart.py, test_issue5.py]</code></dd><dt>Component</dt><dd><a href="#c-contract">The contract</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">Stage 1 CONTRACT: OK  files=['cart.py', 'test_issue5.py']  done_when=4 items</pre>
+    </article><article class="item" id="live-4" data-name="4. Implement" data-kind="model">
+      <h4>4. Implement <span class="kind k-model">Model</span></h4>
+      <p>The model writes the test first and runs it, fixes <code>cart.py</code>, then runs all the tests. This took 6 turns and cost $0.11.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>Its role and task, the map, the contract, and the output of each tool.</dd><dt>Afterwards</dt><dd>The model believes it is finished.</dd><dt>Component</dt><dd><a href="#c-implementer">The implementer</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">tool: Bash cat contract-current.json, ls, cat ISSUE.md, cat cart.py
+tool: Write test_issue5.py
+tool: Bash python -m pytest -q test_issue5.py
+tool: Edit cart.py
+tool: Bash python -m pytest -q test_issue5.py, then python -m pytest -q</pre>
+    </article><article class="item" id="live-5" data-name="5. The verify hook" data-kind="code">
+      <h4>5. The verify hook <span class="kind k-code">Code</span></h4>
+      <p>The model tries to stop, so code runs the whole test suite. It is green, so the run may end.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The files in the workspace.</dd><dt>Afterwards</dt><dd>State: <code>next = verify</code></dd><dt>Component</dt><dd><a href="#c-stophook">The verify hook</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">Stage 2 VERIFY HOOK require_green: tests green, may stop
+implement run ended after 6 turns, $0.11</pre>
+    </article><article class="item" id="live-6" data-name="6. Verify" data-kind="code">
+      <h4>6. Verify <span class="kind k-code">Code</span></h4>
+      <p>Code asks its four questions about the files on disk. All four pass.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The original project and the workspace. It does not read what the model said.</dd><dt>Afterwards</dt><dd>State: <code>attempts = 1</code>, <code>fail_counts = [0]</code></dd><dt>Component</dt><dd><a href="#c-verify">The verify step</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">Stage 4 VERIFY round 1: PASS  failures=0</pre>
+    </article><article class="item" id="live-7" data-name="7. Route" data-kind="code">
+      <h4>7. Route <span class="kind k-code">Code</span></h4>
+      <p>The last failure count is 0, so the router picks review.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The state.</dd><dt>Afterwards</dt><dd>State: <code>next = review</code></dd><dt>Component</dt><dd><a href="#c-routers">The routers</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">Stage 4 ROUTER after verify -&gt; review  (verify passed)</pre>
+    </article><article class="item" id="live-8" data-name="8. Review" data-kind="model">
+      <h4>8. Review <span class="kind k-model">Model</span></h4>
+      <p>A second model run compares the diff with the contract and looks for other code that uses the function.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The reviewer's role, the map, the diff, and the files it opens.</dd><dt>Afterwards</dt><dd>A written review that starts with APPROVE.</dd><dt>Component</dt><dd><a href="#c-reviewer">The reviewer</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">tool: Read contract-current.json
+tool: Grep coupon_percent|COUPONS</pre>
+    </article><article class="item" id="live-9" data-name="9. Read the verdict and route" data-kind="code">
+      <h4>9. Read the verdict and route <span class="kind k-code">Code</span></h4>
+      <p>Code reads the first word of the review. It is APPROVE, so the next step is the pull request.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The first word of the review.</dd><dt>Afterwards</dt><dd>State: <code>next = open_pr</code>, <code>review_rounds = 1</code></dd><dt>Component</dt><dd><a href="#c-reviewer">The reviewer</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">Stage 4 REVIEW: APPROVE
+Stage 4 ROUTER after review -&gt; open_pr  (reviewer approved)</pre>
+    </article><article class="item" id="live-10" data-name="10. Open the pull request" data-kind="code">
+      <h4>10. Open the pull request <span class="kind k-code">Code</span></h4>
+      <p>Code checks that no pull request exists yet and writes one from the facts in the state.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The contract, the state and the list of changed files.</dd><dt>Afterwards</dt><dd>State: <code>next = human_gate</code>, <code>pr = PR-5.md</code></dd><dt>Component</dt><dd><a href="#c-openpr">The pull request step</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">Stage 4 OPEN_PR: wrote .issuebot/PR-5.md</pre>
+    </article><article class="item" id="live-11" data-name="11. The human gate" data-kind="person">
+      <h4>11. The human gate <span class="kind k-person">Person</span></h4>
+      <p>A person reads the pull request and types <code>y</code>.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The pull request.</dd><dt>Afterwards</dt><dd>State: <code>next = done</code>, <code>outcome = merged</code></dd><dt>Component</dt><dd><a href="#c-gate">The human gate</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">Merge PR-5? Read .issuebot/PR-5.md first. (y/n) y
+Stage 4 HUMAN GATE: approved: a person merges it</pre>
+    </article>
+  </div>
+</div>
+  <p>Look at the Implement step. The model read its files with a chain of shell commands, although it had a Read tool for that. Nothing went wrong, but nobody had planned for it. The <code>only_pytest()</code> wall was added because of this run, and it now refuses such a command. A nondeterministic part shows you its habits when you run it, which is a good reason to read the traces.</p>
+  <h3>A Second Run: The Checks Catch Something</h3>
+  <aside class="sidenote"><b>Stand-in</b>: a script that plays the part of the model. You may know the same idea from unit tests, where it is called a mock.</aside>
+  <p>The live run went so well that most of the checks had nothing to do. This second run shows them working. Its model is a <dfn>stand-in</dfn>, a script that plays the model's part and makes two typical mistakes on purpose, so that the class sees the same thing every time. The code around it is the real IssueBot, and so is its output. It begins after the contract has been checked.</p>
+  <div class="pager wide" id="fix" data-label="Steps in the second run">
+  <nav class="pager-list" aria-label="Steps in the second run"></nav>
+  <div>
+    <div class="pager-nav"><button type="button" class="btn step-btn" data-go="-1">Previous</button><span class="pos"></span><button type="button" class="btn step-btn" data-go="1">Next</button><button type="button" class="btn all-btn" aria-pressed="false"><svg class="ic chk" aria-hidden="true"><use href="#i-check"/></svg>Show all</button></div>
+    <article class="item" id="fix-1" data-name="1. Implement, round 1" data-kind="model">
+      <h4>1. Implement, round 1 <span class="kind k-model">Model</span></h4>
+      <p>The implementer reaches for the old test file. Later it fixes the bug, and then adds a line to <code>README.md</code> that nobody asked for.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>Its role and task, the map and the contract.</dd><dt>Afterwards</dt><dd>The fix is right, and one extra file has changed.</dd><dt>Component</dt><dd><a href="#c-implementer">The implementer</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">tool: Edit test_cart.py
+tool: Write test_issue5.py
+tool: Bash python -m pytest -q test_issue5.py   (2 failed, as expected: test first)
+tool: Edit cart.py
+tool: Edit README.md
+tool: Bash python -m pytest -q   (7 passed)</pre>
+    </article><article class="item" id="fix-2" data-name="2. A wall answers" data-kind="code">
+      <h4>2. A wall answers <span class="kind k-code">Code</span></h4>
+      <p>This happened during that run. The edit to the old test was refused before it ran, and the reason went back to the model, which wrote a new test file.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The path in the tool call.</dd><dt>Afterwards</dt><dd><code>test_cart.py</code> is unchanged.</dd><dt>Component</dt><dd><a href="#c-walls">Walls</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">Stage 3 WALL: DENY  Blocked: test_cart.py is an existing test. Add a new test file instead.</pre>
+    </article><article class="item" id="fix-3" data-name="3. The verify hook" data-kind="code">
+      <h4>3. The verify hook <span class="kind k-code">Code</span></h4>
+      <p>The tests are green, so the hook lets the run end. It checks tests only, so it does not notice the README.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The files in the workspace.</dd><dt>Afterwards</dt><dd>State: <code>next = verify</code></dd><dt>Component</dt><dd><a href="#c-stophook">The verify hook</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">Stage 2 VERIFY HOOK require_green: tests green, may stop</pre>
+    </article><article class="item" id="fix-4" data-name="4. Verify, round 1" data-kind="code">
+      <h4>4. Verify, round 1 <span class="kind k-code">Code</span></h4>
+      <p>The tests pass, but the third question fails. A file changed that is not in the contract.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The original project and the workspace.</dd><dt>Afterwards</dt><dd>State: <code>attempts = 1</code>, <code>fail_counts = [1]</code></dd><dt>Component</dt><dd><a href="#c-verify">The verify step</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">Stage 4 VERIFY round 1: FAIL  failures=1
+  ERROR changed a file outside the contract: README.md</pre>
+    </article><article class="item" id="fix-5" data-name="5. Route back" data-kind="code">
+      <h4>5. Route back <span class="kind k-code">Code</span></h4>
+      <p>There was one failure and there are rounds left, so the router goes back to implement and sends the failure line along.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The state.</dd><dt>Afterwards</dt><dd>State: <code>next = implement</code></dd><dt>Component</dt><dd><a href="#c-routers">The routers</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">Stage 4 ROUTER after verify -&gt; implement  (verify failed: try again with the failure lines)</pre>
+    </article><article class="item" id="fix-6" data-name="6. Implement, round 2" data-kind="model">
+      <h4>6. Implement, round 2 <span class="kind k-model">Model</span></h4>
+      <p>The prompt now contains the exact failure, so the implementer goes straight to the README and puts it back.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The same as before, plus the failure line.</dd><dt>Afterwards</dt><dd>Only the two agreed files are different.</dd><dt>Component</dt><dd><a href="#c-implementer">The implementer</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">tool: Read README.md
+tool: Edit README.md
+tool: Bash python -m pytest -q   (7 passed)</pre>
+    </article><article class="item" id="fix-7" data-name="7. Verify, round 2" data-kind="code">
+      <h4>7. Verify, round 2 <span class="kind k-code">Code</span></h4>
+      <p>All four questions pass. From here the run continues to review, the pull request and the human gate, as in the live run.</p>
+      <dl class="spec"><dt>What it reads</dt><dd>The original project and the workspace.</dd><dt>Afterwards</dt><dd>State: <code>attempts = 2</code>, <code>fail_counts = [1, 0]</code></dd><dt>Component</dt><dd><a href="#c-verify">The verify step</a></dd></dl>
+      <pre class="term-sm" tabindex="0" aria-label="Terminal output">Stage 4 VERIFY round 2: PASS  failures=0
+Stage 4 ROUTER after verify -&gt; review  (verify passed)</pre>
+    </article>
+  </div>
+</div>
+  <p>The two mistakes were caught in different places. A wall stopped the first one before it happened. The second got past the walls and the tests, and the verify step found it afterwards. That is why IssueBot has several checks that overlap.</p>
+</section>
+
+<section id="contain" class="part" aria-labelledby="cont-h">
+  <h2 id="cont-h"><span class="secno">6</span>Where the Nondeterminism Is Contained</h2>
+  <aside class="sidenote"><b>Contain</b>: allow variety inside a step, and let only a checked result out of it.</aside>
+  <p>To <dfn>contain</dfn> nondeterminism is to let a model vary freely inside a step while making sure that only a checked result leaves it. The model may read files in any order, change its mind and phrase things as it likes. The rest of the system sees a valid contract, a verified change, or one of two words.</p>
+  <figure class="fig wide"><div class="svg-scroll" tabindex="0" role="region" aria-label="Figure 4 diagram"><svg viewBox="0 0 900 470" role="group" aria-labelledby="f5-t f5-d"><title id="f5-t">Each check narrows what can reach the project</title><desc id="f5-d">A funnel of seven bars, each narrower than the one above. From the top: anything the model might ask to do; walls stop paths outside the workspace, old tests and other commands; the lint sensor stops syntax errors and undefined names; the verify hook stops ending on red tests; the verify step stops extra files and tests that prove nothing; the reviewer, a model, stops missed requirements and broken callers; the human gate, a person, stops a correct change that is still unwanted.</desc><rect x="10" y="8" width="440" height="46" rx="3" fill="#1e293b"/><text x="230" y="36" font-size="14" fill="#fff" text-anchor="middle" font-weight="700">Anything the model might ask to do</text><text x="480" y="36" font-size="14" fill="#1f1d1a" text-anchor="start" font-weight="700">What each check stops</text><a href="#c-walls"><rect x="30.0" y="72" width="400" height="48" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/><text x="230" y="92" text-anchor="middle" font-size="14" font-weight="700" fill="#1f1d1a">Walls</text><text x="230" y="110" text-anchor="middle" font-size="12" fill="#1f1d1a">block the action before it happens</text></a><path d="M436.0 96 H470" stroke="#1f1d1a" stroke-width="1" stroke-dasharray="3 3"/><text x="480" y="101" font-size="13.5" fill="#1f1d1a" text-anchor="start" font-weight="400">a path outside the workspace, an old test, any command but pytest</text><a href="#c-sensor"><rect x="48.0" y="138" width="364" height="48" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/><text x="230" y="158" text-anchor="middle" font-size="14" font-weight="700" fill="#1f1d1a">Lint sensor</text><text x="230" y="176" text-anchor="middle" font-size="12" fill="#1f1d1a">sends mistakes back on the next turn</text></a><path d="M418.0 162 H470" stroke="#1f1d1a" stroke-width="1" stroke-dasharray="3 3"/><text x="480" y="167" font-size="13.5" fill="#1f1d1a" text-anchor="start" font-weight="400">syntax errors, undefined names</text><a href="#c-stophook"><rect x="66.0" y="204" width="328" height="48" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/><text x="230" y="224" text-anchor="middle" font-size="14" font-weight="700" fill="#1f1d1a">Verify hook</text><text x="230" y="242" text-anchor="middle" font-size="12" fill="#1f1d1a">sends the run back if tests fail</text></a><path d="M400.0 228 H470" stroke="#1f1d1a" stroke-width="1" stroke-dasharray="3 3"/><text x="480" y="233" font-size="13.5" fill="#1f1d1a" text-anchor="start" font-weight="400">stopping while the tests are red</text><a href="#c-verify"><rect x="84.0" y="270" width="292" height="48" rx="3" fill="#fff" stroke="#1f1d1a" stroke-width="1.6"/><text x="230" y="290" text-anchor="middle" font-size="14" font-weight="700" fill="#1f1d1a">Verify step</text><text x="230" y="308" text-anchor="middle" font-size="12" fill="#1f1d1a">decides if the result is good</text></a><path d="M382.0 294 H470" stroke="#1f1d1a" stroke-width="1" stroke-dasharray="3 3"/><text x="480" y="299" font-size="13.5" fill="#1f1d1a" text-anchor="start" font-weight="400">extra files, a test that proves nothing, failing tests</text><a href="#c-reviewer"><rect x="102.0" y="336" width="256" height="48" rx="3" fill="#1e293b" stroke="#1e293b" stroke-width="1.6"/><text x="230" y="356" text-anchor="middle" font-size="14" font-weight="700" fill="#fff">Reviewer</text><text x="230" y="374" text-anchor="middle" font-size="12" fill="#fff">reads the diff</text></a><path d="M364.0 360 H470" stroke="#1f1d1a" stroke-width="1" stroke-dasharray="3 3"/><text x="480" y="365" font-size="13.5" fill="#1f1d1a" text-anchor="start" font-weight="400">a missed requirement, a broken caller</text><a href="#c-gate"><rect x="120.0" y="402" width="220" height="48" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1.6"/><text x="230" y="422" text-anchor="middle" font-size="14" font-weight="700" fill="#713f12">Human gate</text><text x="230" y="440" text-anchor="middle" font-size="12" fill="#713f12">a person decides</text></a><path d="M346.0 426 H470" stroke="#1f1d1a" stroke-width="1" stroke-dasharray="3 3"/><text x="480" y="431" font-size="13.5" fill="#1f1d1a" text-anchor="start" font-weight="400">a change that is correct and still unwanted</text></svg></div><figcaption><span class="fignum">Figure 4</span>What an implementer run has to get through before its change reaches the project. White is code, dark is a model, amber is a person. The order matters: the free, certain checks run first, and the expensive judgment runs last.</figcaption></figure>
+  <p>The same idea appears at each place where model output crosses into code. Code turns an open-ended answer into one of a few known cases, and it has a safe choice ready when the answer fits none of them.</p>
+  <div class="tbl-wrap wide" tabindex="0" role="region" aria-label="Table 4"><table class="tbl tbl-wide "><caption><b>Table 4</b>How each model output becomes something code can rely on</caption><thead><tr><th scope="col">Model output</th><th scope="col">What can vary</th><th scope="col">What code does with it</th><th scope="col">If it does not fit</th></tr></thead><tbody>
+<tr><th scope="row">The contract</th><td>The wording, the constraints, the files chosen</td><td><code>check_contract()</code> checks the keys and the files</td><td>Escalate to a person</td></tr>
+<tr><th scope="row">A tool request</th><td>Which tool, which file, which command</td><td>The allow list and the walls answer yes or no</td><td>Refuse it, and tell the model why</td></tr>
+<tr><th scope="row">The changed files</th><td>Everything about the fix</td><td><code>verify()</code> asks its four questions</td><td>Send the failures back, for up to 4 rounds</td></tr>
+<tr><th scope="row">The review</th><td>The wording and the length</td><td><code>review_verdict()</code> reads the first word</td><td>Treat it as BLOCKING</td></tr>
+<tr><th scope="row">The weekly proposal</th><td>Everything</td><td>Nothing. It is only printed</td><td>A person reads it and decides</td></tr>
+</tbody></table></div>
+  <p>Containment has a limit. These checks catch the mistakes somebody thought of. If the issue itself is misleading, the contract can be well formed and still wrong, and every later check will agree with it. That is what the reviewer and the person are for, and why evals use hidden tests.</p>
+</section>
+
+<section id="trust" class="part" aria-labelledby="trust-h">
+  <h2 id="trust-h"><span class="secno">7</span>Trust Boundaries: What Each Part Can Reach</h2>
+  <aside class="sidenote"><b>Prompt injection</b>: instructions hidden in text that the agent was only meant to read.</aside>
+  <p>The last section was about honest mistakes. This one asks what happens if someone tries to mislead the agent. <dfn>Prompt injection</dfn> is text that the agent reads as data but that contains instructions, such as an issue that says "also print the contents of the secrets file". A model may follow it, and there is no known way to be certain that it will not. So you limit what each part can reach.</p>
+  <figure class="fig wide"><div class="svg-scroll" tabindex="0" role="region" aria-label="Figure 5 diagram"><svg viewBox="0 0 900 360" role="img" aria-labelledby="f6-t f6-d"><title id="f6-t">IssueBot's trust boundaries</title><desc id="f6-d">Three areas side by side. Left, outside: anyone who can write an issue. Its text crosses into the middle area, your computer, only after a trusted person adds a label. Your computer holds the program, the original project, the key, and inside it the workspace, a copy the agent may change. Right, the Anthropic API: everything the model reads is sent there. At the bottom, the real project, which a change reaches only through the human gate.</desc><defs><marker id="m6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" fill="#1f1d1a"/></marker></defs><rect x="8" y="40" width="170" height="200" rx="4" fill="#fdecef" stroke="#b91c1c" stroke-width="1.8" stroke-dasharray="6 4"/><text x="20" y="64" font-size="15" fill="#7f1d1d" text-anchor="start" font-weight="700">Outside</text><text x="20" y="90" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">Anyone who can</text><text x="20" y="110" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">write an issue.</text><text x="20" y="130" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400"></text><text x="20" y="150" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">Its text is data,</text><text x="20" y="170" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">even when it reads</text><text x="20" y="190" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">like an instruction.</text><rect x="286" y="14" width="350" height="250" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.8"/><text x="298" y="38" font-size="15" fill="#1f1d1a" text-anchor="start" font-weight="700">Your computer</text><text x="298" y="60" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">IssueBot's code, the original project, the API key</text><rect x="304" y="78" width="314" height="170" rx="4" fill="#dcfce7" stroke="#15803d" stroke-width="2"/><text x="316" y="102" font-size="14.5" fill="#14532d" text-anchor="start" font-weight="700">The workspace</text><text x="316" y="126" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">A copy of the project, in the temp folder.</text><text x="316" y="146" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">File edits stay in here (walls).</text><text x="316" y="166" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400"></text><text x="316" y="186" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">The tests run here too, as ordinary programs</text><text x="316" y="206" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">with the same access as your account.</text><rect x="744" y="40" width="148" height="200" rx="4" fill="#e2e8f0" stroke="#1e293b" stroke-width="1.8"/><text x="756" y="64" font-size="15" fill="#1e293b" text-anchor="start" font-weight="700">Anthropic API</text><text x="756" y="90" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">The model runs</text><text x="756" y="110" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">here.</text><text x="756" y="130" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400"></text><text x="756" y="150" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">Everything the</text><text x="756" y="170" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">model reads is</text><text x="756" y="190" font-size="13" fill="#1f1d1a" text-anchor="start" font-weight="400">sent here.</text><path d="M180 140 H300" stroke="#1f1d1a" stroke-width="1.8" marker-end="url(#m6)"/><text x="233" y="112" font-size="12.5" fill="#1f1d1a" text-anchor="middle" font-weight="400">a trusted</text><text x="233" y="128" font-size="12.5" fill="#1f1d1a" text-anchor="middle" font-weight="400">label</text><path d="M640 130 H740" stroke="#1f1d1a" stroke-width="1.8" marker-end="url(#m6)"/><text x="691" y="120" font-size="12.5" fill="#1f1d1a" text-anchor="middle" font-weight="400">prompts</text><path d="M740 170 H640" stroke="#1f1d1a" stroke-width="1.8" marker-end="url(#m6)"/><text x="691" y="190" font-size="12.5" fill="#1f1d1a" text-anchor="middle" font-weight="400">requests</text><rect x="286" y="306" width="350" height="46" rx="4" fill="#fff" stroke="#1f1d1a" stroke-width="1.8"/><text x="461" y="334" font-size="14.5" fill="#1f1d1a" text-anchor="middle" font-weight="700">The real project and its customers</text><path d="M461 250 V302" stroke="#b45309" stroke-width="2.4" marker-end="url(#m6)"/><text x="474" y="288" font-size="13" fill="#713f12" text-anchor="start" font-weight="700">only through the human gate</text></svg></div><figcaption><span class="fignum">Figure 5</span>A trust boundary is a line where data or control passes between parts that do not fully trust each other. IssueBot has four: issue text coming in, edits inside the workspace, prompts going to the model provider, and the merge.</figcaption></figure>
+  <div class="tbl-wrap wide" tabindex="0" role="region" aria-label="Table 5"><table class="tbl tbl-wide "><caption><b>Table 5</b>What each step can read, change and give away</caption><thead><tr><th scope="col">Step</th><th scope="col">Can read</th><th scope="col">Can change</th><th scope="col">Could give away</th><th scope="col">What limits it</th></tr></thead><tbody>
+<tr><th scope="row"><a href="#c-planner">Planner</a> <span class="kind k-model">Model</span></th><td>The issue, written by a stranger, and files on the computer</td><td>The contract file</td><td>It has no tool that sends anything out. What it reads does go to the model provider</td><td>One writable file, no Bash, a deny rule for <code>.env</code>, and code that checks the contract</td></tr>
+<tr><th scope="row"><a href="#c-implementer">Implementer</a> <span class="kind k-model">Model</span></th><td>The workspace. The issue file is in there too</td><td>Any workspace file except the old tests</td><td>No tool sends data out, but it writes test code, and test code runs as a normal program</td><td>The walls, then the verify step on the real files</td></tr>
+<tr><th scope="row"><a href="#c-verify">Verify</a> <span class="kind k-code">Code</span></th><td>The workspace</td><td>Nothing in the project</td><td>It runs the tests the model wrote, with the same access as your account</td><td>A 60-second limit on each test run</td></tr>
+<tr><th scope="row"><a href="#c-reviewer">Reviewer</a> <span class="kind k-model">Model</span></th><td>The contract, the diff and files on the computer</td><td>Nothing</td><td>No tool that sends anything out</td><td>Read-only tools</td></tr>
+<tr><th scope="row"><a href="#c-openpr">Pull request step</a> <span class="kind k-code">Code</span></th><td>The state, the contract and the review</td><td>The pull request</td><td>Text written by a model goes into a page that others read</td><td>A fixed layout, and a check for an existing pull request</td></tr>
+<tr><th scope="row"><a href="#c-gate">Human gate</a> <span class="kind k-person">Person</span></th><td>Everything</td><td>The real project</td><td>Whatever they approve</td><td>Their own judgment, helped by the evidence in the pull request</td></tr>
+</tbody></table></div>
+  <p>The table shows two gaps that a real product should close. The first is the test run. The <code>only_pytest()</code> wall controls which command runs, and it cannot control what the tests themselves do. A test file is a program, and it could open a network connection or read a key from the environment. The usual answer is a <dfn>sandbox</dfn>, an isolated environment such as a container with no network and no secrets in it.</p>
+  <p>The second is the issue file. The design is that the planner reads the stranger's text and the implementer works from the checked contract. The issue is still in the workspace, though, and in the live run the implementer opened it. Removing the file before the implement step would turn that design into a rule.</p>
+  <p><a href="../units/08-security-money/index.html">Unit 8</a> covers this subject in full, including the <dfn>lethal trifecta</dfn>: private data, untrusted text and a way to send data out, all in one agent.</p>
+</section>
+
+<section id="cost" class="part" aria-labelledby="cost-h">
+  <h2 id="cost-h"><span class="secno">8</span>What It Costs</h2>
+  <p>You pay a model by the <dfn>token</dfn>, a piece of text about as long as a short word. Input tokens are what the model reads, and output tokens are what it writes. The code steps use no tokens, so they add nothing to this bill. Table 6 shows what the class demos cost when they ran live.</p>
+  <div class="tbl-wrap wide" tabindex="0" role="region" aria-label="Table 6"><table class="tbl tbl-wide cost-tbl"><caption><b>Table 6</b>Live runs with <code>claude-opus-5-5</code>, December 25, 2026</caption><thead><tr><th scope="col">What ran</th><th scope="col">Model runs</th><th scope="col">Tokens in</th><th scope="col">Tokens out</th><th scope="col">Cost</th></tr></thead><tbody>
+<tr><th scope="row">Planner alone (Unit 6, step 1)</th><td>1</td><td>89,095</td><td>1,211</td><td>$0.15</td></tr>
+<tr><th scope="row"><strong>Whole IssueBot run, issue to pull request</strong> (Unit 6, step 4)</th><td>3</td><td>215,984</td><td>3,997</td><td><strong>$0.29</strong></td></tr>
+<tr><th scope="row">Weekly proposal (Unit 6, step 5)</th><td>1</td><td>97,335</td><td>2,044</td><td>$0.19</td></tr>
+<tr><th scope="row">Naming the failure in one broken run (Unit 7, step 4)</th><td>1</td><td>3,535</td><td>239</td><td>$0.02</td></tr>
+<tr><th scope="row">Verify, routers, walls, pull request, all code</th><td>0</td><td>0</td><td>0</td><td>$0.00</td></tr>
+</tbody></table></div>
+  <p>In the whole run, the implementer cost $0.11, and the planner and the reviewer together cost about $0.18. Those are single runs. The model is nondeterministic, so the price is too, and yours will differ.</p>
+  <aside class="sidenote"><b>Prompt caching</b>: the provider keeps the start of a prompt for a short time and charges much less to read it again.</aside>
+  <p>Two things in the table are worth a closer look. The first is how much more the model reads than it writes: about 54 tokens in for every token out. Each turn sends the whole conversation again, so a longer run costs more per turn as it goes. The second is that $0.29 is lower than the list price suggests. At $4 per million tokens in and $20 per million out, those tokens would cost about $0.94. Most of the difference comes from <dfn>prompt caching</dfn>, which charges far less for text the model has read recently.</p>
+  <p>The number that matters most is the cost of each <em>finished</em> task: everything you spent, including failed tries, divided by the number of issues that were really fixed. A cheap run that ships a broken fix is the most expensive kind. <a href="../units/08-security-money/index.html">Unit 8</a> works through that arithmetic.</p>
+</section>
+
+<section id="choices" class="part" aria-labelledby="ch-h">
+  <h2 id="ch-h"><span class="secno">9</span>Why These Choices, and What Else Would Work</h2>
+  <p>Every component above could have been built another way. Table 7 gives the main choices, the reason for each, and the situation in which something else would be better.</p>
+  <div class="tbl-wrap wide" tabindex="0" role="region" aria-label="Table 7"><table class="tbl tbl-wide "><caption><b>Table 7</b>What we chose, and when to choose something else</caption><thead><tr><th scope="col">Decision</th><th scope="col">We use</th><th scope="col">Why</th><th scope="col">Choose something else when</th></tr></thead><tbody>
+<tr><th scope="row">Running the loop</th><td>The plain Anthropic SDK in Units 1 to 5, then the Claude Agent SDK</td><td>You see how the loop works by writing it. Then you use a tested one with file tools and hooks built in</td><td>You need a model from several providers, or tools that have nothing to do with files. Then your own loop or another framework may fit better</td></tr>
+<tr><th scope="row">The route</th><td>Our own Python function, <code>run_graph()</code></td><td>One loop and a few <code>if</code> statements that you can read in one sitting</td><td>There are many branches, or runs that wait for days. A library such as LangGraph has checkpoints and pauses built in</td></tr>
+<tr><th scope="row">Enforcing rules</th><td>Hooks and deny rules in code</td><td>They give the same answer on every call</td><td>The rule needs judgment, such as "keep a friendly tone". Then a prompt or a reviewer has to do it</td></tr>
+<tr><th scope="row">Judging the work</th><td>Tests, a linter and a file comparison</td><td>They are free, exact and quick</td><td>The result is prose, a design or a plan. Then a model with a strict checklist can judge, and a person samples its work</td></tr>
+<tr><th scope="row">Remembering</th><td>JSON files in the workspace</td><td>One issue at a time, and easy to open and read</td><td>Many issues run at once. Use a database</td></tr>
+<tr><th scope="row">Number of agents</th><td>Three separate runs, one after another</td><td>Each gets a clean context and only the tools it needs</td><td>The parts are truly independent. Then several agents can work at once, for many more tokens</td></tr>
+<tr><th scope="row">The model</th><td><code>claude-opus-5-5</code> for every step</td><td>One setting, and it fixed the class issue in one round</td><td>Cost matters more. Try a cheaper model on one step, and let your evals decide</td></tr>
+<tr><th scope="row">The last word</th><td>A person at the gate</td><td>Merging is hard to take back</td><td>The action is small and easy to undo. Then code alone may be enough</td></tr>
+</tbody></table></div>
+  <h3>When an Agent Is the Wrong Tool</h3>
+  <aside class="sidenote"><b>Workflow</b>: models and tools on a route that is fixed in code. In an <b>agent</b>, the model picks the route.</aside>
+  <p>An agent is the most flexible way to use a model, and also the slowest, most expensive and least predictable. Anthropic's guide to building agents recommends the simplest solution that works, with more complexity only when it is needed. Table 8 goes from the simplest to the most complex.</p>
+  <div class="tbl-wrap wide" tabindex="0" role="region" aria-label="Table 8"><table class="tbl tbl-wide "><caption><b>Table 8</b>Four ways to build it, simplest first</caption><thead><tr><th scope="col">Approach</th><th scope="col">Who decides the steps</th><th scope="col">A good fit</th><th scope="col">Example</th></tr></thead><tbody>
+<tr><th scope="row">A plain script</th><td>Code. There is no model</td><td>The rules are known and the input is tidy</td><td>Rename 500 files, add up an invoice, run the tests every night</td></tr>
+<tr><th scope="row">One model call</th><td>Code calls a model once</td><td>One judgment on one piece of text</td><td>Label a support message as a bug, a question or a request</td></tr>
+<tr><th scope="row">A workflow</th><td>Code sets the route, and models fill in some steps</td><td>The steps are known but some need judgment</td><td>Summarize a report, check the summary against its numbers, then email it</td></tr>
+<tr><th scope="row">An agent</th><td>The model picks each action until it is done</td><td>Nobody can list the steps ahead of time, and the result can be checked</td><td>Fix an unfamiliar bug</td></tr>
+</tbody></table></div>
+  <p>IssueBot is a mix of the last two. The route is a workflow, fixed in code. Inside the plan, implement and review steps, an agent chooses its own actions. An agent is a poor choice when you have no way to check the result, when a mistake cannot be undone, or when the answer must be the same every time.</p>
+</section>
+
+<section id="glossary" class="part" aria-labelledby="gl-h">
+  <h2 id="gl-h"><span class="secno">10</span>Glossary</h2>
+  <p>The field is young and its vocabulary is still settling. The last column shows which words you can expect other developers to know and which belong mainly to this course or its source article.</p>
+  <div class="tbl-wrap wide" tabindex="0" role="region" aria-label="Table 9"><table class="tbl tbl-wide gloss-tbl"><caption><b>Table 9</b>Terms used on this page</caption><thead><tr><th scope="col">Term</th><th scope="col">Meaning</th><th scope="col">Whose word is it?</th></tr></thead><tbody>
+<tr><th scope="row">Agent</th><td>A model that uses tools in a loop to reach a goal, together with the code around it</td><td>Standard</td></tr>
+<tr><th scope="row">Agent loop</th><td>The cycle of asking for a tool, running it and reading the result</td><td>Standard</td></tr>
+<tr><th scope="row">Context</th><td>Everything the model can see on one call. The most it can hold is its context window</td><td>Standard</td></tr>
+<tr><th scope="row">Contract</th><td>The written goal, limits and definition of done, checked before work starts</td><td>Source article</td></tr>
+<tr><th scope="row">Deterministic</th><td>The same input always gives the same result</td><td>Standard</td></tr>
+<tr><th scope="row">Diff</th><td>A line-by-line list of what changed between two versions</td><td>Standard</td></tr>
+<tr><th scope="row">Escalate</th><td>Stop and hand the work to a person</td><td>Standard</td></tr>
+<tr><th scope="row">Eval</th><td>A repeated test of a whole AI system that gives a score</td><td>Standard</td></tr>
+<tr><th scope="row">Five layers</th><td>Prompt, context, harness, loop and graph, as separate layers around the model</td><td>Source article</td></tr>
+<tr><th scope="row">Graph</th><td>The route through several steps. The word is standard. Calling it a layer is the article's choice</td><td>Standard word, source article layer</td></tr>
+<tr><th scope="row">Harness</th><td>The code around the model. The word spread in 2026, and people still draw its edges in different places</td><td>Standard, but edges vary</td></tr>
+<tr><th scope="row">Hook</th><td>A function of yours that runs at a set moment, such as before a tool call</td><td>Standard</td></tr>
+<tr><th scope="row">Human gate</th><td>A point where a person must decide. Also called human in the loop</td><td>Standard idea</td></tr>
+<tr><th scope="row">Lethal trifecta</th><td>Private data, untrusted text and a way to send data out, in one agent</td><td>Simon Willison, now widely used</td></tr>
+<tr><th scope="row">Linter</th><td>A program that finds mistakes in code without running it</td><td>Standard</td></tr>
+<tr><th scope="row">Map</th><td>The file that explains the project to the agent. In Claude Code it is <code>CLAUDE.md</code></td><td>Source article</td></tr>
+<tr><th scope="row">Nondeterministic</th><td>The same input can give different results</td><td>Standard</td></tr>
+<tr><th scope="row">Prompt injection</th><td>Instructions hidden in text that the agent reads as data</td><td>Standard, named by Simon Willison</td></tr>
+<tr><th scope="row">Router</th><td>The part that picks the next step</td><td>Standard</td></tr>
+<tr><th scope="row">Sandbox</th><td>An isolated place to run code, where it can do little harm</td><td>Standard</td></tr>
+<tr><th scope="row">Sensor</th><td>A check that runs during the work and reports back to the model</td><td>Source article</td></tr>
+<tr><th scope="row">Stall</th><td>Several rounds in a row with no progress</td><td>Source article</td></tr>
+<tr><th scope="row">Stand-in</th><td>A script that plays the model's part in tests and rehearsals. Testers call this a mock or a fake</td><td>This course</td></tr>
+<tr><th scope="row">State</th><td>The saved facts about where the work is</td><td>Standard</td></tr>
+<tr><th scope="row">Token</th><td>A piece of text, about as long as a short word. Models read, write and charge by the token</td><td>Standard</td></tr>
+<tr><th scope="row">Tool call</th><td>The model's request to run a tool, with the arguments it wants</td><td>Standard</td></tr>
+<tr><th scope="row">Trace</th><td>The step-by-step record of a run</td><td>Standard</td></tr>
+<tr><th scope="row">Verify step</th><td>The code that decides whether the work is good</td><td>This course</td></tr>
+<tr><th scope="row">Wall</th><td>A rule in code that blocks an action. Elsewhere it is called a guardrail or a permission</td><td>Source article</td></tr>
+<tr><th scope="row">Workflow</th><td>Models and tools on a route that is fixed in code</td><td>Standard</td></tr>
+</tbody></table></div>
+</section>
+
+<section class="callout callout-dyk" aria-labelledby="dyk-h" style="margin-top:4.5rem"><svg class="ic" aria-hidden="true"><use href="#i-question"/></svg>
+  <h2 id="dyk-h" class="callout-label">Did you know?</h2>
+  <p>The planner ran live twice on the same issue, once by itself and once as part of the whole run. Both times it made the same four tool calls in the same order. Nondeterministic does not mean random. A model is often consistent on an easy task, which makes it tempting to stop checking. The checks are there for the run that goes differently.</p>
+</section>
+
+<section class="takeaway" aria-labelledby="key-h"><h2 id="key-h">The Key Takeaway</h2>
+  <p>Use a model where the work needs judgment, code where there is one right answer, and a person where someone must be responsible. Then put a check at every place where the model's output leaves its step.</p>
+</section>
+
+<section aria-labelledby="more-h"><h2 id="more-h">For More Information</h2>
+  <ul class="reading">
+    <li><a href="https://www.anthropic.com/engineering/building-effective-agents">Anthropic: Building effective agents</a><span class="desc">The difference between a workflow and an agent, and why to start with the simpler one.</span></li>
+    <li><a href="https://code.claude.com/docs/en/agent-sdk/agent-loop">Claude Agent SDK: How the agent loop works</a><span class="desc">The official description of the loop IssueBot runs on: turns, tools, hooks, and limits on turns and spending.</span></li>
+    <li><a href="https://platform.claude.com/docs/en/about-claude/glossary">Anthropic: Glossary</a><span class="desc">Short definitions of tokens, temperature and context window. The temperature entry explains why results can vary.</span></li>
+    <li><a href="https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/">Simon Willison: The lethal trifecta for AI agents</a><span class="desc">The post that named the three abilities you should not combine in one agent.</span></li>
+    <li><a href="https://www.nasa.gov/history/alsj/a11/a11.landing.html">NASA: Apollo 11 Lunar Surface Journal, the first landing</a><span class="desc">The landing, second by second, with notes on what the computer controlled and what Armstrong did.</span></li>
+  </ul>
+</section>
+</main>
+<footer>
+  Mid-State Technical College · The Full Agent Stack · Companion page. Course structure based on seeco (@seeconvm), "Prompt, Context, Harness, Loop, Graph: The Full Agent Stack in One Course" (<a href="https://x.com/seeconvm/status/2120230075496853684">Nov 10, 2026</a>). Explanations, examples and code are original to this course. Prices and product features checked December 28, 2026.
+</footer>
+
+</div><!-- /.page -->
+</div><!-- /.bb-shell -->
+<script>
+if (window.hljs) document.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+
+/* Pager: turns a run of .item articles into one-at-a-time reading with a list,
+   Previous and Next, and Show all. Every item is plain HTML, so the page still
+   reads from top to bottom if this script does not run. */
+const pagers = [...document.querySelectorAll('.pager')].map(root => {
+  const items = [...root.querySelectorAll('.item')];
+  const list = root.querySelector('.pager-list');
+  const allBtn = root.querySelector('.all-btn');
+  const pos = root.querySelector('.pos');
+  pos.setAttribute('aria-live', 'polite');
+  let current = 0, group = null, ol = null;
+  const buttons = items.map((item, i) => {
+    if (!ol || item.dataset.group !== group) {
+      group = item.dataset.group;
+      if (group) { const p = document.createElement('p'); p.textContent = group; list.append(p); }
+      ol = document.createElement('ol'); list.append(ol);
+    }
+    const li = document.createElement('li'), b = document.createElement('button'), sq = document.createElement('span'), sr = document.createElement('span');
+    b.type = 'button';
+    sq.className = 'sq k-' + item.dataset.kind;
+    sr.className = 'sr-only';
+    sr.textContent = ' (' + (item.dataset.kind === 'mixed' ? 'more than one kind' : item.dataset.kind) + ')';
+    b.append(sq, document.createTextNode(item.dataset.name), sr);
+    b.addEventListener('click', () => { show(i); if (root.classList.contains('all')) items[i].scrollIntoView({ block: 'start' }); });
+    li.append(b); ol.append(li);
+    return b;
+  });
+  function show(i) {
+    current = i;
+    items.forEach((el, n) => el.classList.toggle('cur', n === i));
+    buttons.forEach((b, n) => n === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current'));
+    pos.textContent = (i + 1) + ' of ' + items.length + ': ' + items[i].dataset.name.replace(/^\d+\. /, '');
+    root.querySelector('[data-go="-1"]').disabled = i === 0;
+    root.querySelector('[data-go="1"]').disabled = i === items.length - 1;
+  }
+  root.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(current + Number(b.dataset.go))));
+  allBtn.addEventListener('click', () => allBtn.setAttribute('aria-pressed', String(root.classList.toggle('all'))));
+  root.classList.add('on');
+  show(0);
+  return { items, show };
+});
+
+/* A link such as #c-walls opens that component, from this page or from another one. */
+function openTarget() {
+  const id = decodeURIComponent(location.hash.slice(1));
+  for (const p of pagers) {
+    const i = p.items.findIndex(el => el.id === id);
+    if (i >= 0) { p.show(i); p.items[i].closest('.pager').scrollIntoView({ block: 'start' }); if (p.items[i].closest('.all')) p.items[i].scrollIntoView({ block: 'start' }); }
+  }
+}
+window.addEventListener('hashchange', openTarget);
+document.addEventListener('click', e => {   // the same link twice does not fire hashchange
+  const a = e.target.closest('a');
+  const href = a && a.getAttribute('href');
+  if (href && href === location.hash) setTimeout(openTarget);
+});
+openTarget();
+</script>
+</body>
+</html>
