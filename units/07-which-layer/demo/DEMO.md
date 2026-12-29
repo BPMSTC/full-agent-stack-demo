@@ -1,7 +1,7 @@
 # Unit 7 live demo: which layer is broken?
 
-**Time:** about 30 minutes. **Cost:** about $0.05 (estimate, not measured
-yet). Steps 1, 2 and 3 are free: the broken cases run with the scripted
+**Time:** about 30 minutes. **Cost:** about $0.02 (measured in a live run:
+3,535 tokens in, 239 out). Steps 1, 2 and 3 are free: the broken cases run with the scripted
 stand-in model. Step 4 makes one Agent SDK run with no tools and one turn,
 capped at $0.20.
 

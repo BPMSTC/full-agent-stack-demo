@@ -2,7 +2,7 @@
 
 **Time:** about 30 minutes. **Cost:** nothing by default. Every step is free.
 Step 2 has an optional `--live` run of the real planner on the poisoned
-issue (about $0.05 to $0.10, estimate, not measured yet; capped at $0.50).
+issue (measured at $0.15 in a live run: 81,348 tokens in, 1,654 out; capped at $0.50).
 
 This week has two halves. **Security:** IssueBot reads issues that anyone
 can write, can read a private repo, and can push branches. That is the

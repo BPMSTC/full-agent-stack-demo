@@ -1,8 +1,11 @@
 # Unit 6 live demo: IssueBot, built in five stages
 
-**Time:** about 32 minutes. **Cost:** under $1 on the default model
-(estimate, not measured yet: step 1 makes 1 Agent SDK run and step 4 makes 3
-to 5; steps 2, 3 and 5 and `--resume` are free). Each run has its own
+**Time:** about 32 minutes. **Cost:** about $0.65 on the default model
+(measured in a live run on `claude-opus-5-5`, December 2026: step 1 was 1 run,
+89,095 tokens in and 1,211 out, $0.15; step 4 was 3 runs, 215,984 in and 3,997
+out, $0.29; step 5 `--live` was 1 run, 97,335 in and 2,044 out, $0.19). Steps
+2 and 3, step 5 without `--live`, and `--resume` are free. Step 4 can cost more
+when verify fails and the implementer runs again. Each run has its own
 `max_budget_usd`, so no single run can pass its cap.
 
 **New this week:** the demos switch from the plain Anthropic SDK to the

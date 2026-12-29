@@ -2,7 +2,7 @@
 
 **Time:** about 30 minutes. **Cost:** nothing by default. Every step is free.
 Step 4 has an optional `--live` run: a real model reads the gate policy
-three times (an estimate of $0.20 to $0.40 in total, not measured yet;
+three times ($0.10 in total in a live run: 13,149 tokens in, 4,086 out;
 each run is capped at $0.25).
 
 This is the capstone week. Units 6 to 8 built IssueBot and its harness.
@@ -102,7 +102,7 @@ model's. Say so in class.
 
 **Watch for:** `policy v2: agreement per run: run 1 50/50, run 2 50/50, run 3 50/50`.
 
-**If you have the key and two minutes:** run `python step4_gate_eval.py --live`. A real model reads policy v1. It may flap on fewer calls than the stand-in, or on different ones. Read whichever calls flap.
+**If you have the key and two minutes:** run `python step4_gate_eval.py --live`. A real model reads policy v1. It may flap on fewer calls than the stand-in, or on different ones. Read whichever calls flap. In one live run, the model agreed with the labels on 46, 47 and 46 of 50, and one call flapped: #35 `rm -rf __pycache__` (block, allow, block). No rule in policy v1 says whether deleting a cache is fine. The stand-in flaps on more calls; the method is the same.
 
 ### Step 5: Part 7, the ship-first checklist (about 3 minutes)
 
