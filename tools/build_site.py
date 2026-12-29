@@ -1,8 +1,8 @@
 """Build the public website for GitHub Pages.
 
-The website is public, but this repo holds things that should not be, such as
-the saved source article. So this script does not publish the repo. It copies
-ONLY the lesson pages into a new folder, and only that folder goes online:
+The website needs only the lesson pages, not the demo code or the planning notes.
+So this script does not publish the whole repo. It copies ONLY the lesson pages
+into a new folder, and only that folder goes online:
 
     stack/index.html            ->  _site/index.html   (the main page)
     units/NN-topic/index.html   ->  _site/units/NN-topic/index.html

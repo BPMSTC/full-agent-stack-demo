@@ -77,8 +77,8 @@ In class, the instructor projects the page and runs the Python demo scripts.
 
 ## Evidence on Hand
 
-- `source/article/`: the source article and its 8 diagrams (instructor reference
-  only; not for student pages).
+- The source article: linked and credited in `README.md`, not kept in this repo.
+  Do not reuse its text or diagrams on student pages.
 - `units/01-agent-stack/`: the first finished unit (page, demo, assignment).
 - Public-domain engraving of the Turk (Racknitz, 1789) via Wikimedia Commons,
   used in Unit 1.

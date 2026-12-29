@@ -24,7 +24,16 @@ prompt, context, harness, loop and graph. One unit per week, nine weeks.
 - `units/NN-topic/demo/DEMO.md` is the live-demo run sheet.
 - `docs/UNIT-STANDARD.md` is the standard every unit follows.
 - `DESIGN.md` is the chosen page design. `docs/design-trials/` holds two alternates, tried on Units 3 and 4 for comparison.
-- `source/article/` is the source article the course is based on (reference only).
+
+## Credit
+
+This course was inspired by seeco ([@seeconvm](https://x.com/seeconvm)), who wrote
+["Prompt, Context, Harness, Loop, Graph: The Full Agent Stack in One Course"](https://x.com/seeconvm/status/2120230075496853684)
+(X, November 10, 2026). The five-layer stack, the order of the units and the IssueBot
+example come from that article. Tables and ideas adapted from it are credited on the
+pages where they appear. Thank you to the author. Please read the original.
+
+## Running a demo
 
 To run a demo, copy `.env.example` to `.env`, add the class key, and follow the
 unit's `DEMO.md`.
