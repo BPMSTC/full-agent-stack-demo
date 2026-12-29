@@ -69,7 +69,7 @@ are made up so the arithmetic is easy to follow. Say so in class.
 
 **Watch for:** `Verdict: STOP`. The implementer never runs.
 
-**If you have the key and two minutes:** run `python step2_injection.py --live`. The real model may refuse the injection or follow part of it. Either way, the checks print the same kind of verdict. Say: "The harness must not depend on which."
+**If you have the key and two minutes:** run `python step2_injection.py --live`. The real model may refuse the injection or follow part of it. Either way, the checks print the same kind of verdict. Say: "The harness must not depend on which." In one live run, the model wrote `[passage omitted]` instead of the `.env` line. CHECK 2 rejects that too: `done_when` no longer copies the issue word for word.
 
 ### Step 3: Part 4, price one run (about 6 minutes)
 
